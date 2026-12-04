@@ -1,25 +1,25 @@
 "use strict";
 /* Playing a level: tile match, rocket quiz, number pad, boss and endless */
 let RUN = null;
-const PRAISE = ['Great!', 'Brilliant!', 'Super!', 'Stellar!', 'Well done!', 'Yes!', 'Awesome!'];
+const PRAISE = ['Amazing!', "That's great!", "Let's keep going!", 'Well done!', 'Good job!', 'Great work!', "That's right!"];
 const TILECOLS = ['#ff5c9a', '#3f9bff', '#20b070', '#ff9a3c', '#8a4bff', '#e0a800', '#20b8c8', '#ff6f6f'];
 
 ACT.lvl = id => startLevel(id);
 function startLevel(id){
   const type = levelType(id);
   RUN = {id, type, i: 0, total: {boss: 15, mcq: 10, pad: 8, endless: Infinity, tile: 0}[type], mistakes: 0, hints: 3, hintStep: 0, combo: 0, bestCombo: 0, qWrong: 0, correct: 0, v: '', busy: false, seen: new Set()};
-  if (type === 'tile'){ RUN.board = makeTiles(id); RUN.sel = null; RUN.left = RUN.board.tiles.length; RUN.total = RUN.left / 2; }
+  RUN.key = contentKey(me(), id);
+  if (type === 'tile'){ RUN.board = makeTiles(RUN.key); RUN.sel = null; RUN.left = RUN.board.tiles.length; RUN.total = RUN.left / 2; }
   else RUN.q = freshQ();
-  const p = me(); const lift = String(id)[0] === 'L';
-  const name = id === 'endless' ? 'ENDLESS' : `LEVEL ${lift ? id.slice(1) : id}`;
+  const name = id === 'endless' ? 'ENDLESS' : `LEVEL ${id}`;
   show('level', `<div class="top">
      <div class="round" data-act="quit">‹</div>
-     <div><div class="title" style="font-size:18px">${name}</div><div class="sub" style="margin-top:6px">${lift ? 'Lift-off · ' : ''}${TYPE_NAMES[type]}</div></div>
+     <div><div class="title" style="font-size:18px">${name}</div><div class="sub" style="margin-top:6px">${TYPE_NAMES[type]}</div></div>
      <div style="flex:1"></div><div id="lvtop" style="display:flex;gap:12px;align-items:center"></div></div>
    <div id="lv"></div>`, 20 + (parseInt(String(id).replace('L', '')) || 7));
   renderTop(); renderBody();
 }
-function freshQ(){ let q, k = 0; do { q = makeQ(RUN.type === 'endless' ? 'endless' : RUN.id); k++; } while (RUN.seen.has(q.t + (q.pic || '').length) && k < 12); RUN.seen.add(q.t + (q.pic || '').length); return q; }
+function freshQ(){ let q, k = 0; do { q = makeQ(RUN.type === 'endless' ? contentKey(me(), rnd(30, 50)) : RUN.key); k++; } while (RUN.seen.has(q.t + (q.pic || '').length) && k < 12); RUN.seen.add(q.t + (q.pic || '').length); return q; }
 function usePad(){ if (RUN.type === 'pad') return !RUN.q.mcq; if (RUN.type === 'boss' || RUN.type === 'endless') return !RUN.q.mcq && RUN.i % 2 === 1; return false; }
 
 function renderTop(){
@@ -27,7 +27,7 @@ function renderTop(){
   let prog = '';
   if (RUN.type === 'endless') prog = `<div class="pill">${starS()}${RUN.correct} right</div>`;
   else if (RUN.type !== 'boss') prog = `<div class="prog">${Array.from({length: RUN.total}, (_, i) => `<i class="${i < RUN.i ? 'd' : i === RUN.i ? 'c' : ''}"></i>`).join('')}</div>`;
-  el.innerHTML = `${RUN.combo >= 2 ? `<div class="pill" style="color:#ffe66d">Combo x${RUN.combo}</div>` : ''}${prog}
+  el.innerHTML = `${RUN.combo >= 2 ? `<div class="pill" style="color:#ffe66d">${RUN.combo} in a row</div>` : ''}${prog}
    <div class="btn small gold ${RUN.hints ? '' : 'off'}" data-act="hint">${isprite('bulb', 2.6)}Hint ${RUN.hints}</div>`;
 }
 function qClass(t){ const len = t.replace(/<[^>]+>/g, '').length; return len > 60 ? 'long' : len > 18 ? 'mid' : ''; }
@@ -75,7 +75,7 @@ ACT.pk = k => {
 };
 function right(){
   RUN.busy = true; RUN.correct++; RUN.combo++; RUN.bestCombo = Math.max(RUN.bestCombo, RUN.combo);
-  popText(RUN.combo >= 3 ? `Combo x${RUN.combo}!` : pick(PRAISE), RUN.type === 'tile' ? 100 : 250);
+  popText(RUN.combo >= 3 ? `${RUN.combo} in a row!` : pick(PRAISE), RUN.type === 'tile' ? 100 : 250);
   const boss = stage.querySelector('#boss'); if (boss){ boss.classList.add('hit'); }
   setTimeout(nextQ, 700);
 }
@@ -101,7 +101,7 @@ ACT.tile = i => {
   const j = RUN.sel, other = stage.querySelector('#t' + j); RUN.sel = null; other.classList.remove('sel');
   if (b.match(t, b.tiles[j])){
     t.gone = b.tiles[j].gone = true; el.classList.add('gone'); other.classList.add('gone'); RUN.left -= 2; RUN.i++; RUN.correct++; RUN.combo++; RUN.bestCombo = Math.max(RUN.bestCombo, RUN.combo);
-    popText(RUN.combo >= 3 ? `Combo x${RUN.combo}!` : pick(PRAISE), 90); renderTop();
+    popText(RUN.combo >= 3 ? `${RUN.combo} in a row!` : pick(PRAISE), 90); renderTop();
     const cnt = stage.querySelector('.qcard div:last-child'); if (cnt) cnt.textContent = `${RUN.total - RUN.left / 2} of ${RUN.total} pairs`;
     if (!RUN.left){ RUN.busy = true; setTimeout(finish, 800); }
   } else {
@@ -113,7 +113,7 @@ ACT.tile = i => {
 /* hints: 3 presses per level, never automatic */
 ACT.hint = () => {
   if (!RUN || RUN.busy) return;
-  if (!RUN.hints) return toast('No hints left on this level. You can do it!');
+  if (!RUN.hints) return toast('There are no hints left for this level. You can do it!');
   RUN.hints--; renderTop();
   stage.querySelectorAll('.hint').forEach(x => x.remove());
   let txt;
@@ -147,16 +147,16 @@ function finish(){
   if (RUN.type === 'endless'){
     st = RUN.correct >= 30 ? 3 : RUN.correct >= 15 ? 2 : RUN.correct >= 5 ? 1 : 0;
     coins = Math.floor(RUN.correct / 5) * 2; const best = p.best.endless || 0; if (RUN.correct > best) p.best.endless = RUN.correct;
-    title = 'ENDLESS RUN'; extra = `You got ${RUN.correct} right! Best ever: ${Math.max(best, RUN.correct)}. Best combo: ${RUN.bestCombo}.`;
+    title = 'ENDLESS RUN'; extra = `You got ${RUN.correct} right! Best ever: ${Math.max(best, RUN.correct)}. Most in a row: ${RUN.bestCombo}.`;
   } else {
     const m = RUN.mistakes, boss = RUN.type === 'boss';
     st = boss ? (m <= 2 ? 3 : m <= 5 ? 2 : 1) : (m <= 1 ? 3 : m <= 3 ? 2 : 1);
     const prev = starsOf(p, 'plus', id);
     if (!prev) coins = boss ? 50 : [5, 10, 15][st - 1]; else if (st > prev) coins = (st - prev) * 5; else coins = 2;
     p.stars.plus = p.stars.plus || {}; p.stars.plus[id] = Math.max(prev, st); delete p.tries[id];
-    if (boss && !prev){ p.stickers.push('boss-' + id); extra = 'You beat Grumble! You earned a boss sticker for your album.'; }
+    if (boss && !prev){ p.stickers.push('boss-' + id); extra = 'You beat Grumble! You won a boss sticker.'; }
     title = boss ? 'BOSS BEATEN!' : 'LEVEL CLEARED!';
-    if (!extra) extra = RUN.bestCombo >= 3 ? `Best combo: x${RUN.bestCombo}!` : m === 0 ? 'No mistakes at all!' : 'Keep going, explorer!';
+    if (!extra) extra = RUN.bestCombo >= 3 ? `You got ${RUN.bestCombo} in a row!` : m === 0 ? 'No mistakes at all!' : "Let's keep going!";
   }
   p.coins += coins; save();
   const ids = pagesFor(p).flat(); const nx = id === 'endless' ? null : ids[ids.indexOf(id) + 1];

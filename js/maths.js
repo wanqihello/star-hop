@@ -4,8 +4,9 @@ const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const MINUS = '−', TIMES = '×', DIV = '÷';
-const NAMES = ['Mia', 'Leo', 'Ava', 'Sam', 'Zara', 'Max', 'Lily', 'Ben'];
-const THINGS = [['stickers','sticker'], ['marbles','marble'], ['star sweets','star sweet'], ['moon rocks','moon rock'], ['biscuits','biscuit'], ['stamps','stamp']];
+const NAMES = [['Mia', 'she', 'her'], ['Leo', 'he', 'his'], ['Ava', 'she', 'her'], ['Sam', 'he', 'his'], ['Zara', 'she', 'her'], ['Max', 'he', 'his'], ['Lily', 'she', 'her'], ['Ben', 'he', 'his']];
+const THINGS = [['stickers','sticker'], ['marbles','marble'], ['sweets','sweet'], ['shells','shell'], ['biscuits','biscuit'], ['stamps','stamp'], ['pencils','pencil']];
+const cap = w => w[0].toUpperCase() + w.slice(1);
 const frac = (a, b) => `<span class="fr"><b>${a}</b><b>${b}</b></span>`;
 
 function choices(ans, n, extra = []){
@@ -48,22 +49,22 @@ function qBond(t, n = 4){ const a = rnd(1, t - 1); return {t: `${a} + ? = ${t}`,
 function qPlace(){ const v = rnd(21, 99); const askT = Math.random() < .5; const ans = askT ? tens(v) / 10 : ones(v);
   return {t: `How many ${askT ? 'tens' : 'ones'} are in ${v}?`, a: ans, ch: choices(ans, 4, [askT ? ones(v) : tens(v) / 10]), h: [`${v} = ${tens(v)} + ${ones(v)}`, `The tens digit is on the left, the ones digit is on the right.`, `${tens(v)} is ${tens(v) / 10} tens.`]}; }
 function qCompare(max){ let a = rnd(10, max), b = rnd(10, max); if (a === b) b++; const big = Math.max(a, b);
-  return {t: `Which is bigger?`, a: big, ch: shuffle([a, b]), mcq: true, h: [`Look at the tens first.`, `${a} has ${Math.floor(a / 10)} tens, ${b} has ${Math.floor(b / 10)} tens.`, `If the tens are the same, look at the ones.`]}; }
+  return {t: `Which number is greater?`, a: big, ch: shuffle([a, b]), mcq: true, h: [`Look at the tens first.`, `${a} has ${Math.floor(a / 10)} tens, ${b} has ${Math.floor(b / 10)} tens.`, `If the tens are the same, look at the ones.`]}; }
 function qWord(kind){
-  const nm = pick(NAMES), th = pick(THINGS);
-  if (kind === 'add'){ const a = rnd(18, 56), b = rnd(15, 38); return Object.assign(qAdd(a, b), {t: `${nm} has ${a} ${th[0]}. ${nm} gets ${b} more. How many now?`, s: `${a} + ${b}`}); }
-  if (kind === 'sub'){ const a = rnd(41, 95), b = rnd(12, a - 10); return Object.assign(qSub(a, b), {t: `${nm} had ${a} ${th[0]} and gave away ${b}. How many are left?`, s: `${a} ${MINUS} ${b}`}); }
-  if (kind === 'mul'){ const a = rnd(2, 5), b = pick([2, 3, 4, 5, 10]); const q = qMul(a, b); q.t = `There are ${a} bags with ${b} ${th[0]} in each. How many ${th[0]} altogether?`; return q; }
-  if (kind === 'div'){ const b = pick([2, 3, 4, 5]), ans = rnd(2, 8), a = b * ans; const q = qDiv(a, b); q.t = `${a} ${th[0]} are shared equally between ${b} friends. How many does each friend get?`; return q; }
+  const [nm, he] = pick(NAMES), th = pick(THINGS), He = cap(he), t = th[0];
+  if (kind === 'add'){ const a = rnd(18, 56), b = rnd(15, 38); return Object.assign(qAdd(a, b), {t: `${nm} has ${a} ${t}. ${He} receives ${b} more. How many ${t} does ${he} have in total now?`, s: `${a} + ${b}`}); }
+  if (kind === 'sub'){ const a = rnd(41, 95), b = rnd(12, a - 10); return Object.assign(qSub(a, b), {t: `${nm} had ${a} ${t}. ${He} gave ${b} of them to a friend. How many ${t} does ${he} have left?`, s: `${a} ${MINUS} ${b}`}); }
+  if (kind === 'mul'){ const a = rnd(2, 5), b = pick([2, 3, 4, 5, 10]); const q = qMul(a, b); q.t = `There are ${a} bags. Each bag has ${b} ${t}. How many ${t} are there altogether?`; return q; }
+  if (kind === 'div'){ const b = pick([2, 3, 4, 5]), ans = rnd(2, 8), a = b * ans; const q = qDiv(a, b); q.t = `${a} ${t} are shared equally among ${b} children. How many ${t} does each child get?`; return q; }
   // two-step
   const a = rnd(25, 60), b = rnd(12, 35), c = rnd(8, Math.min(a + b - 5, 40)); const ans = a + b - c;
-  return {t: `${nm} has ${a} ${th[0]}. ${nm} buys ${b} more, then gives ${c} to a friend. How many are left?`, a: ans, ch: choices(ans, 4, [a + b, a + b + c, ans + 10]),
+  return {t: `${nm} has ${a} ${t}. ${He} buys ${b} more and then gives ${c} to a friend. How many ${t} does ${he} have now?`, a: ans, ch: choices(ans, 4, [a + b, a + b + c, ans + 10]),
     h: [`Two steps! First add: ${a} + ${b}.`, `${a} + ${b} = ${a + b}. Now take away ${c}.`, `${a + b} ${MINUS} ${c} = ?`]};
 }
 function qFrac(){
   const k = pick([2, 2, 3, 4]); const ans = rnd(2, 10), v = ans * k; const name = {2: 'half', 3: 'a third', 4: 'a quarter'}[k];
   if (Math.random() < .25){ const bigger = pick([[2, 4], [2, 3], [3, 4]]);
-    return {t: `Which is bigger? ${frac(1, bigger[0])} or ${frac(1, bigger[1])}`, a: `1/${bigger[0]}`, ch: shuffle([`1/${bigger[0]}`, `1/${bigger[1]}`]), mcq: true, fr: true,
+    return {t: `Which fraction is greater?`, a: `1/${bigger[0]}`, ch: shuffle([`1/${bigger[0]}`, `1/${bigger[1]}`]), mcq: true, fr: true,
       h: [`Think of sharing one pizza.`, `Sharing between fewer people gives bigger pieces.`, `${frac(1, bigger[0])} is shared between ${bigger[0]}, ${frac(1, bigger[1])} is shared between ${bigger[1]}.`]}; }
   return {t: `What is ${frac(1, k)} of ${v}?`, a: ans, ch: choices(ans, 4, [v - ans, k, ans * 2]), h: [`${frac(1, k)} means ${name}: split into ${k} equal parts.`, `${v} ${DIV} ${k} = ?`, `? ${TIMES} ${k} = ${v}`]};
 }
@@ -71,7 +72,7 @@ function qFrac(){
 /* ---- Lift-off (age 3) picture questions ---- */
 const LIFT_ITEMS = ['apple', 'star', 'strawberry', 'cookie', 'cat', 'donut', 'ball', 'cupcake'];
 function picRow(item, n, px = 4){ return `<div class="picrow">${Array.from({length: n}, () => isprite(item, px)).join('')}</div>`; }
-function qCount(max){ const n = rnd(1, max), it = pick(LIFT_ITEMS); return {t: `How many?`, pic: picRow(it, n, n > 6 ? 3.4 : 4.4), a: n, ch: choices(n, 3).map(v => Math.max(1, v)).filter((v, i, a) => a.indexOf(v) === i), mcq: true,
+function qCount(max){ const n = rnd(1, max), it = pick(LIFT_ITEMS); return {t: `How many are there?`, pic: picRow(it, n, n > 6 ? 3.4 : 4.4), a: n, ch: choices(n, 3).map(v => Math.max(1, v)).filter((v, i, a) => a.indexOf(v) === i), mcq: true,
   h: [`Touch each one and count: 1, 2, 3 …`, `Count slowly with your finger.`, `It's ${n > 1 ? 'more than ' + (n - 1) : 'just one'}!`]}; }
 function qMore(){ let a = rnd(1, 6), b = rnd(1, 6); if (a === b) b = a + 1; const it = pick(LIFT_ITEMS), it2 = pick(LIFT_ITEMS.filter(x => x !== it));
   return {t: `Which has more?`, picCh: true, a: a > b ? 'A' : 'B', ch: ['A', 'B'], mcq: true, opts: {A: picRow(it, a, 3.4), B: picRow(it2, b, 3.4)},
@@ -85,7 +86,7 @@ function qColour(){ const cs = {red: '#ff4f6d', blue: '#3fb6ff', green: '#6fdc5a
   return {t: `Tap <span style="color:${cs[s]}">${s}</span>!`, picCh: true, a: s, ch: Object.keys(o), mcq: true, opts: o, h: [`Look at the colour of the word.`, `${s[0].toUpperCase() + s.slice(1)} …`, `Ask a grown-up to read it with you.`]}; }
 function qOneMore(){ const n = rnd(1, 8), it = pick(LIFT_ITEMS); const more = Math.random() < .6; const ans = more ? n + 1 : n - 1;
   if (!more && n === 1) return qOneMore();
-  return {t: `${n}, then one ${more ? 'more' : 'less'} is …`, pic: picRow(it, n, 3.6), a: ans, ch: choices(ans, 3).filter(v => v > 0), mcq: true, h: [more ? `Add one more ${it}.` : `Take one ${it} away.`, `Count again.`, `It's next to ${n} on a number line.`]}; }
+  return {t: `What is one ${more ? 'more' : 'less'} than ${n}?`, pic: picRow(it, n, 3.6), a: ans, ch: choices(ans, 3).filter(v => v > 0), mcq: true, h: [more ? `Add one more ${it}.` : `Take one ${it} away.`, `Count again.`, `It's next to ${n} on a number line.`]}; }
 function qTinyAdd(){ const a = rnd(1, 3), b = rnd(1, 3), it = pick(LIFT_ITEMS); return {t: `${a} + ${b} = ?`, pic: `<div class="picrow">${picRow(it, a, 3.6)}<b class="plus">+</b>${picRow(it, b, 3.6)}</div>`, a: a + b, ch: choices(a + b, 3).filter(v => v > 0), mcq: true, h: [`Count all of them together.`, `Start at ${a} and count on ${b}.`, `${a} … ${a + 1} …`]}; }
 
 /* ---- level plans ---- */
@@ -122,7 +123,7 @@ function makeTiles(id){
   const lift = String(id)[0] === 'L'; const n = lift ? +String(id).slice(1) : +id;
   if (lift){ const its = shuffle(LIFT_ITEMS); const nums = shuffle([1, 2, 3, 4, 5, 6].slice(0, n < 10 ? 5 : 6)).slice(0, 4); const tiles = [];
     nums.forEach((v, i) => { tiles.push({key: v, label: String(v)}); tiles.push({key: v, label: `<div class="tpics">${Array.from({length: v}, () => isprite(its[i], 2.8)).join('')}</div>`, pic: true}); });
-    return {goal: 'Find the pairs!', sub: 'Match each number to its picture.', tiles: shuffle(tiles), match: (a, b) => a.key === b.key, cols: 4}; }
+    return {goal: 'Match the pairs!', sub: 'Match each number to its picture.', tiles: shuffle(tiles), match: (a, b) => a.key === b.key, cols: 4}; }
   const sumBoard = (T, gen, goal) => { const tiles = []; const used = new Set();
     for (let i = 0; i < 8; i++){ let a, tries = 0; do { a = gen(); tries++; } while (used.has(a) && tries < 30); used.add(a); tiles.push({v: a, label: String(a)}, {v: T - a, label: String(T - a)}); }
     return {goal, sub: `Tap two tiles that add up to ${T}.`, tiles: shuffle(tiles), match: (a, b) => a.v + b.v === T, cols: 4, T}; };
@@ -135,10 +136,10 @@ function makeTiles(id){
   if (n <= 13) return sumBoard(20, () => rnd(2, 18), 'Make 20!');
   if (n <= 16) return sumBoard(100, () => 10 * rnd(1, 9), 'Make 100!');
   if (n <= 25) return sumBoard(100, () => 5 * rnd(1, 19), 'Make 100!');
-  if (n <= 31) return pairBoard(() => { const a = rnd(2, 10), b = pick([2, 5, 10]); return [`${a}${TIMES}${b}`, String(a * b), a * b]; }, 'Times pairs!', 'Match each sum to its answer.');
+  if (n <= 31) return pairBoard(() => { const a = rnd(2, 10), b = pick([2, 5, 10]); return [`${a}${TIMES}${b}`, String(a * b), a * b]; }, 'Match the pairs!', 'Match each multiplication to its answer.');
   if (n <= 34) return sumBoard(100, () => rnd(11, 89), 'Make 100!');
   if (n <= 40) return sumBoard(1000, () => 100 * rnd(1, 9), 'Make 1000!');
-  if (n <= 43) return pairBoard(() => { const a = rnd(2, 10), b = pick([3, 4]); return [`${a}${TIMES}${b}`, String(a * b), a * b]; }, 'Times pairs!', 'Match each sum to its answer.');
-  if (n <= 46) return pairBoard(() => { const k = pick([2, 4]), ans = rnd(2, 10); return [`${frac(1, k)} of ${ans * k}`, String(ans), ans]; }, 'Fraction pairs!', 'Match each fraction sum to its answer.');
+  if (n <= 43) return pairBoard(() => { const a = rnd(2, 10), b = pick([3, 4]); return [`${a}${TIMES}${b}`, String(a * b), a * b]; }, 'Match the pairs!', 'Match each multiplication to its answer.');
+  if (n <= 46) return pairBoard(() => { const k = pick([2, 4]), ans = rnd(2, 10); return [`${frac(1, k)} of ${ans * k}`, String(ans), ans]; }, 'Match the pairs!', 'Match each question to its answer.');
   return sumBoard(1000, () => 50 * rnd(1, 19), 'Make 1000!');
 }

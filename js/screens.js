@@ -13,7 +13,7 @@ function loginScreen(){
   <div style="position:absolute;left:0;right:0;top:116px;display:flex;justify-content:center;gap:30px">
    ${kids.map(p => `<div class="kid" data-act="pick:${p.id}" style="background:${KIDBG[p.id][0]};box-shadow:0 10px 0 rgba(0,0,0,.35),0 0 40px ${KIDBG[p.id][1]}">
      <div style="display:flex;align-items:flex-end;gap:4px">${avatarSvg(p.look, 6.4)}${petSvg(p.look.pet, 3.6)}</div>
-     <div class="nm">${p.name}</div><div class="age">age ${p.age}</div></div>`).join('')}
+     <div class="nm">${p.name}</div></div>`).join('')}
   </div>
   <div class="center" style="top:440px;font-weight:700;font-size:15px;color:#d9d0ff">Grown-up testers</div>
   <div style="position:absolute;left:0;right:0;top:464px;display:flex;justify-content:center;gap:20px">
@@ -60,19 +60,19 @@ ACT.gk = k => { if (k === 'del') GATE.v = GATE.v.slice(0, -1); else if (k === 'o
 function parentScreen(){
   show('parent', `<div class="top">${back('switch')}<div class="title" style="font-size:18px">GROWN-UPS AREA</div></div>
   <div style="position:absolute;left:30px;right:30px;top:84px;display:flex;flex-direction:column;gap:8px">
-  ${ORDER.map(k => { const p = DB.profiles[k]; const startLbl = p.track === 'liftoff' ? 'Lift-off' : 'Level ' + p.start;
+  ${ORDER.map(k => { const p = DB.profiles[k]; const startLbl = p.track === 'liftoff' ? 'Lift-off (age 3+)' : {1: 'Launch (age 4+)', 11: 'Orbit (age 5+)', 21: 'Moon (age 7+)', 31: 'Galaxy (age 8+)'}[p.start] || 'Launch';
     return `<div class="prow">${headSvg(p.look, 44)}<div style="width:120px;font-family:Pix;font-size:15px">${p.name}<div style="font-family:Fredoka;font-size:12px;color:#d9d0ff;margin-top:4px">${p.tester ? 'tester, like ' + p.mirrorOf : 'age ' + p.age}</div></div>
       <div style="display:flex;gap:6px">${p.pics.map(x => `<div class="mini" style="background:${PICS.find(q => q[0] === x)[1]}">${isprite(x, 2.4)}</div>`).join('')}</div>
       <div class="btn small blue" data-act="setpics:${k}">Change</div>
       <div style="flex:1"></div>
-      <div style="width:110px;text-align:right">Starts at<br><span style="color:#ffe66d">${startLbl}</span></div>
-      ${p.track === 'main' ? `<div class="round blue" style="width:40px;height:40px;font-size:22px" data-act="startlv:${k}:-1">−</div><div class="round blue" style="width:40px;height:40px;font-size:22px" data-act="startlv:${k}:1">+</div>` : '<div style="width:92px"></div>'}
+      <div style="width:150px;text-align:right">Difficulty<br><span style="color:#ffe66d">${startLbl}</span></div>
+      <div class="round blue" style="width:40px;height:40px;font-size:22px" data-act="startlv:${k}:-1">−</div><div class="round blue" style="width:40px;height:40px;font-size:22px" data-act="startlv:${k}:1">+</div>
       <div class="btn small ${p.unlockAll ? 'gold' : 'grey'}" data-act="unlock:${k}">${p.unlockAll ? 'All open' : 'Normal'}</div>
       <div class="btn small grey" data-act="reset:${k}">Reset</div></div>`; }).join('')}
   </div>
-  <div class="center" style="bottom:14px;font-size:14px;color:#d9d0ff;padding:0 40px">"All open" unlocks every level for testing. "Starts at" opens all levels up to that one. Progress is saved on this device; family sync across devices comes in part 3.</div>`, 9);
+  <div class="center" style="bottom:14px;font-size:14px;color:#d9d0ff;padding:0 40px">Every child starts at level 1. "Difficulty" sets how hard their levels are. "All open" unlocks every level for testing. Progress is saved on this device; family sync across devices comes in part 3.</div>`, 9);
 }
-ACT.startlv = (k, d) => { const p = DB.profiles[k]; const opts = [1, 11, 21, 31, 41]; let i = opts.indexOf(p.start); if (i < 0) i = 0; i = Math.max(0, Math.min(opts.length - 1, i + (+d))); p.start = opts[i]; save(); parentScreen(); };
+ACT.startlv = (k, d) => { const p = DB.profiles[k]; const opts = ['L', 1, 11, 21, 31]; let i = p.track === 'liftoff' ? 0 : Math.max(1, opts.indexOf(p.start)); i = Math.max(0, Math.min(opts.length - 1, i + (+d))); if (opts[i] === 'L'){ p.track = 'liftoff'; p.start = 1; } else { p.track = 'main'; p.start = opts[i]; } save(); parentScreen(); };
 ACT.unlock = k => { DB.profiles[k].unlockAll = !DB.profiles[k].unlockAll; save(); parentScreen(); };
 let RESET_ARM = null;
 ACT.reset = k => { if (RESET_ARM !== k){ RESET_ARM = k; return toast(`Tap Reset again to wipe ${k}'s stars and coins.`); } RESET_ARM = null; const p = DB.profiles[k]; p.stars = {}; p.coins = p.tester ? 500 : 30; p.tries = {}; p.owned = []; save(); toast(`${k} has been reset.`); parentScreen(); };
@@ -165,18 +165,16 @@ ACT.look = (key, val) => {
 ACT.buy = (key, val, price) => { const p = me(); p.coins -= +price; p.owned.push(val); p.look[key] = val; save(); closeModal(); explorerScreen(); popText('Yours now!', 200); };
 
 /* ---------- Planet Plus map ---------- */
-function pagesFor(p){ const main = [1, 11, 21, 31, 41].map(s => Array.from({length: 10}, (_, i) => String(s + i)));
-  return p.track === 'liftoff' ? [Array.from({length: 10}, (_, i) => 'L' + (i + 1)), Array.from({length: 10}, (_, i) => 'L' + (i + 11))].concat(main) : main; }
+function pagesFor(p){ return [1, 11, 21, 31, 41].map(s => Array.from({length: 10}, (_, i) => String(s + i))); }
 function prevId(p, id){ const all = pagesFor(p).flat(); const i = all.indexOf(id); return i > 0 ? all[i - 1] : null; }
 function isOpen(p, id){
   if (p.unlockAll) return true;
   const prev = prevId(p, id); if (!prev) return true;
   if (starsOf(p, 'plus', prev) > 0) return true;
-  if (p.track === 'main' && String(id)[0] !== 'L' && +id <= p.start) return true;
   if ((p.tries[prev] || 0) >= 3) return true; // stuck 3 times: let them move on
   return false;
 }
-function nextLevel(p){ const all = pagesFor(p).flat(); const from = p.track === 'main' ? Math.max(0, all.indexOf(String(p.start))) : 0;
+function nextLevel(p){ const all = pagesFor(p).flat(); const from = 0;
   const fresh = id => isOpen(p, id) && !starsOf(p, 'plus', id);
   return all.slice(from).find(fresh) || all.find(fresh) || all[all.length - 1]; }
 function currentPage(p){ const nl = nextLevel(p); return Math.max(0, pagesFor(p).findIndex(pg => pg.includes(nl))); }
@@ -188,8 +186,7 @@ function mapScreen(keepPage){
   if (!keepPage || MAPPAGE === null || MAPPAGE >= pages.length) MAPPAGE = currentPage(p);
   const ids = pages[MAPPAGE];
   const first = ids[0], last = ids[ids.length - 1];
-  const stg = STAGE_NAMES[stageOf(first)];
-  const label = first[0] === 'L' ? `Lift-off levels ${first.slice(1)} to ${last.slice(1)}` : `Levels ${first} to ${last} · ${stg}${stageOf(first) !== stageOf(last) ? ' and ' + STAGE_NAMES[stageOf(last)] : ''}`;
+  const label = `Levels ${first} to ${last}`;
   const nextUp = nextLevel(p);
   let trail = '';
   for (let i = 0; i < NODE_POS.length - 1; i++){ const [x0, y0] = NODE_POS[i], [x1, y1] = NODE_POS[i + 1]; const steps = Math.floor(Math.hypot(x1 - x0, y1 - y0) / 22);

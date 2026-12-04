@@ -22,11 +22,15 @@ const FREE = ['suit', 'dress', 'none', 'moonbunny', 'jelly'];
 
 let DB = load();
 function load(){
-  try { const d = JSON.parse(localStorage.getItem(SAVE_KEY)); if (d && d.profiles){ const def = defaultProfiles(); for (const k of ORDER) d.profiles[k] = Object.assign(def[k], d.profiles[k]); return d; } } catch (e) {}
-  return {v: 1, profiles: defaultProfiles(), current: null, updated: Date.now()};
+  try { const d = JSON.parse(localStorage.getItem(SAVE_KEY)); if (d && d.profiles){ if (d.v !== 2){ for (const k in d.profiles){ d.profiles[k].stars = {}; d.profiles[k].tries = {}; } d.v = 2; } const def = defaultProfiles(); for (const k of ORDER) d.profiles[k] = Object.assign(def[k], d.profiles[k]); return d; } } catch (e) {}
+  return {v: 2, profiles: defaultProfiles(), current: null, updated: Date.now()};
 }
 function save(){ DB.updated = Date.now(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(DB)); } catch (e) {} }
 function me(){ return DB.profiles[DB.current]; }
 function owns(p, item){ return FREE.includes(item) || p.owned.includes(item) || p.tester; }
 function totalStars(p){ let t = 0; for (const pl in p.stars) for (const k in p.stars[pl]) t += p.stars[pl][k]; return t; }
+/* Everyone sees levels 1 to 50. Behind the scenes each child's level maps to their own difficulty. */
+function contentKey(p, n){ n = +n;
+  if (p.track === 'liftoff') return n <= 20 ? 'L' + n : String(n - 20);
+  const s = p.start || 1; return String(s + Math.floor((n - 1) * (51 - s) / 50)); }
 function starsOf(p, planet, id){ return ((p.stars[planet] || {})[id]) || 0; }
