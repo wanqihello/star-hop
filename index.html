@@ -27,7 +27,11 @@
 <script src="js/levels.js"></script>
 <script>
 document.fonts.ready.then(() => { if (DB.current && DB.profiles[DB.current]) homeScreen(); else loginScreen(); });
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+if ('serviceWorker' in navigator && location.protocol === 'https:'){
+  const hadSW = !!navigator.serviceWorker.controller; let reloaded = false;
+  navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then(r => r.update());
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadSW && !reloaded && !RUN){ reloaded = true; location.reload(); } });
+}
 </script>
 </body>
 </html>
