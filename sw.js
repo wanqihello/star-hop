@@ -1,7 +1,7 @@
 // Star Hop offline cache. Bump VERSION whenever files change.
-const VERSION = 'starhop-p1-5';
+const VERSION = 'starhop-p2-1';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'css/style.css',
-  'js/art.js', 'js/art2.js', 'js/store.js', 'js/maths.js', 'js/ui.js', 'js/screens.js', 'js/levels.js',
+  'js/art.js', 'js/art2.js', 'js/store.js', 'js/maths.js', 'js/planets.js', 'js/ui.js', 'js/screens.js', 'js/levels.js',
   'fonts/Fredoka-500.ttf', 'fonts/Fredoka-700.ttf', 'fonts/PressStart2P.ttf',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES))); self.skipWaiting(); });

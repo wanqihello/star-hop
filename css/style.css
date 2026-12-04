@@ -68,7 +68,7 @@ body{font-family:Fredoka,"Avenir Next",sans-serif;color:#fff;position:fixed;inse
 .picrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;max-width:560px}
 .plus{font-size:44px;margin:0 6px}
 .rk{position:absolute;display:flex;flex-direction:column;align-items:center;transition:transform .55s cubic-bezier(.5,-0.3,.8,.4),opacity .55s}
-.rk .lab{margin-top:-4px;min-width:118px;padding:8px 14px;background:#fff;color:#2a0b6b;border:5px solid #2a1440;border-radius:20px;font-weight:700;font-size:34px;text-align:center;box-shadow:0 6px 0 rgba(0,0,0,.35)}
+.rk .lab{white-space:nowrap;margin-top:-4px;min-width:118px;padding:8px 14px;background:#fff;color:#2a0b6b;border:5px solid #2a1440;border-radius:20px;font-weight:700;font-size:34px;text-align:center;box-shadow:0 6px 0 rgba(0,0,0,.35)}
 .rk .lab.pics{min-width:0;padding:10px}
 .rk.fly{transform:translateY(-640px);opacity:0}
 .rk.bad{animation:shake .4s}
@@ -108,3 +108,10 @@ body{font-family:Fredoka,"Avenir Next",sans-serif;color:#fff;position:fixed;inse
 .mini{width:44px;height:44px;border-radius:12px;border:3px solid #fff;display:flex;align-items:center;justify-content:center}
 #rotate{display:none;position:fixed;inset:0;background:#0d0a3a;z-index:999;color:#fff;font-family:Fredoka;font-weight:700;font-size:24px;align-items:center;justify-content:center;flex-direction:column;gap:20px;text-align:center;padding:30px}
 @media (orientation:portrait) and (max-width:700px){#rotate{display:flex}}
+.lcd{display:inline-block;font-family:Pix;font-size:.8em;background:#1b1033;color:#7cf29a;border:3px solid #2a1440;border-radius:8px;padding:4px 8px;text-shadow:0 0 8px #7cf29a;vertical-align:middle}
+.csrow{display:flex;gap:12px;align-items:center}
+.csrow .key{width:84px;font-family:Fredoka;font-weight:700;font-size:38px}
+.cslab{width:190px;height:76px;border-radius:18px;border:4px solid #fff;font-weight:700;font-size:20px;display:flex;flex-direction:column;justify-content:center;padding-left:16px;line-height:1.1;box-shadow:0 6px 0 rgba(0,0,0,.35)}
+.cslab small{font-size:15px;opacity:.85}
+#csclock.bad{animation:shake .4s}
+.dn{width:150px;height:130px;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#fff;font-size:24px}

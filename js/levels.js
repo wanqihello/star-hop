@@ -6,10 +6,10 @@ const TILECOLS = ['#ff5c9a', '#3f9bff', '#20b070', '#ff9a3c', '#8a4bff', '#e0a80
 
 ACT.lvl = id => startLevel(id);
 function startLevel(id){
-  const type = levelType(id);
-  RUN = {id, type, i: 0, total: {boss: 15, mcq: 10, pad: 8, endless: Infinity, tile: 0}[type], mistakes: 0, hints: 3, hintStep: 0, combo: 0, bestCombo: 0, qWrong: 0, correct: 0, v: '', busy: false, seen: new Set()};
+  RUN = null; const pl = CUR_PL; const type = id === 'endless' ? 'endless' : PLANETS[pl].type(id);
+  RUN = {planet: pl, id, type, i: 0, total: {boss: pl === 'plus' ? 15 : 12, mcq: 10, pad: 8, quiz: 8, endless: Infinity, tile: 0}[type], mistakes: 0, hints: 3, hintStep: 0, combo: 0, bestCombo: 0, qWrong: 0, correct: 0, v: '', busy: false, seen: new Set()};
   RUN.key = contentKey(me(), id);
-  if (type === 'tile'){ RUN.board = makeTiles(RUN.key); RUN.sel = null; RUN.left = RUN.board.tiles.length; RUN.total = RUN.left / 2; }
+  if (type === 'tile'){ RUN.board = PLANETS[pl].tiles(RUN.key); RUN.sel = null; RUN.left = RUN.board.tiles.length; RUN.total = RUN.left / 2; }
   else RUN.q = freshQ();
   const name = id === 'endless' ? 'ENDLESS' : `LEVEL ${id}`;
   show('level', `<div class="top">
@@ -19,8 +19,8 @@ function startLevel(id){
    <div id="lv"></div>`, 20 + (parseInt(String(id).replace('L', '')) || 7));
   renderTop(); renderBody();
 }
-function freshQ(){ let q, k = 0; do { q = makeQ(RUN.type === 'endless' ? contentKey(me(), rnd(30, 50)) : RUN.key); k++; } while (RUN.seen.has(q.t + (q.pic || '').length) && k < 12); RUN.seen.add(q.t + (q.pic || '').length); return q; }
-function usePad(){ if (RUN.type === 'pad') return !RUN.q.mcq; if (RUN.type === 'boss' || RUN.type === 'endless') return !RUN.q.mcq && RUN.i % 2 === 1; return false; }
+function freshQ(){ let q, k = 0; do { q = PLANETS[RUN.planet].q(RUN.type === 'endless' ? contentKey(me(), rnd(30, 50)) : RUN.key); k++; } while ((RUN.seen.has(q.t + (q.pic || '').length) || (q.kind && RUN.type === 'boss')) && k < 14); RUN.seen.add(q.t + (q.pic || '').length); return q; }
+function usePad(){ if (RUN.q.kind || RUN.q.mcq) return false; if (RUN.type === 'pad') return true; if (RUN.type === 'boss' || RUN.type === 'endless' || RUN.type === 'quiz') return RUN.i % 2 === 1; return false; }
 
 function renderTop(){
   const el = stage.querySelector('#lvtop'); if (!el) return;
@@ -35,7 +35,8 @@ function qClass(t){ const len = t.replace(/<[^>]+>/g, '').length; return len > 6
 function renderBody(){
   const lv = stage.querySelector('#lv'); if (!lv) return;
   const q = RUN.q; let h = '';
-  if (RUN.type === 'tile'){
+  if (q && q.kind && RENDER[q.kind]){ h = RENDER[q.kind](q); }
+  else if (RUN.type === 'tile'){
     const b = RUN.board; const rows = Math.ceil(b.tiles.length / b.cols); const big = b.tiles.length <= 8, tw = big ? 124 : 96, gap = big ? 16 : 12;
     const gw = b.cols * tw + (b.cols - 1) * gap;
     h = `<div class="qcard" style="left:40px;top:150px;width:300px;height:240px"><div class="qt">${b.goal}</div><div style="font-size:20px;margin-top:10px;font-weight:700">${b.sub}</div>
@@ -48,9 +49,9 @@ function renderBody(){
   } else {
     const n = q.ch.length; const boss = RUN.type === 'boss'; const area = boss ? 640 : 960, off = boss ? 0 : 0;
     const slot = area / n;
-    h = `<div class="qcard" style="left:${boss ? 40 : 130}px;top:90px;width:${boss ? 560 : 700}px;min-height:200px">${q.pic ? `<div style="margin-bottom:8px">${q.pic}</div>` : ''}<div class="qt ${qClass(q.t)}">${q.t}</div></div>
+    const tall = !!q.pic && !boss; h = `<div class="qcard" style="left:${boss ? 40 : 130}px;top:${tall ? 80 : 90}px;width:${boss ? 560 : 700}px;min-height:200px">${q.pic ? `<div style="margin-bottom:8px">${q.pic}</div>` : ''}<div class="qt ${qClass(q.t)}">${q.t}</div></div>
       ${q.ch.map((c, i) => { const lab = q.opts ? q.opts[c] : (q.fr ? frac(...String(c).split('/')) : c);
-        return `<div class="rk" id="r${i}" data-act="ans:${i}" style="left:${off + slot * i + slot / 2 - 70}px;width:140px;top:${q.opts ? 318 : 330}px">${isprite('rocket', q.opts ? 4.6 : 6.4)}<div class="lab ${q.opts ? 'pics' : ''}">${lab}</div></div>`; }).join('')}`;
+        return `<div class="rk" id="r${i}" data-act="ans:${i}" style="left:${off + slot * i + slot / 2 - 70}px;width:140px;top:${q.opts ? 318 : tall ? 352 : 330}px">${isprite('rocket', q.opts ? 4.6 : 6.4)}<div class="lab ${q.opts ? 'pics' : ''}">${lab}</div></div>`; }).join('')}`;
   }
   if (RUN.type === 'boss'){
     h += `<div style="position:absolute;right:${usePad() ? 8 : 70}px;width:${usePad() ? 190 : 260}px;top:110px;display:flex;flex-direction:column;align-items:center;gap:12px;z-index:2">
@@ -62,7 +63,7 @@ function renderBody(){
 
 /* answers */
 ACT.ans = i => {
-  if (RUN.busy) return; const q = RUN.q; const el = stage.querySelector('#r' + i);
+  if (!RUN || RUN.busy) return; const q = RUN.q; const el = stage.querySelector('#r' + i);
   if (String(q.ch[+i]) === String(q.a)){ el.classList.add('fly'); right(); }
   else { el.classList.remove('bad'); void el.offsetWidth; el.classList.add('bad'); wrong(); }
 };
@@ -82,7 +83,7 @@ function right(){
 function wrong(){
   RUN.mistakes++; RUN.qWrong++; RUN.combo = 0; renderTop();
   if (RUN.qWrong >= 3){ RUN.busy = true;
-    modal(`<div style="display:flex;flex-direction:column;align-items:center;gap:14px">Good try! The answer is<div class="qt">${RUN.q.fr ? frac(...String(RUN.q.a).split('/')) : (RUN.q.opts ? RUN.q.opts[RUN.q.a] : RUN.q.a)}</div>${RUN.q.s ? `<div style="font-size:18px">(${RUN.q.s})</div>` : ''}<div class="btn green" data-act="gotit">OK, next one</div></div>`); }
+    modal(`<div style="display:flex;flex-direction:column;align-items:center;gap:14px">Good try! The answer is<div class="qt">${RUN.q.al ? RUN.q.al : RUN.q.fr ? frac(...String(RUN.q.a).split('/')) : (RUN.q.opts ? RUN.q.opts[RUN.q.a] : RUN.q.a)}</div>${RUN.q.s ? `<div style="font-size:18px">(${RUN.q.s})</div>` : ''}<div class="btn green" data-act="gotit">OK, next one</div></div>`); }
 }
 ACT.gotit = () => { closeModal(); nextQ(); };
 function nextQ(){
@@ -117,14 +118,15 @@ ACT.hint = () => {
   RUN.hints--; renderTop();
   stage.querySelectorAll('.hint').forEach(x => x.remove());
   let txt;
-  if (RUN.type === 'tile'){
+  if (q && q.kind && RENDER[q.kind]){ h = RENDER[q.kind](q); }
+  else if (RUN.type === 'tile'){
     const b = RUN.board; const live = b.tiles.map((t, i) => [t, i]).filter(([t]) => !t.gone);
     let pair = null; for (const [a, i] of live){ for (const [c, j] of live){ if (i < j && b.match(a, c)){ pair = [i, j]; break; } } if (pair) break; }
     if (pair){ pair.forEach(k => stage.querySelector('#t' + k).classList.add('glow')); }
     txt = b.T ? `The glowing tiles add up to ${b.T}. Can you see why?` : `The glowing tiles are a pair!`;
   } else {
     const q = RUN.q; txt = q.h[Math.min(RUN.hintStep, q.h.length - 1)];
-    if (RUN.hintStep >= 1 && !usePad()){ // also take away a wrong rocket
+    if (RUN.hintStep >= 1 && !usePad() && !q.kind){ // also take away a wrong rocket
       const wrongs = q.ch.map((c, i) => [c, i]).filter(([c, i]) => String(c) !== String(q.a) && !stage.querySelector('#r' + i).classList.contains('dim'));
       if (wrongs.length > 1) stage.querySelector('#r' + pick(wrongs)[1]).classList.add('dim');
     }
@@ -151,9 +153,9 @@ function finish(){
   } else {
     const m = RUN.mistakes, boss = RUN.type === 'boss';
     st = boss ? (m <= 2 ? 3 : m <= 5 ? 2 : 1) : (m <= 1 ? 3 : m <= 3 ? 2 : 1);
-    const prev = starsOf(p, 'plus', id);
+    const prev = starsOf(p, RUN.planet, id);
     if (!prev) coins = boss ? 50 : [5, 10, 15][st - 1]; else if (st > prev) coins = (st - prev) * 5; else coins = 2;
-    p.stars.plus = p.stars.plus || {}; p.stars.plus[id] = Math.max(prev, st); delete p.tries[id];
+    p.stars[RUN.planet] = p.stars[RUN.planet] || {}; p.stars[RUN.planet][id] = Math.max(prev, st); delete p.tries[id];
     if (boss && !prev){ p.stickers.push('boss-' + id); extra = 'You beat Grumble! You won a boss sticker.'; }
     title = boss ? 'BOSS BEATEN!' : 'LEVEL CLEARED!';
     if (!extra) extra = RUN.bestCombo >= 3 ? `You got ${RUN.bestCombo} in a row!` : m === 0 ? 'No mistakes at all!' : "Let's keep going!";

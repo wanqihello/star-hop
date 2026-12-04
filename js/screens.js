@@ -100,8 +100,8 @@ function homeScreen(){
   ${ph(groundCanvas, 'position:absolute;left:12px;top:384px')}
   <div style="position:absolute;left:10px;top:176px;width:940px;display:flex;justify-content:space-around;align-items:flex-end;z-index:2">
    ${BUILDINGS.map(([k, n, pl]) => `<div style="position:relative;display:flex;flex-direction:column;align-items:center" data-act="go:${pl}">
-     <span class="pb" data-b="${k}" data-s="3.6" style="filter:drop-shadow(0 0 10px rgba(255,255,255,.35))${pl === 'plus' ? '' : ' saturate(.85)'}"></span>
-     <div class="sign">${n}</div>${pl === 'plus' ? '' : '<div class="soon">Soon</div>'}</div>`).join('')}
+     <span class="pb" data-b="${k}" data-s="3.6" style="filter:drop-shadow(0 0 10px rgba(255,255,255,.35))${PLANETS[pl] ? '' : ' saturate(.85)'}"></span>
+     <div class="sign">${n}</div>${PLANETS[pl] ? '' : '<div class="soon">Soon</div>'}</div>`).join('')}
   </div>
   <div style="position:absolute;left:96px;top:440px;display:flex;align-items:flex-end;gap:4px;z-index:3" data-act="me">${avatarSvg(p.look, 3.4)}${petSvg(p.look.pet, 2.6)}</div>
   <div style="position:absolute;bottom:12px;left:0;right:0;display:flex;justify-content:center;gap:28px;z-index:4">
@@ -114,7 +114,7 @@ function homeScreen(){
 }
 ACT.home = homeScreen;
 ACT.later = what => toast(`${what} is coming in the next update!`);
-ACT.go = pl => { if (pl === 'plus') return mapScreen(); const names = {lexi: 'Planet Lexi', tick: 'Planet Tick-Tock', jingle: 'Planet Jingle', chinese: 'Planet Chinese', brainy: 'Planet Brainy'}; toast(`${names[pl]} is being built. Coming soon!`); };
+ACT.go = pl => { if (PLANETS[pl]){ CUR_PL = pl; return mapScreen(); } const names = {lexi: 'Planet Lexi', tick: 'Planet Tick-Tock', jingle: 'Planet Jingle', chinese: 'Planet Chinese', brainy: 'Planet Brainy'}; toast(`${names[pl]} is being built. Coming soon!`); };
 
 /* ---------- Explorer maker ---------- */
 let EXTAB = 'body';
@@ -169,20 +169,20 @@ function prevId(p, id){ const all = pagesFor(p).flat(); const i = all.indexOf(id
 function isOpen(p, id){
   if (p.unlockAll) return true;
   const prev = prevId(p, id); if (!prev) return true;
-  if (starsOf(p, 'plus', prev) > 0) return true;
+  if (starsOf(p, CUR_PL, prev) > 0) return true;
   if ((p.tries[prev] || 0) >= 3) return true; // stuck 3 times: let them move on
   return false;
 }
 function nextLevel(p){ const all = pagesFor(p).flat(); const from = 0;
-  const fresh = id => isOpen(p, id) && !starsOf(p, 'plus', id);
+  const fresh = id => isOpen(p, id) && !starsOf(p, CUR_PL, id);
   return all.slice(from).find(fresh) || all.find(fresh) || all[all.length - 1]; }
 function currentPage(p){ const nl = nextLevel(p); return Math.max(0, pagesFor(p).findIndex(pg => pg.includes(nl))); }
-let MAPPAGE = null;
-ACT.page = d => { MAPPAGE = Math.max(0, Math.min(pagesFor(me()).length - 1, MAPPAGE + (+d))); mapScreen(true); };
+let CUR_PL = 'plus', MAPPAGE = null; const MAPPAGES = {};
+ACT.page = d => { MAPPAGES[CUR_PL] = Math.max(0, Math.min(pagesFor(me()).length - 1, MAPPAGE + (+d))); mapScreen(true); };
 const NODE_POS = [[70, 452], [170, 372], [282, 426], [384, 334], [488, 396], [590, 304], [694, 368], [790, 282], [858, 186], [706, 140]];
 function mapScreen(keepPage){
   const p = me(); const pages = pagesFor(p);
-  if (!keepPage || MAPPAGE === null || MAPPAGE >= pages.length) MAPPAGE = currentPage(p);
+  MAPPAGE = MAPPAGES[CUR_PL]; if (!keepPage || MAPPAGE == null || MAPPAGE >= pages.length) MAPPAGE = currentPage(p); MAPPAGES[CUR_PL] = MAPPAGE;
   const ids = pages[MAPPAGE];
   const first = ids[0], last = ids[ids.length - 1];
   const label = `Levels ${first} to ${last}`;
@@ -191,7 +191,7 @@ function mapScreen(keepPage){
   for (let i = 0; i < NODE_POS.length - 1; i++){ const [x0, y0] = NODE_POS[i], [x1, y1] = NODE_POS[i + 1]; const steps = Math.floor(Math.hypot(x1 - x0, y1 - y0) / 22);
     for (let s = 1; s < steps; s++) trail += `<div class="trail" style="left:${x0 + 28 + (x1 - x0) * s / steps}px;top:${y0 + 28 + (y1 - y0) * s / steps}px"></div>`; }
   const nodes = ids.map((id, i) => {
-    const [x, y] = NODE_POS[i]; const open = isOpen(p, id), st = starsOf(p, 'plus', id), boss = levelType(id) === 'boss', now = id === nextUp;
+    const [x, y] = NODE_POS[i]; const open = isOpen(p, id), st = starsOf(p, CUR_PL, id), boss = PLANETS[CUR_PL].type(id) === 'boss', now = id === nextUp;
     const bg = !open ? '#5a5478' : st ? '#20b070' : now ? 'linear-gradient(#ffe66d,#ff9a3c)' : '#3f7bff';
     const num = id[0] === 'L' ? id.slice(1) : id;
     return `<div class="node ${boss ? 'boss' : ''} ${now ? 'now' : ''}" style="left:${x - (boss ? 10 : 0)}px;top:${y - (boss ? 10 : 0)}px;background:${bg};${open ? '' : 'color:#b8b2d8'}" data-act="${open ? 'lvl:' + id : 'locked'}">
@@ -200,10 +200,10 @@ function mapScreen(keepPage){
       ${open ? '' : `<div class="lk">${sprite('lock', 1.6)}</div>`}
       ${now ? `<div style="position:absolute;bottom:58px;left:6px">${avatarSvg(p.look, 2)}</div>` : ''}</div>`;
   }).join('');
-  const allDone50 = starsOf(p, 'plus', '50') > 0 || p.unlockAll;
+  const allDone50 = starsOf(p, CUR_PL, '50') > 0 || p.unlockAll; const PLN = PLANETS[CUR_PL];
   show('map', `
-  ${ph(() => planetCanvas(60, ['#ffe9a8', '#ff9a3c', '#c2410c'], 6, {ring: '#ffd0f0'}), 'position:absolute;left:300px;top:70px;opacity:.2')}
-  <div class="top">${back('home')}<div><div class="title" style="font-size:18px">PLANET PLUS</div><div class="sub" style="margin-top:6px">${label}</div></div><div style="flex:1"></div><div class="pill">${starS()}${totalStars(p)}</div><div class="pill">${coinS()}${p.coins}</div></div>
+  ${ph(() => planetCanvas(60, PLN.cols, 6, {ring: PLN.ring}), 'position:absolute;left:300px;top:70px;opacity:.2')}
+  <div class="top">${back('home')}<div><div class="title" style="font-size:18px">${PLN.name}</div><div class="sub" style="margin-top:6px">${label}</div></div><div style="flex:1"></div><div class="pill">${starS()}${totalStars(p)}</div><div class="pill">${coinS()}${p.coins}</div></div>
   ${trail}${nodes}
   <div style="position:absolute;left:20px;bottom:18px;display:flex;gap:12px;align-items:center;z-index:5">
    <div class="round blue ${MAPPAGE ? '' : 'off'}" data-act="${MAPPAGE ? 'page:-1' : 'none'}">‹</div>

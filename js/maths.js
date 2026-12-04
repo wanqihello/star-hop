@@ -94,7 +94,7 @@ function stageOf(id){ if (String(id)[0] === 'L') return 0; const n = +id; return
 const STAGE_NAMES = ['Lift-off', 'Launch', 'Orbit', 'Moon', 'Galaxy'];
 function levelType(id){ if (id === 'endless') return 'endless'; if (String(id)[0] === 'L'){ const n = +String(id).slice(1); return n % 10 === 0 ? 'boss' : n % 3 === 1 ? 'tile' : 'mcq'; }
   const n = +id; return n % 10 === 0 ? 'boss' : n % 3 === 1 ? 'tile' : n % 3 === 2 ? 'mcq' : 'pad'; }
-const TYPE_NAMES = {tile: 'Match tiles', mcq: 'Rocket quiz', pad: 'Number pad', boss: 'Boss level', endless: 'Endless mode'};
+const TYPE_NAMES = {tile: 'Match tiles', mcq: 'Rocket quiz', pad: 'Number pad', quiz: 'Quiz', boss: 'Boss level', endless: 'Endless mode'};
 
 function makeQ(id){
   if (id === 'endless') return makeQ(String(rnd(30, 50)));

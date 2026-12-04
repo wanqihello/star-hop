@@ -12,11 +12,11 @@ stage.addEventListener('click', e => {
 document.addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('dblclick', e => e.preventDefault());
 
-let PH = [];
-function ph(fn, style = ''){ PH.push(fn); return `<i class="ph" data-i="${PH.length - 1}" style="${style}"></i>`; }
+let PHN = 0; const PH = new Map();
+function ph(fn, style = ''){ PH.set(++PHN, fn); if (PH.size > 400) PH.delete(PH.keys().next().value); return `<i class="ph" data-i="${PHN}" style="${style}"></i>`; }
 function fill(root){
-  root.querySelectorAll('.ph').forEach(el => { const c = PH[+el.dataset.i](); c.style.cssText += ';' + (el.getAttribute('style') || ''); el.replaceWith(c); });
-  PH = []; drawBuildings(root);
+  root.querySelectorAll('.ph').forEach(el => { const f = PH.get(+el.dataset.i); if (!f) return el.remove(); const c = f(); c.style.cssText += ';' + (el.getAttribute('style') || ''); el.replaceWith(c); });
+  drawBuildings(root);
 }
 let SCREEN = null;
 function show(name, html, seed = 1){
