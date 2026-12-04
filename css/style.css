@@ -133,3 +133,13 @@ body{font-family:Fredoka,"Avenir Next",sans-serif;color:#fff;position:fixed;inse
 .lt{width:76px;height:76px;border-radius:50%;background:linear-gradient(#fff,#e7dcff);color:#2a0b6b;font-family:Pix;font-size:28px;display:flex;align-items:center;justify-content:center;border:5px solid #1b1033;box-shadow:0 6px 0 rgba(0,0,0,.4)}
 .lt.used{opacity:.2;pointer-events:none}
 .blank{display:inline-block;border-bottom:4px solid #ff4f9a;color:#ff4f9a;min-width:70px}
+.zh,ruby.zh{font-family:"PingFang SC","Hiragino Sans GB","Noto Sans SC","WenQuanYi Zen Hei","Microsoft YaHei",sans-serif;font-weight:500}
+ruby.zh rt{font-family:Fredoka,sans-serif;font-size:.42em;color:#ff4f9a;font-weight:700}
+.rk .lab ruby.zh{font-size:40px}
+.py{display:block;font-size:20px;color:#8a7ab8;margin-top:8px;font-weight:700}
+.punc{font-family:"PingFang SC","Noto Sans SC","WenQuanYi Zen Hei",sans-serif;font-size:44px;line-height:1;display:block}
+.rk .lab small{display:block;font-size:13px;color:#8a7ab8}
+.tzg{position:absolute;width:440px;height:440px;background:#fffaf0;border:6px solid #e0484f;border-radius:10px;box-shadow:0 8px 0 rgba(0,0,0,.35);
+ background-image:linear-gradient(#0000 calc(50% - 1px),#f3a0a4 calc(50% - 1px),#f3a0a4 calc(50% + 1px),#0000 calc(50% + 1px)),linear-gradient(90deg,#0000 calc(50% - 1px),#f3a0a4 calc(50% - 1px),#f3a0a4 calc(50% + 1px),#0000 calc(50% + 1px))}
+.tzg .ghost{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:"PingFang SC","Noto Sans SC","WenQuanYi Zen Hei",sans-serif;font-size:330px;color:#2a144022;line-height:1}
+.tzg canvas{position:absolute;left:0;top:0;width:428px;height:428px;touch-action:none}

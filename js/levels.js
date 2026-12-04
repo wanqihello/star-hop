@@ -58,7 +58,7 @@ function renderBody(){
        <div style="font-family:Pix;font-size:13px;color:#ffb0d0">GRUMBLE</div><div class="hp" style="width:${usePad() ? 160 : 220}px"><i style="width:${100 * (RUN.total - RUN.i) / RUN.total}%"></i></div>
        <div class="boss" id="boss">${bossSvg(usePad() ? 4.4 : 7)}</div><div style="font-weight:700;font-size:16px">${RUN.total - RUN.i} to go!</div></div>`;
   }
-  lv.innerHTML = h; fill(lv);
+  lv.innerHTML = h; fill(lv); if (q && q.kind === 'write') wpadInit();
 }
 
 /* answers */
