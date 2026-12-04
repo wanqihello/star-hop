@@ -4,6 +4,7 @@ const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const MINUS = '−', TIMES = '×', DIV = '÷';
+const QB = '<span class="blank">?</span>';
 const NAMES = [['Mia', 'she', 'her'], ['Leo', 'he', 'his'], ['Ava', 'she', 'her'], ['Sam', 'he', 'his'], ['Zara', 'she', 'her'], ['Max', 'he', 'his'], ['Lily', 'she', 'her'], ['Ben', 'he', 'his']];
 const THINGS = [['stickers','sticker'], ['marbles','marble'], ['sweets','sweet'], ['shells','shell'], ['biscuits','biscuit'], ['stamps','stamp'], ['pencils','pencil']];
 const cap = w => w[0].toUpperCase() + w.slice(1);
@@ -30,7 +31,7 @@ function qAdd(a, b, n = 4){
   } else if (b >= 10){ h = [`Split ${b} into ${tens(b)} and ${ones(b)}.`, `${a} + ${tens(b)} = ${a + tens(b)}.`, `Now ${a + tens(b)} + ${ones(b)} = ?`];
   } else { h = [`Start at ${Math.max(a, b)} and count on ${Math.min(a, b)}.`, `${Math.max(a, b)} … ${Math.max(a, b) + 1} … keep going!`, `The answer is between ${ans - 2} and ${ans + 2}.`]; }
   const carryMiss = (ones(a) + ones(b) > 9) ? ans - 10 : ans + 10;
-  return {t: `${a} + ${b} = ?`, a: ans, ch: choices(ans, n, [carryMiss]), h};
+  return {t: `${a} + ${b} = ${QB}`, a: ans, ch: choices(ans, n, [carryMiss]), h};
 }
 function qSub(a, b, n = 4){
   const ans = a - b; let h;
@@ -38,14 +39,14 @@ function qSub(a, b, n = 4){
   } else if (ones(a) < b && a >= 10){ h = [`Jump back to a ten first: ${a} ${MINUS} ${ones(a)} = ${tens(a)}.`, `You still need to take away ${b - ones(a)} more.`, `${tens(a)} ${MINUS} ${b - ones(a)} = ?`];
   } else { h = [`Start at ${a} and count back ${b}.`, `Or think: ${b} + ? = ${a}.`, `The answer is between ${Math.max(0, ans - 2)} and ${ans + 2}.`]; }
   const wrong1 = tens(a) - tens(b) + Math.abs(ones(a) - ones(b));
-  return {t: `${a} ${MINUS} ${b} = ?`, a: ans, ch: choices(ans, n, [wrong1, ans + 10]), h};
+  return {t: `${a} ${MINUS} ${b} = ${QB}`, a: ans, ch: choices(ans, n, [wrong1, ans + 10]), h};
 }
-function qMissAdd(a, c, n = 4){ const ans = c - a; return {t: `${a} + ? = ${c}`, a: ans, ch: choices(ans, n), h: [`What do you add to ${a} to make ${c}?`, `Count on from ${a} up to ${c}.`, `Or work out ${c} ${MINUS} ${a}.`]}; }
-function qMissSub(b, c, n = 4){ const ans = c + b; return {t: `? ${MINUS} ${b} = ${c}`, a: ans, ch: choices(ans, n), h: [`Something take away ${b} leaves ${c}.`, `Go backwards: add them back together.`, `${c} + ${b} = ?`]}; }
+function qMissAdd(a, c, n = 4){ const ans = c - a; return {t: `${a} + ${QB} = ${c}`, a: ans, ch: choices(ans, n), h: [`What do you add to ${a} to make ${c}?`, `Count on from ${a} up to ${c}.`, `Or work out ${c} ${MINUS} ${a}.`]}; }
+function qMissSub(b, c, n = 4){ const ans = c + b; return {t: `${QB} ${MINUS} ${b} = ${c}`, a: ans, ch: choices(ans, n), h: [`Something take away ${b} leaves ${c}.`, `Go backwards: add them back together.`, `${c} + ${b} = ?`]}; }
 function qMul(a, b, n = 4){ const ans = a * b; const seq = Array.from({length: Math.min(a, 4)}, (_, i) => b * (i + 1)).join(', ');
-  return {t: `${a} ${TIMES} ${b} = ?`, a: ans, ch: choices(ans, n, [ans + b, ans - b, a + b]), h: [`${a} ${TIMES} ${b} means ${a} groups of ${b}.`, `Count in ${b}s: ${seq} …`, `Count ${a} jumps of ${b}.`]}; }
-function qDiv(a, b, n = 4){ const ans = a / b; return {t: `${a} ${DIV} ${b} = ?`, a: ans, ch: choices(ans, n, [ans + 1, ans - 1, b]), h: [`How many groups of ${b} make ${a}?`, `Count in ${b}s until you reach ${a}.`, `? ${TIMES} ${b} = ${a}`]}; }
-function qBond(t, n = 4){ const a = rnd(1, t - 1); return {t: `${a} + ? = ${t}`, a: t - a, ch: choices(t - a, n), h: [`Number bonds! What goes with ${a} to make ${t}?`, `Count on from ${a} to ${t}.`, `${t} ${MINUS} ${a} = ?`]}; }
+  return {t: `${a} ${TIMES} ${b} = ${QB}`, a: ans, ch: choices(ans, n, [ans + b, ans - b, a + b]), h: [`${a} ${TIMES} ${b} means ${a} groups of ${b}.`, `Count in ${b}s: ${seq} …`, `Count ${a} jumps of ${b}.`]}; }
+function qDiv(a, b, n = 4){ const ans = a / b; return {t: `${a} ${DIV} ${b} = ${QB}`, a: ans, ch: choices(ans, n, [ans + 1, ans - 1, b]), h: [`How many groups of ${b} make ${a}?`, `Count in ${b}s until you reach ${a}.`, `? ${TIMES} ${b} = ${a}`]}; }
+function qBond(t, n = 4){ const a = rnd(1, t - 1); return {t: `${a} + ${QB} = ${t}`, a: t - a, ch: choices(t - a, n), h: [`Number bonds! What goes with ${a} to make ${t}?`, `Count on from ${a} to ${t}.`, `${t} ${MINUS} ${a} = ?`]}; }
 function qPlace(){ const v = rnd(21, 99); const askT = Math.random() < .5; const ans = askT ? tens(v) / 10 : ones(v);
   return {t: `How many ${askT ? 'tens' : 'ones'} are in ${v}?`, a: ans, ch: choices(ans, 4, [askT ? ones(v) : tens(v) / 10]), h: [`${v} = ${tens(v)} + ${ones(v)}`, `The tens digit is on the left, the ones digit is on the right.`, `${tens(v)} is ${tens(v) / 10} tens.`]}; }
 function qCompare(max){ let a = rnd(10, max), b = rnd(10, max); if (a === b) b++; const big = Math.max(a, b);
@@ -87,7 +88,7 @@ function qColour(){ const cs = {red: '#ff4f6d', blue: '#3fb6ff', green: '#6fdc5a
 function qOneMore(){ const n = rnd(1, 8), it = pick(LIFT_ITEMS); const more = Math.random() < .6; const ans = more ? n + 1 : n - 1;
   if (!more && n === 1) return qOneMore();
   return {t: `What is one ${more ? 'more' : 'less'} than ${n}?`, pic: picRow(it, n, 3.6), a: ans, ch: choices(ans, 3).filter(v => v > 0), mcq: true, h: [more ? `Add one more ${it}.` : `Take one ${it} away.`, `Count again.`, `It's next to ${n} on a number line.`]}; }
-function qTinyAdd(){ const a = rnd(1, 3), b = rnd(1, 3), it = pick(LIFT_ITEMS); return {t: `${a} + ${b} = ?`, pic: `<div class="picrow">${picRow(it, a, 3.6)}<b class="plus">+</b>${picRow(it, b, 3.6)}</div>`, a: a + b, ch: choices(a + b, 3).filter(v => v > 0), mcq: true, h: [`Count all of them together.`, `Start at ${a} and count on ${b}.`, `${a} … ${a + 1} …`]}; }
+function qTinyAdd(){ const a = rnd(1, 3), b = rnd(1, 3), it = pick(LIFT_ITEMS); return {t: `${a} + ${b} = ${QB}`, pic: `<div class="picrow">${picRow(it, a, 3.6)}<b class="plus">+</b>${picRow(it, b, 3.6)}</div>`, a: a + b, ch: choices(a + b, 3).filter(v => v > 0), mcq: true, h: [`Count all of them together.`, `Start at ${a} and count on ${b}.`, `${a} … ${a + 1} …`]}; }
 
 /* ---- level plans ---- */
 function stageOf(id){ if (String(id)[0] === 'L') return 0; const n = +id; return n <= 10 ? 1 : n <= 20 ? 2 : n <= 35 ? 3 : 4; }

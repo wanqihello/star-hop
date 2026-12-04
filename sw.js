@@ -1,6 +1,6 @@
 // Star Hop offline support. Online: always fetch the newest files (and keep a copy).
 // Offline (e.g. on a plane): use the saved copy.
-const VERSION = 'starhop-p2-6';
+const VERSION = 'starhop-p2-7';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'js/art.js', 'js/art2.js', 'js/store.js', 'js/maths.js', 'js/ui.js', 'js/planets.js', 'js/screens.js', 'js/levels.js',
   'fonts/Fredoka-500.ttf', 'fonts/Fredoka-700.ttf', 'fonts/PressStart2P.ttf',

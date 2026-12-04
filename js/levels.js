@@ -76,9 +76,18 @@ ACT.pk = k => {
 };
 function right(){
   RUN.busy = true; RUN.correct++; RUN.combo++; RUN.bestCombo = Math.max(RUN.bestCombo, RUN.combo);
-  popText(RUN.combo >= 3 ? `${RUN.combo} in a row!` : pick(PRAISE), RUN.type === 'tile' ? 100 : 250);
+  popText(RUN.combo >= 3 ? `${RUN.combo} in a row!` : pick(PRAISE), RUN.type === 'tile' ? 100 : 500);
   const boss = stage.querySelector('#boss'); if (boss){ boss.classList.add('hit'); }
-  setTimeout(nextQ, 700);
+  setTimeout(nextQ, fillBlank(RUN.q) ? 1700 : 700);
+}
+/* show the right answer inside the sentence, in green, so the child can read it in full */
+function fillBlank(q){
+  const card = stage.querySelector('#lv .qcard'); if (!q || !card) return false;
+  const b = card.querySelector('.blank'); if (!b) return false;
+  const v = q.fill != null ? q.fill : q.opts && q.opts[q.a] ? q.opts[q.a] : q.fr ? frac(...String(q.a).split('/')) : q.a;
+  b.innerHTML = v; b.classList.add('filled'); b.classList.remove('bxs'); fill(b);
+  const py = card.querySelector('.py'); if (py && q.fillPy) py.innerHTML = py.innerHTML.replace('___', `<span class="fillpy">${q.fillPy}</span>`);
+  return true;
 }
 function wrong(){
   RUN.mistakes++; RUN.qWrong++; RUN.combo = 0; renderTop();
@@ -118,8 +127,7 @@ ACT.hint = () => {
   RUN.hints--; renderTop();
   stage.querySelectorAll('.hint').forEach(x => x.remove());
   let txt;
-  if (q && q.kind && RENDER[q.kind]){ h = RENDER[q.kind](q); }
-  else if (RUN.type === 'tile'){
+  if (RUN.type === 'tile'){
     const b = RUN.board; const live = b.tiles.map((t, i) => [t, i]).filter(([t]) => !t.gone);
     let pair = null; for (const [a, i] of live){ for (const [c, j] of live){ if (i < j && b.match(a, c)){ pair = [i, j]; break; } } if (pair) break; }
     if (pair){ pair.forEach(k => stage.querySelector('#t' + k).classList.add('glow')); }
