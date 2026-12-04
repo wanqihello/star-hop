@@ -7,3 +7,29 @@ Part 1: login with secret pictures, grown-ups area, Star Port home, explorer mak
 To play on an iPad: open the link in Safari, tap Share, then "Add to Home Screen".
 
 No build step: plain HTML, CSS and JavaScript. Bump `VERSION` in `sw.js` whenever files change.
+
+Part 2: six planets (maths, letters, clocks, money, Chinese, puzzles), 50 levels each.
+
+Part 3: Draw (pixel drawing board and gallery), Trip Diary (+20 coins for today's page), Gift Rocket (send gifts, mailbox, say thank you), Family Star Jar (the children's stars fill one jar; when it is full every child gets the same rare pet), and Family sync.
+
+## Family sync (optional, about 5 minutes, free)
+
+Without sync, each iPad or iPhone keeps its own progress. With sync, all family devices share stars, coins, drawings, diaries and gifts.
+
+1. Make a free account at supabase.com and create a new project (any name and password; pick a region near you).
+2. In the project, open **SQL Editor**, paste this and press **Run**:
+
+```sql
+create table starhop_saves (
+  family text primary key,
+  data jsonb not null,
+  updated_at timestamptz default now()
+);
+alter table starhop_saves enable row level security;
+create policy "star hop family" on starhop_saves for all to anon using (true) with check (true);
+```
+
+3. Open **Project Settings → API Keys** (or the **Connect** button). Copy the **Project URL** (https://xxxx.supabase.co) and the **publishable key** (starts with `sb_publishable_`; an older `anon` key starting `eyJ` also works).
+4. On each device: Star Hop → Grown-ups → Family sync. Paste the URL and key, and type the same made-up family code on every device (for example `purple-otter-42`). Tap **Turn on sync**.
+
+The URL and key are only stored on your devices, never in this public repository. The family code works like a password for your family's save, so keep it to yourselves. The game still works fully offline and catches up when it is back online.

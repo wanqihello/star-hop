@@ -168,7 +168,7 @@ function finish(){
     title = boss ? 'BOSS BEATEN!' : 'LEVEL CLEARED!';
     if (!extra) extra = RUN.bestCombo >= 3 ? `You got ${RUN.bestCombo} in a row!` : m === 0 ? 'No mistakes at all!' : "Let's keep going!";
   }
-  p.coins += coins; save();
+  addCoins(p, coins); save();
   const ids = pagesFor(p).flat(); const nx = id === 'endless' ? null : ids[ids.indexOf(id) + 1];
   show('result', `
    <div class="center title" style="top:70px;font-size:30px">${title}</div>

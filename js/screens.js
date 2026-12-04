@@ -70,12 +70,12 @@ function parentScreen(){
       <div class="btn small ${p.unlockAll ? 'gold' : 'grey'}" data-act="unlock:${k}">${p.unlockAll ? 'All open' : 'Normal'}</div>
       <div class="btn small grey" data-act="reset:${k}">Reset</div></div>`; }).join('')}
   </div>
-  <div class="center" style="bottom:14px;font-size:14px;color:#d9d0ff;padding:0 40px">Every child starts at level 1. "Difficulty" sets how hard their levels are. "All open" unlocks every level for testing. Progress is saved on this device; family sync across devices comes in part 3.</div>`, 9);
+  <div class="center" style="bottom:14px;font-size:14px;color:#d9d0ff;padding:0 40px">Every child starts at level 1. "Difficulty" sets how hard their levels are. "All open" unlocks every level for testing. Progress is saved on this device. <span class="btn small blue" data-act="syncset" style="margin-left:8px">Family sync${SYNC && SYNC.on ? ': on' : ''}</span></div>`, 9);
 }
-ACT.startlv = (k, d) => { const p = DB.profiles[k]; const opts = ['L', 1, 11, 21, 31]; let i = p.track === 'liftoff' ? 0 : Math.max(1, opts.indexOf(p.start)); i = Math.max(0, Math.min(opts.length - 1, i + (+d))); if (opts[i] === 'L'){ p.track = 'liftoff'; p.start = 1; } else { p.track = 'main'; p.start = opts[i]; } save(); parentScreen(); };
-ACT.unlock = k => { DB.profiles[k].unlockAll = !DB.profiles[k].unlockAll; save(); parentScreen(); };
+ACT.startlv = (k, d) => { const p = DB.profiles[k]; const opts = ['L', 1, 11, 21, 31]; let i = p.track === 'liftoff' ? 0 : Math.max(1, opts.indexOf(p.start)); i = Math.max(0, Math.min(opts.length - 1, i + (+d))); if (opts[i] === 'L'){ p.track = 'liftoff'; p.start = 1; } else { p.track = 'main'; p.start = opts[i]; } touch(k); save(); parentScreen(); };
+ACT.unlock = k => { DB.profiles[k].unlockAll = !DB.profiles[k].unlockAll; touch(k); save(); parentScreen(); };
 let RESET_ARM = null;
-ACT.reset = k => { if (RESET_ARM !== k){ RESET_ARM = k; return toast(`Tap Reset again to wipe ${k}'s stars and coins.`); } RESET_ARM = null; const p = DB.profiles[k]; p.stars = {}; p.coins = p.tester ? 500 : 30; p.tries = {}; p.owned = []; save(); toast(`${k} has been reset.`); parentScreen(); };
+ACT.reset = k => { if (RESET_ARM !== k){ RESET_ARM = k; return toast(`Tap Reset again to wipe ${k}'s stars and coins.`); } RESET_ARM = null; const p = DB.profiles[k]; p.stars = {}; p.cbase = p.coins = p.tester ? 500 : 30; p.cl = {}; p.tries = {}; p.owned = []; p.resetAt = Date.now(); touch(k); save(); toast(`${k} has been reset.`); parentScreen(); };
 let SETPICS = null;
 ACT.setpics = k => { SETPICS = {k, sel: []}; setPicsScreen(); };
 function setPicsScreen(){
@@ -86,12 +86,12 @@ function setPicsScreen(){
 }
 ACT.parentback = parentScreen;
 ACT.sp = x => { const s = SETPICS.sel; if (s.includes(x)) s.splice(s.indexOf(x), 1); else s.push(x);
-  if (s.length === 2){ DB.profiles[SETPICS.k].pics = s.slice(); save(); toast(`Saved: ${s.join(' + ')}`); return parentScreen(); } setPicsScreen(); };
+  if (s.length === 2){ DB.profiles[SETPICS.k].pics = s.slice(); touch(SETPICS.k); save(); toast(`Saved: ${s.join(' + ')}`); return parentScreen(); } setPicsScreen(); };
 
 /* ---------- Star Port home ---------- */
 const BUILDINGS = [['tower', 'Number Tower', 'plus'], ['mushroom', 'Letter Lab', 'lexi'], ['clock', 'Clock House', 'tick'], ['mart', 'Space Mart', 'jingle'], ['pagoda', 'Lantern House', 'chinese'], ['dome', 'Puzzle Dome', 'brainy']];
 function homeScreen(){
-  const p = me(); if (!p) return loginScreen();
+  const p = me(); if (!p) return loginScreen(); if (typeof jarCheck === 'function') jarCheck();
   show('home', `
   ${ph(() => planetCanvas(26, ['#ffd0f0', '#ff4fc0', '#8a0f5c'], 4, {ring: '#ffe66d'}), 'position:absolute;left:6px;top:78px;filter:drop-shadow(0 0 18px #ff2fa0)')}
   ${ph(() => planetCanvas(20, ['#e6fffb', '#20d6b0', '#0a6a72'], 4), 'position:absolute;right:36px;top:92px;filter:drop-shadow(0 0 16px #20d6b0)')}
@@ -106,10 +106,10 @@ function homeScreen(){
   <div style="position:absolute;left:96px;top:440px;display:flex;align-items:flex-end;gap:4px;z-index:3" data-act="me">${avatarSvg(p.look, 3.4)}${petSvg(p.look.pet, 2.6)}</div>
   <div style="position:absolute;bottom:12px;left:0;right:0;display:flex;justify-content:center;gap:28px;z-index:4">
    <div class="navb" data-act="me"><div class="c" style="background:#ff9a3c">${headSvg(p.look, 52).replace('border:4px solid #fff', '')}</div>Me</div>
-   <div class="navb" data-act="later:Shop"><div class="c" style="background:#ff2fa0">${sprite('bag', 4.4)}</div>Shop</div>
-   <div class="navb" data-act="later:Diary"><div class="c" style="background:#3fb6ff">${sprite('book', 4.4)}</div>Diary</div>
-   <div class="navb" data-act="later:Draw"><div class="c" style="background:#20c997">${sprite('pencil', 4.4)}</div>Draw</div>
-   <div class="navb" data-act="later:Gifts"><div class="c" style="background:#b57bff">${isprite('gift', 4.6)}</div>Gifts</div>
+   <div class="navb" data-act="shop"><div class="c" style="background:#ff2fa0">${sprite('bag', 4.4)}</div>Shop</div>
+   <div class="navb" data-act="diary"><div class="c" style="background:#3fb6ff">${sprite('book', 4.4)}</div>Diary</div>
+   <div class="navb" data-act="draw"><div class="c" style="background:#20c997">${sprite('pencil', 4.4)}</div>Draw</div>
+   <div class="navb" data-act="gifts" style="position:relative"><div class="c" style="background:#b57bff">${isprite('gift', 4.6)}</div>Gifts${unread(p) ? `<div class="badge">${unread(p)}</div>` : ''}</div>
   </div>`, 7);
 }
 ACT.home = homeScreen;
@@ -137,7 +137,7 @@ function explorerScreen(){
   } else if (EXTAB === 'extras'){
     panel = `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px">${Object.entries(EXTRAS).map(([k, x]) => `<div class="opt ${(L.extra || 'none') === k ? 'on' : ''}" style="height:190px" data-act="look:extra:${k}">${avatarSvg(try1({extra: k}), 4.4)}<span>${x.name}</span>${priceTag(p, k, x.price)}</div>`).join('')}</div>`;
   } else {
-    panel = `<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px">${Object.entries(PETS).map(([k, pt]) => `<div class="opt ${L.pet === k ? 'on' : ''}" style="height:124px" data-act="look:pet:${k}">${petSvg(k, 4.4)}<span>${pt.name}</span>${priceTag(p, k, pt.price)}</div>`).join('')}</div>`;
+    panel = `<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px">${Object.entries(PETS).map(([k, pt]) => `<div class="opt ${L.pet === k ? 'on' : ''}" style="height:100px" data-act="look:pet:${k}">${petSvg(k, 3.3)}<span>${pt.name}</span>${pt.rare && !owns(p, k) ? '<div class="price" style="font-family:Fredoka;font-size:12px;padding:1px 6px">Star Jar</div>' : priceTag(p, k, pt.price)}</div>`).join('')}</div>`;
   }
   show('explorer', `
   <div class="top">${back('home')}<div class="title" style="font-size:18px">MAKE YOUR EXPLORER</div><div style="flex:1"></div><div class="pill">${coinS()}${p.coins}</div></div>
@@ -152,6 +152,7 @@ function explorerScreen(){
 ACT.look = (key, val) => {
   const p = me();
   if (key === 'skin' || key === 'hairCol') val = +val;
+  if (key === 'pet' && PETS[val].rare && !owns(p, val)) return toast(`${PETS[val].name} is a Family Star Jar prize. Keep earning stars together!`);
   const price = key === 'clothes' ? CLOTHES[val].price : key === 'hat' ? HATS[val].price : key === 'pet' ? PETS[val].price : key === 'extra' ? EXTRAS[val].price : 0;
   if (price && !owns(p, val)){
     const name = ({clothes: CLOTHES, hat: HATS, pet: PETS, extra: EXTRAS}[key][val]).name;
@@ -161,7 +162,7 @@ ACT.look = (key, val) => {
   }
   p.look[key] = val; save(); explorerScreen();
 };
-ACT.buy = (key, val, price) => { const p = me(); p.coins -= +price; p.owned.push(val); p.look[key] = val; save(); closeModal(); explorerScreen(); popText('Yours now!', 200); };
+ACT.buy = (key, val, price) => { const p = me(); addCoins(p, -price); p.owned.push(val); p.look[key] = val; save(); closeModal(); explorerScreen(); popText('Yours now!', 200); };
 
 /* ---------- Planet Plus map ---------- */
 function pagesFor(p){ return [1, 11, 21, 31, 41].map(s => Array.from({length: 10}, (_, i) => String(s + i))); }

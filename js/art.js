@@ -23,6 +23,9 @@ const RED={b:'#ff5c7a',B:'#c22a4a',h:'#2a1440',H:'#5a3a8a'};
 
 const IP={k:'#2a1440',w:'#ffffff',r:'#ff4f6d',R:'#c22a4a',g:'#6fdc5a',G:'#2f9a4a',y:'#ffe14d',Y:'#e0a800',o:'#ff9a3c',O:'#d9661c',t:'#f0c27e',T:'#b8763e',d:'#6b3f22',p:'#ffb3d6',P:'#ff4f9a',v:'#b57bff',V:'#7a3fd1',u:'#7fdcff',U:'#2f8fe0',z:'#eeeaf7',n:'#a7a1bf',q:'#fff1c9',x:'#3a2a5a'};
 const IT={
+heart:[".kkk.kkk.","kPPPkPpPk","kPPPPPpwk","kPPPPPPPk",".kPPPPPk.","..kPPPk..","...kPk...","....k...."],
+bucket:["...kkkk...","..k....k..",".kkkkkkkk.",".kuuuuuuk.",".kuwuuuUk.",".kuwuuuUk.","..kuuuUk..","..kuuuUk..","..kkkkkk..","........u.","........uu"],
+rubber:["....kkkkk","...kPPPPk","..kPpPPkk",".kPPPPkzk","kkkkkkzzk","kzzzzkzk.","kzzzzkk..","kkkkkk..."],
 apple:["......kk.kk","....kkGkkgk","...krrkGkkk","..krwrrkrrk.",".krwwrrrrrrk",".krwrrrrrrRk","krrrrrrrrrrRk","krrrrrrrrrrRk","krrrrrrrrrRRk",".krrrrrrrrRk",".kRrrrrrrRRk","..kRRRRRRRk","...kkkkkkk"],
 banana:["..........kk",".........kdk",".........kyk","........kyyk","........kyYk",".......kyyYk",".......kyyYk","......kyyYk",".....kyyyYk","...kkyyyYk","kkkyyyyYYk","kYyyyYYkk",".kkYYYkk","...kkk"],
 carrot:["......kk.kk",".....kGgkgGk","......kGgGk",".....kkkGkk","....koookk","....kooOk","...kowooOk","...kooOOk","..koooOk","..kowoOk",".kooOk",".koOk","kOk","kk"],

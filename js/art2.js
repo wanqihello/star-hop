@@ -46,6 +46,8 @@ const PETBASE = {
   puppy: mirror(["...kkkkk","..kWWWWW",".kWWWWWW","kddkWWWW","kdddkWWW","kdddkeWW","kdddkwWW",".kdkpWWk","..kWWWWW","..kWWWWr","..kWWWWW","..kWWkWW","..kkkkkk"]),
   chick: mirror(["......kk",".....kWk","...kkWWW","..kWWWWW",".kWWWWWW",".kWWWeWW",".kWWWwWW",".kWpWWoo",".kWWWWWo","kWYWWWWW","kWYYWWWW",".kWWWWWW","..kkkkkk","...kok.."]),
   panda: mirror([".kkk....","kKKKk...","kKKkkkkk",".kWWWWWW","kWWWWWWW","kWKKKWWW","kWKwKWWW","kWKKWWWW","kWppWWWk","kWWWWWkW",".kWWWWWW",".kKKWWWW",".kKKWWWW","..kkkkkk"]),
+  dragon: mirror(["..o.....","..ko....","...kkkkk","..kWWWWW",".kWWWWWW","VkWWeeWW","VkWWewWW","VVkWpWWW","VVkWWWWW",".VkWWYYY","..kWWYYY","..kWWYYY","..kWkWWW","..kkkkkk"]),
+  unicorn: mirror([".......y","......ky",".k...kky","kVk.kWWk","kWWkWWWW","kWWWWWWW","RkWWeeWW","RkWWewWW","RvkWpWWW","vbkWWWWW",".bkWWWWW","..kWWWWW","..kWkWWW","..kkkkkk"]),
   bear: mirror([".kk.....","kWWk....","kWpkkkkk",".kWWWWWW","kWWWWWWW","kWWWWWWW","kWWWeWWW","kWWWwWWW","kWpWWLLL","kWWWWLLk","kWWWWWLL",".kWWWWWW",".kWWkWWW","..kkkkkk"]),
 };
 const PETS = {
@@ -60,6 +62,8 @@ const PETS = {
   puppy:      {name:'Cookie Puppy', base:'puppy', pal:{W:'#fff1dc',d:'#a8683a',r:'#ff6f8a'}, price:80},
   chick:      {name:'Sunny Chick', base:'chick', pal:{W:'#ffe14d',Y:'#ffb800',o:'#ff9a3c'}, price:50},
   panda:      {name:'Bamboo Panda', base:'panda', pal:{W:'#ffffff',K:'#3a3050'},          price:100},
+  stardragon: {name:'Star Dragon', base:'dragon', pal:{W:'#7cf29a',Y:'#fff3a8',V:'#b57bff',o:'#ffd23f',p:'#ff8fb0'}, price:0, rare:true},
+  unicorn:    {name:'Rainbow Unicorn', base:'unicorn', pal:{W:'#ffffff',V:'#ffb3d6',y:'#ffd23f',R:'#ff6f9a',v:'#b57bff',b:'#3fb6ff',p:'#ff8fb0'}, price:0, rare:true},
   bear:       {name:'Honey Bear',  base:'bear',  pal:{W:'#c98a52',L:'#f5d6ae',p:'#ff8fb0'}, price:90},
 };
 function petSvg(id, px){ const p = PETS[id] || PETS.moonbunny; if (PETBASE[p.base]) return gridSvg(PETBASE[p.base], px, Object.assign({}, PAL, {W:'#fff', e:'#2a1440', w:'#ffffff', p:'#ff8fb0', P:'#ff6f9a', k:'#2a1440'}, p.pal)); return sprite(p.base, px, p.pal); }
