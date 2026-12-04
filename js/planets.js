@@ -136,3 +136,111 @@ ACT.csok = () => { if (!RUN || RUN.busy) return; const c = RUN.cs, q = RUN.q;
   else { const el = stage.querySelector('#csclock'); el.classList.remove('bad'); void el.offsetWidth; el.classList.add('bad'); wrong(); } };
 /* test helpers: how to solve each custom question kind (used by automated checks only) */
 const SOLVE = {clockset: q => { RUN.cs.h = q.th; RUN.cs.m = q.tm; ACT.csok(); }};
+
+/* ================= PLANET JINGLE (Space Mart): Singapore money ================= */
+const D35X = Object.assign({}, D35, {'$': [".##", "##.", ".#.", ".##", "##."], 'c': ["...", ".##", "#..", "#..", ".##"]});
+const COINS = [5, 10, 20, 50, 100], NOTES = [200, 500, 1000, 5000];
+const fmt = c => c < 100 ? `${c}c` : `$${(c / 100).toFixed(c % 100 ? 2 : 0)}`;
+function moneyCanvas(v, scale = 3){
+  const txt = v < 100 ? String(v) : '$' + (v / 100);
+  const tw = [...txt].length * 4 - 1;
+  if (v <= 100){
+    const r = {5: 6.5, 10: 7.5, 20: 8.5, 50: 9.5, 100: 9.5}[v]; const S = Math.ceil(r * 2 + 3), c = S / 2; const p = new PB(S, S);
+    const col = v === 100 ? '#ffd23f' : '#d8dde8';
+    p.circ(c, c, r + 1, K); p.circ(c, c, r, shade(col, -.18)); p.circ(c - .5, c - .5, r - 1.2, col);
+    p.circ(c - r * .45, c - r * .45, 1.3, '#ffffff');
+    const x0 = Math.round(c - tw / 2), y0 = Math.round(c - 2.5);
+    [...txt].forEach((d, i) => D35X[d].forEach((row, j) => { for (let k = 0; k < 3; k++) if (row[k] === '#') p.set(x0 + i * 4 + k, y0 + j, '#5a4630'); }));
+    return p.canvas(scale);
+  }
+  const col = {200: '#c79bff', 500: '#7fe0a0', 1000: '#ff9a9a', 5000: '#8ac4ff'}[v]; const W = 34, H = 18; const p = new PB(W, H);
+  p.box(0, 0, W, H, col); p.rect(3, 3, W - 6, H - 6, shade(col, .35)); p.ball(W - 9, H / 2, 3.2, shade(col, -.25));
+  [...txt].forEach((d, i) => D35X[d].forEach((row, j) => { for (let k = 0; k < 3; k++) if (row[k] === '#') p.set(5 + i * 4 + k, 6 + j, '#2a1440'); }));
+  return p.canvas(scale);
+}
+const moneyPh = (v, s) => ph(() => moneyCanvas(v, s));
+const FOOD = {apple: 'apple', banana: 'banana', carrot: 'carrot', grapes: 'bunch of grapes', strawberry: 'punnet of strawberries', milk: 'bottle of milk', juice: 'carton of juice', bread: 'loaf of bread', cheese: 'piece of cheese', egg: 'egg', cookie: 'biscuit', icecream: 'ice cream', donut: 'doughnut', cupcake: 'cupcake'};
+const a_an = w => (/^[aeiou]/.test(w) ? 'an ' : 'a ') + w;
+function priceFor(st){ return st <= 1 ? 100 * rnd(1, 6) : st === 2 ? 10 * rnd(3, 30) : st === 3 ? 5 * rnd(10, 120) : 5 * rnd(40, 300); }
+function makeChangeSet(total, denoms){ const out = []; let r = total; for (const d of denoms.slice().sort((a, b) => b - a)){ while (r >= d && out.length < 9){ out.push(d); r -= d; } } return out; }
+function moneyRow(vals, s){ return `<div class="picrow" style="gap:10px">${vals.map(v => moneyPh(v, s)).join('')}</div>`; }
+function mChoices(a, st){ const step = st <= 1 ? 100 : st === 2 ? 10 : 5; const s = new Set([a]); const c = shuffle([a + step, a - step, a + 2 * step, a + 10 * step, a - 10 * step, a + 100].filter(v => v > 0)); for (const v of c){ if (s.size >= 4) break; s.add(v); } return shuffle([...s]).map(fmt); }
+
+function qCountMoney(st){
+  const denoms = st <= 1 ? [100, 200, 500] : st === 2 ? [10, 20, 50, 100] : [5, 10, 20, 50, 100, 200, 500, 1000];
+  const n = st <= 1 ? rnd(2, 4) : rnd(3, 6); const vals = Array.from({length: n}, () => pick(denoms)).sort((a, b) => b - a); const tot = vals.reduce((a, b) => a + b, 0);
+  return {t: 'How much money is there?', pic: moneyRow(vals, 2.6), a: fmt(tot), ch: mChoices(tot, st), mcq: true, h: ['Start with the biggest one.', 'Count on with each coin or note.', `Start at ${fmt(vals[0])} and keep adding.`]};
+}
+function qTotal(st){
+  const [i1, i2] = shuffle(Object.keys(FOOD)).slice(0, 2); const p1 = priceFor(st), p2 = priceFor(st); const tot = p1 + p2;
+  return {t: `How much do ${a_an(FOOD[i1])} and ${a_an(FOOD[i2])} cost altogether?`, pic: `<div class="picrow" style="gap:30px">${tagged(i1, p1)}${tagged(i2, p2)}</div>`, a: fmt(tot), ch: mChoices(tot, st), mcq: true,
+    h: ['Altogether means add them up.', st >= 3 ? 'Add the dollars first, then the cents.' : `${fmt(p1)} + ${fmt(p2)}`, `It is more than ${fmt(Math.max(p1, p2))}.`]};
+}
+function tagged(item, price, px = 4){ return `<div class="tagged">${isprite(item, px)}<span class="tag">${fmt(price)}</span></div>`; }
+function qChangeQ(st){
+  const it = pick(Object.keys(FOOD)); const pay = st <= 2 ? pick([500, 1000]) : pick([500, 1000, 5000]); let price = priceFor(st); while (price >= pay) price = priceFor(st);
+  const ch = pay - price;
+  return {t: `You buy ${a_an(FOOD[it])} for ${fmt(price)} and pay with ${fmt(pay)}. How much change do you get?`, pic: `<div class="picrow" style="gap:30px">${tagged(it, price, 3.4)}${moneyPh(pay, 3)}</div>`, a: fmt(ch), ch: mChoices(ch, st), mcq: true,
+    h: ['Change is what you get back.', `Take away: ${fmt(pay)} − ${fmt(price)}.`, `Count on from ${fmt(price)} up to ${fmt(pay)}.`]};
+}
+function qCostsMore(st){
+  let [i1, i2] = shuffle(Object.keys(FOOD)).slice(0, 2); let p1 = priceFor(st), p2 = priceFor(st); while (p1 === p2) p2 = priceFor(st);
+  const o = {[i1]: tagged(i1, p1, 5), [i2]: tagged(i2, p2, 5)}; const a = p1 > p2 ? i1 : i2;
+  return {t: 'Which costs more?', picCh: true, a, ch: [i1, i2], opts: o, mcq: true, al: `the ${FOOD[a]}`, h: ['Look at the price tags.', st >= 2 ? 'Compare the dollars first, then the cents.' : 'Which number is bigger?', `${fmt(Math.max(p1, p2))} is more than ${fmt(Math.min(p1, p2))}.`]};
+}
+function qEnough(st){
+  const have = st <= 2 ? 100 * rnd(5, 10) : 100 * rnd(8, 20); const [i1, i2] = shuffle(Object.keys(FOOD)).slice(0, 2); const p1 = priceFor(st), p2 = priceFor(st); const ok = p1 + p2 <= have;
+  return {t: `You have ${fmt(have)}. Do you have enough money to buy ${a_an(FOOD[i1])} and ${a_an(FOOD[i2])}?`, pic: `<div class="picrow" style="gap:30px">${tagged(i1, p1, 3.4)}${tagged(i2, p2, 3.4)}</div>`, a: ok ? 'Yes' : 'No', ch: ['Yes', 'No'], mcq: true,
+    h: ['First add up the two prices.', `${fmt(p1)} + ${fmt(p2)} = ${fmt(p1 + p2)}.`, `Is ${fmt(p1 + p2)} more than ${fmt(have)}?`]};
+}
+function qMultiBuy(){ const it = pick(Object.keys(FOOD)); const pr = 10 * rnd(2, 9), n = rnd(2, 5); const tot = pr * n;
+  return {t: `Each ${FOOD[it]} costs ${fmt(pr)}. How much do ${n} cost?`, pic: picRow(it, n, 3.6), a: fmt(tot), ch: mChoices(tot, 2), mcq: true, h: [`Add ${fmt(pr)} ${n} times.`, `${n} × ${pr}c`, `${pr}c, ${pr * 2}c …`]}; }
+function qTapCoin(){ const o = {}; const vals = shuffle([100, 10, 500]); vals.forEach(v => o[v] = `<div style="padding:8px">${moneyPh(v, 4)}</div>`);
+  return {t: 'Tap the gold coin!', picCh: true, a: '100', ch: vals.map(String), opts: o, mcq: true, al: 'the gold $1 coin', h: ['Gold is a shiny yellow colour.', 'It is round.', 'It says $1 on it.']}; }
+function qCountDollars(){ const n = rnd(1, 5); return {t: 'How many dollars?', pic: moneyRow(Array(n).fill(100), 3.4), a: '$' + n, ch: shuffle([...new Set([n, n + 1, Math.max(1, n - 1)])]).map(v => '$' + v), mcq: true, h: ['Each gold coin is one dollar.', 'Count the coins.', 'Touch each coin as you count.']}; }
+
+function qShop(st){
+  const n = st <= 1 ? 2 : st === 2 ? 2 : 3; const keys = shuffle(Object.keys(FOOD)); const list = keys.slice(0, n); const shelf = shuffle(keys.slice(0, 6));
+  const prices = {}; shelf.forEach(k => prices[k] = priceFor(Math.max(1, st)));
+  const total = list.reduce((a, k) => a + prices[k], 0);
+  return {kind: 'shop', t: 'Shopping trip', list, shelf, prices, total, st, a: fmt(total), al: fmt(total),
+    h: ['Find each thing on your list and tap it.', `Add up the prices. The total is ${fmt(total)}.`, `You could pay with: ${makeChangeSet(total, st <= 1 ? [100, 200, 500, 1000] : [5, 10, 20, 50, 100, 200, 500, 1000]).map(fmt).join(' + ')}.`]};
+}
+RENDER.shop = q => {
+  if (!RUN.shop || RUN.shop.q !== q) RUN.shop = {q, got: [], tray: []};
+  const S = RUN.shop; const done = q.list.every(k => S.got.includes(k));
+  const listHtml = `<div class="paper" style="left:24px;top:88px;width:262px;padding:14px 16px"><div class="lbl">My shopping list</div>${q.list.map(k => `<div class="li ${S.got.includes(k) ? 'tick' : ''}">${isprite(k, 2.4)}<span>${a_an(FOOD[k])}</span>${S.got.includes(k) ? `<b class="tag" style="margin-left:auto;font-size:11px;padding:1px 5px">${fmt(q.prices[k])}</b>` : ''}</div>`).join('')}</div>`;
+  const basket = `<div style="position:absolute;left:40px;top:${110 + q.list.length * 50 + 60}px;display:flex;flex-direction:column;align-items:center"><div style="display:flex;gap:4px;margin-bottom:-14px;z-index:2">${S.got.map(k => isprite(k, 2.6)).join('')}</div>${isprite('basket', 6)}</div>`;
+  if (!done){
+    return listHtml + basket + `<div class="shelf" style="left:300px;top:92px">${q.shelf.map(k => `<div class="shelfitem ${S.got.includes(k) ? 'taken' : ''}" data-act="sh:${k}" id="sh-${k}">${isprite(k, 5)}<span class="tag">${fmt(q.prices[k])}</span></div>`).join('')}</div>
+      <div class="center" style="top:540px;left:300px;font-weight:700;font-size:20px">Tap the things on your list!</div>`;
+  }
+  const tray = S.tray.reduce((a, b) => a + b, 0);
+  const wallet = q.st <= 1 ? [100, 200, 500, 1000] : [5, 10, 20, 50, 100, 200, 500, 1000];
+  return listHtml + basket + `<div class="qcard" style="left:300px;top:88px;width:620px;height:150px"><div class="qt mid">${q.st <= 2 ? `Pay <b>${fmt(q.total)}</b>` : 'Add up your shopping, then pay the exact amount.'}</div>
+      <div style="margin-top:8px;font-weight:700;font-size:22px">You have put in: <span style="color:#20b070">${fmt(tray) === '0c' ? '0' : fmt(tray)}</span></div></div>
+    <div class="tray" style="left:300px;top:250px;width:620px" data-act="shclear">${S.tray.map(v => moneyPh(v, 2)).join('') || '<span style="opacity:.6;font-weight:700">Tap money below to pay</span>'}</div>
+    <div style="position:absolute;left:290px;top:372px;width:640px;display:flex;gap:6px;align-items:center;justify-content:center">${wallet.map(v => `<div class="wal" data-act="pay:${v}">${moneyPh(v, v > 100 ? 1.9 : 2.6)}</div>`).join('')}</div>
+    <div style="position:absolute;left:300px;top:470px;width:620px;display:flex;gap:14px;justify-content:center"><div class="btn grey small" data-act="shclear">Start again</div><div class="btn green" data-act="shpay">Pay</div></div>`;
+};
+ACT.sh = k => { if (!RUN || RUN.busy) return; const S = RUN.shop, q = RUN.q;
+  if (q.list.includes(k) && !S.got.includes(k)){ S.got.push(k); renderBody(); if (q.list.every(x => S.got.includes(x))) popText(pick(PRAISE), 200); }
+  else if (!S.got.includes(k)){ const el = stage.querySelector('#sh-' + k); el.classList.remove('bad'); void el.offsetWidth; el.classList.add('bad'); toast(`That's not on your list!`, 1200); RUN.mistakes++; RUN.combo = 0; renderTop(); } };
+ACT.pay = v => { if (!RUN || RUN.busy) return; RUN.shop.tray.push(+v); renderBody(); };
+ACT.shclear = () => { if (!RUN || RUN.busy) return; RUN.shop.tray = []; renderBody(); };
+ACT.shpay = () => { if (!RUN || RUN.busy) return; const t = RUN.shop.tray.reduce((a, b) => a + b, 0);
+  if (t === RUN.q.total) right();
+  else { toast(t > RUN.q.total ? 'Too much! Tap the tray to start again.' : 'Not enough yet!', 1500); RUN.shop.tray = []; renderBody(); wrong(); } };
+SOLVE.shop = q => { RUN.shop.got = q.list.slice(); RUN.shop.tray = [q.total]; ACT.shpay(); };
+
+PLANETS.jingle = {name: 'PLANET JINGLE', cols: ['#e8ffe0', '#5fd88a', '#1f7a4a'], ring: '#ff8fd0',
+  type: id => { const n = +id; return n % 10 === 0 ? 'boss' : 'quiz'; },
+  q: key => {
+    const st = stageOf(key);
+    if (st === 0){ const n = +key.slice(1); return n <= 6 ? pick([qTapCoin, qCountDollars])() : pick([qTapCoin, qCountDollars, () => qCostsMore(1)])(); }
+    const n = +key;
+    if (st === 1) return pick([() => qShop(1), () => qCountMoney(1), () => qTotal(1), () => qCostsMore(1), () => qShop(1)])();
+    if (st === 2) return pick([() => qShop(2), () => qCountMoney(2), () => qTotal(2), () => qCostsMore(2), n > 15 ? () => qChangeQ(2) : () => qCountMoney(2)])();
+    if (st === 3) return pick([() => qShop(3), () => qCountMoney(3), () => qTotal(3), () => qChangeQ(3), () => qEnough(3)])();
+    return pick([() => qShop(4), () => qChangeQ(4), () => qTotal(4), qMultiBuy, () => qEnough(4)])();
+  }};

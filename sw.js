@@ -1,5 +1,5 @@
 // Star Hop offline cache. Bump VERSION whenever files change.
-const VERSION = 'starhop-p2-1';
+const VERSION = 'starhop-p2-2';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'js/art.js', 'js/art2.js', 'js/store.js', 'js/maths.js', 'js/planets.js', 'js/ui.js', 'js/screens.js', 'js/levels.js',
   'fonts/Fredoka-500.ttf', 'fonts/Fredoka-700.ttf', 'fonts/PressStart2P.ttf',
