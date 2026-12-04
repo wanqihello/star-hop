@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Star Hop">
+<meta name="theme-color" content="#0d0a3a">
+<title>Star Hop</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="stage"></div>
+<div id="rotate"><div style="font-size:60px">⟳</div>Turn your phone sideways to play Star Hop!</div>
+<script src="js/art.js"></script>
+<script src="js/art2.js"></script>
+<script src="js/store.js"></script>
+<script src="js/maths.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/screens.js"></script>
+<script src="js/levels.js"></script>
+<script>
+document.fonts.ready.then(() => { if (DB.current && DB.profiles[DB.current]) homeScreen(); else loginScreen(); });
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
