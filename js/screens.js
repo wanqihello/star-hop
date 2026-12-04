@@ -130,10 +130,12 @@ function explorerScreen(){
     <div class="rowlbl">Hair</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;height:118px">${HAIRS.map(h => `<div class="opt ${L.hair === h ? 'on' : ''}" data-act="look:hair:${h}">${gridSvg(avatarGrid(try1({hair: h, hat: 'none'})).slice(0, 17), 3.4, avatarPal(L))}${HAIR_NAMES[h]}</div>`).join('')}</div>
     <div class="rowlbl">Hair colour</div><div style="display:flex;gap:12px">${HAIRCOLS.map((c, i) => `<div class="swatch ${L.hairCol === i ? 'on' : ''}" style="background:${c[0]}" data-act="look:hairCol:${i}"></div>`).join('')}</div>`;
   } else if (EXTAB === 'clothes'){
-    panel = `<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:10px;height:150px">${Object.entries(CLOTHES).map(([k, c]) => `<div class="opt ${L.clothes === k ? 'on' : ''}" data-act="look:clothes:${k}">${avatarSvg(try1({clothes: k, hat: 'none'}), 2.4)}<span>${c.name}</span>${priceTag(p, k, c.price)}</div>`).join('')}</div>
+    panel = `<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px">${Object.entries(CLOTHES).map(([k, c]) => `<div class="opt ${L.clothes === k ? 'on' : ''}" style="height:126px" data-act="look:clothes:${k}">${avatarSvg(try1({clothes: k, hat: 'none', extra: 'none'}), 2.9)}<span>${c.name}</span>${priceTag(p, k, c.price)}</div>`).join('')}</div>
     <div class="rowlbl">Colour</div><div style="display:flex;gap:10px;flex-wrap:wrap">${CLOTHCOLS.map(c => `<div class="swatch ${L.col === c ? 'on' : ''}" style="background:${c}" data-act="look:col:${c}"></div>`).join('')}</div>`;
   } else if (EXTAB === 'hats'){
-    panel = `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px">${Object.entries(HATS).map(([k, h]) => `<div class="opt ${L.hat === k ? 'on' : ''}" style="height:146px" data-act="look:hat:${k}">${gridSvg(avatarGrid(try1({hat: k})).slice(0, 18), 4, avatarPal(L))}<span>${h.name}</span>${priceTag(p, k, h.price)}</div>`).join('')}</div>`;
+    panel = `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px">${Object.entries(HATS).map(([k, h]) => `<div class="opt ${L.hat === k ? 'on' : ''}" style="height:122px" data-act="look:hat:${k}">${gridSvg(avatarGrid(try1({hat: k})).slice(0, 18), 3.3, avatarPal(L))}<span>${h.name}</span>${priceTag(p, k, h.price)}</div>`).join('')}</div>`;
+  } else if (EXTAB === 'extras'){
+    panel = `<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:14px">${Object.entries(EXTRAS).map(([k, x]) => `<div class="opt ${(L.extra || 'none') === k ? 'on' : ''}" style="height:190px" data-act="look:extra:${k}">${avatarSvg(try1({extra: k}), 5.2)}<span>${x.name}</span>${priceTag(p, k, x.price)}</div>`).join('')}</div>`;
   } else {
     panel = `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px">${Object.entries(PETS).map(([k, pt]) => `<div class="opt ${L.pet === k ? 'on' : ''}" style="height:146px" data-act="look:pet:${k}">${petSvg(k, 5)}<span>${pt.name}</span>${priceTag(p, k, pt.price)}</div>`).join('')}</div>
     <div style="margin-top:14px;font-size:14px;color:#8a7ab8;font-weight:700">Rare pets come from the Family Star Jar (coming soon).</div>`;
@@ -145,15 +147,15 @@ function explorerScreen(){
    <div style="position:absolute;left:0;right:0;bottom:70px;display:flex;justify-content:center;align-items:flex-end;gap:8px">${avatarSvg(L, 10)}${petSvg(L.pet, 4.6)}</div>
    <div style="position:absolute;bottom:16px;width:100%;text-align:center"><span class="pill name" style="display:inline-flex">${p.name}</span></div>
   </div>
-  <div class="tabs" style="position:absolute;left:420px;top:92px">${[['body', 'Body'], ['clothes', 'Clothes'], ['hats', 'Hats'], ['pet', 'Pet']].map(([k, n]) => `<div class="tab ${EXTAB === k ? 'on' : ''}" data-act="extab:${k}">${n}</div>`).join('')}</div>
+  <div class="tabs" style="position:absolute;left:420px;top:92px">${[['body', 'Body'], ['clothes', 'Clothes'], ['hats', 'Hats'], ['extras', 'Sparkles'], ['pet', 'Pet']].map(([k, n]) => `<div class="tab ${EXTAB === k ? 'on' : ''}" data-act="extab:${k}">${n}</div>`).join('')}</div>
   <div class="panel" style="position:absolute;left:420px;top:134px;width:510px;height:426px">${panel}</div>`, 3);
 }
 ACT.look = (key, val) => {
   const p = me();
   if (key === 'skin' || key === 'hairCol') val = +val;
-  const price = key === 'clothes' ? CLOTHES[val].price : key === 'hat' ? HATS[val].price : key === 'pet' ? PETS[val].price : 0;
+  const price = key === 'clothes' ? CLOTHES[val].price : key === 'hat' ? HATS[val].price : key === 'pet' ? PETS[val].price : key === 'extra' ? EXTRAS[val].price : 0;
   if (price && !owns(p, val)){
-    const name = (CLOTHES[val] || HATS[val] || PETS[val]).name;
+    const name = ({clothes: CLOTHES, hat: HATS, pet: PETS, extra: EXTRAS}[key][val]).name;
     if (p.coins < price) return toast(`${name} costs ${price} coins. Play levels to earn more!`);
     modal(`<div style="display:flex;flex-direction:column;align-items:center;gap:14px">Buy ${name} for<div style="display:flex;align-items:center;gap:8px;font-family:Pix;font-size:22px">${coinS(4)}${price}</div><div style="display:flex;gap:14px"><div class="btn grey" data-act="close">No thanks</div><div class="btn green" data-act="buy:${key}:${val}:${price}">Yes, buy!</div></div></div>`);
     return;

@@ -12,6 +12,8 @@ const CLOTHES = {
   hoodie:  {name:'Hoodie',     price:40, rows:["....kbbbbb","...kbbbbwb","..ksbbbbwb","..kkbBBBBB","....kbbbbb","....kjjk..","....kjjk..","...kwwwk..","...kkkkk.."]},
   overalls:{name:'Overalls',   price:40, rows:["....kttbtt","...ktttbbb","..kstbbbbb","..kkkbbbyb","....kbbbbb","....kbbk..","....kbbk..","...kwwwk..","...kkkkk.."]},
   skirt:   {name:'Skirt',      price:40, rows:["....kttttt","...ktttttt","..kstttttt","...kbbbbbb","..kbbbbbbb",".kbBbBbBbB",".kkkkkkkkk","....ksk...","...kwwk..."]},
+  gown:    {name:'Princess gown', price:100, rows:["....kbbbbb","...kbbwbbb","..ksbbbbbb","...kyyyyyy","..kbbbwbbb",".kbbbbbbbw","kbBbbbbbbb","kbBBbBbbBb","kkkkkkkkkk"]},
+  tutu:    {name:'Tutu',       price:60, rows:["....kbbbbb","...kbbbbbb","..ksbbbbbb",".kqqqqqqqq","kqwqqqqwqq",".kkkkkkkkk","....ksk...","....ksk...","...kwwk..."]},
   cape:    {name:'Hero cape',  price:80, rows:["...kbqqqqq","..kbqqqqqy","..kbsqqqqq",".kbbkqQqqq",".kbbkQQQQQ",".kBBkqqk..",".kkkkqqk..","...kwwwk..","...kkkkk.."]},
 };
 const HATS = {
@@ -21,6 +23,15 @@ const HATS = {
   goggles:{name:'Goggles',  price:50},
   helmet: {name:'Star hat', price:60},
   crown:  {name:'Crown',    price:100},
+  tiara:  {name:'Tiara',    price:80},
+  flowers:{name:'Flower crown', price:50},
+  princess:{name:'Princess hat', price:90},
+};
+const EXTRAS = {
+  none:    {name:'None',          price:0},
+  wand:    {name:'Magic wand',    price:40},
+  pearls:  {name:'Pearl necklace', price:40},
+  wings:   {name:'Fairy wings',   price:80},
 };
 const PETS = {
   moonbunny:  {name:'Moon Bunny',  base:'bunny', pal:{},                                   price:0},
@@ -63,29 +74,44 @@ function avatarGrid(look){
   if (look.hat === 'crown') put(hats.crown, 0, 0);
   if (look.hat === 'helmet') put(hats.helmet, 2, 0);
   if (look.hat === 'bow') put(hats.bow, 13, 1);
+  if (look.hat === 'tiara') put(["...........kk...........", "......k...kyyk...k......", "......kk.kywwyk.kk......", "......kykyyrryyykyk.....", "......kyyyyyyyyyyyk.....", "......kkkkkkkkkkkkk....."].map(r => r.slice(0, 24)), 0, 0);
+  if (look.hat === 'flowers'){ const cols = ['P', 'y', 'w', 'P', 'y']; [5, 8, 11, 14, 17].forEach((fx, i) => put([".k.", "k" + cols[i] + "k", ".k."], fx, 3 + (i === 0 || i === 4 ? 1 : 0))); put(["g", "g"], 7, 4); put(["g"], 10, 3); put(["g"], 13, 3); put(["g", "g"], 16, 4); }
+  if (look.hat === 'princess'){
+    put([".........kk", "........kPPk", "........kPwk", ".......kPPPPk", ".......kPPwPk", "......kPPPPPPk", ".....kkyyyyyykk"], 2, -1);
+    put(["kXk", "kXXk", ".kXXk", ".kXXk", "..kXk", "..kXk", "..kk"], 17, 3);
+  }
   if (look.hat === 'goggles'){
     put(["kkkkkkkkkkkkkkkkkkkkkk"], 1, 7);
     put(["kkkk......kkkk"], 5, 6); put(["kcwck....kcwck"], 5, 7); put(["kcck......kcck"], 5, 8); put(["kkkk......kkkk"], 5, 9);
     for (let x = 0; x < W; x++){ if (g[8][x] === 'k' && (x < 4 || x > 19)) g[8][x] = '.'; }
   }
-  return g.map(r => r.join(''));
+  if (look.extra === 'pearls') put(["w.w.w..w.w.w", ".....kk.....", "....kPPk....", ".....kk....."], 6, 18);
+  let out = g.map(r => r.join(''));
+  if (look.extra === 'wings' || look.extra === 'wand'){
+    const G = out.map(r => ('...' + r + '...').split(''));
+    const put2 = (rows, ox, oy, under) => rows.forEach((r, y) => { for (let x = 0; x < r.length; x++){ const c = r[x]; if (c === '.') continue; const Y = oy + y, X = ox + x; if (Y < 0 || Y >= G.length || X < 0 || X >= 30) continue; if (under && G[Y][X] !== '.') continue; G[Y][X] = c; } });
+    if (look.extra === 'wings'){ const wg = ["..kk...", ".kZZk..", "kZwZZk.", "kZZZZZk", ".kZZZZk", "..kZZk.", ".kZZk..", "kZZk...", ".kk...."]; put2(wg, 0, 15, true); put2(wg.map(r => r.split('').reverse().join('')), 23, 15, true); }
+    if (look.extra === 'wand'){ put2(["...k...", "..kyk..", "kkyyykk", ".kywyk.", "..kyk..", ".k.k.k."], 21, 9); put2(["kw", "k", "k", "k"].map(r => r), 24, 15); put2(["k", "k"], 23, 18); }
+    out = G.map(r => r.join(''));
+  }
+  return out;
 }
 function avatarPal(look){
   const sk = SKINS[look.skin] || SKINS[0], hc = HAIRCOLS[look.hairCol] || HAIRCOLS[0];
   const cc = look.col || '#ff5c7a';
-  const second = look.clothes === 'cape' ? '#4f5fd1' : (look.clothes === 'overalls' || look.clothes === 'skirt') ? '#fff3c4' : null;
+  const second = look.clothes === 'cape' ? '#4f5fd1' : look.clothes === 'tutu' ? shade(cc, .45) : (look.clothes === 'overalls' || look.clothes === 'skirt') ? '#fff3c4' : null;
   return Object.assign({}, PAL, IP, {
     s: sk[0], S: sk[1], h: hc[0], H: hc[1], b: cc, B: shade(cc, -.3),
     q: second || cc, Q: shade(second || cc, -.25), t: second || '#fff3c4', j: '#3f5fa8',
     r: '#ff4f6d', e: '#2a1440', p: '#ff8fb0', w: '#ffffff', y: '#ffd23f',
     c: look.hat === 'goggles' ? '#7fdcff' : (look.hatCol || '#3fb6ff'), C: shade(look.hatCol || '#3fb6ff', -.3),
-    P: '#ff4f9a', k: '#2a1440'
+    P: '#ff4f9a', k: '#2a1440', Z: '#c8f0ff', X: '#ffe6f6', g: '#6fdc5a'
   });
 }
 function avatarSvg(look, px){ return gridSvg(avatarGrid(look), px, avatarPal(look)); }
 /* Small round portrait (head only) */
 function headSvg(look, size){
-  const rows = avatarGrid(look).slice(0, 18);
+  const rows = avatarGrid(Object.assign({}, look, {extra: 'none'})).slice(0, 18);
   const px = size / 20;
   return `<div class="head" style="width:${size}px;height:${size}px">${gridSvg(rows, px, avatarPal(look)).replace('<svg ', `<svg style="margin-left:${-2*px}px;margin-top:${-1*px}px" `)}</div>`;
 }
