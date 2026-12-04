@@ -379,3 +379,97 @@ PLANETS.chinese = {name: 'PLANET CHINESE', cols: ['#fff3d6', '#ff5c5c', '#a81f2a
     if (st === 3) return pick([() => qLiang(true), () => qWrite(true, n > 27), qTian, qBiao, () => qWrite(false, true)])();
     return pick([qChengyu, qChengyu, qTian, () => qLiang(true), () => qWrite(true, true), qBiao])();
   }};
+
+/* ================= PLANET BRAINY (Puzzle Dome) ================= */
+const WS_WORDS = {1: ['cat', 'dog', 'sun', 'hat', 'bus', 'pig', 'cup', 'red', 'egg', 'bed'], 2: ['star', 'moon', 'ship', 'fish', 'frog', 'cake', 'milk', 'book', 'tree', 'ball'], 3: ['planet', 'rocket', 'comet', 'orbit', 'alien', 'earth', 'stars', 'space', 'moon', 'light'], 4: ['galaxy', 'gravity', 'meteor', 'nebula', 'saturn', 'jupiter', 'astronaut', 'telescope', 'eclipse', 'crater']};
+function qSearch(st){
+  const N = st <= 1 ? 6 : st === 2 ? 7 : 8; const count = st <= 1 ? 3 : st === 2 ? 4 : 5;
+  const dirs = st >= 4 ? [[0, 1], [1, 0], [1, 1]] : [[0, 1], [1, 0]];
+  for (let tries = 0; tries < 50; tries++){
+    const g = Array.from({length: N}, () => Array(N).fill(null)); const placed = [];
+    for (const w of shuffle(WS_WORDS[Math.max(1, st)].filter(w => w.length <= N))){
+      if (placed.length >= count) break;
+      for (let k = 0; k < 40; k++){ const [dy, dx] = pick(dirs); const y = rnd(0, N - 1 - dy * (w.length - 1)), x = rnd(0, N - 1 - dx * (w.length - 1));
+        if ([...w].every((c, i) => { const v = g[y + dy * i][x + dx * i]; return v === null || v === c; })){ [...w].forEach((c, i) => g[y + dy * i][x + dx * i] = c); placed.push({w, y, x, dy, dx}); break; } }
+    }
+    if (placed.length < count) continue;
+    const fillers = 'abcdefghiklmnoprstuw'; for (const r of g) for (let i = 0; i < N; i++) if (r[i] === null) r[i] = pick(fillers.split(''));
+    return {kind: 'search', t: 'Word search', g, placed, N, a: placed.map(p => p.w).join(', '), al: placed.map(p => p.w).join(', '),
+      h: ['Tap the first letter of a word, then its last letter.', st >= 4 ? 'Words go across, down, or diagonally.' : 'Words go across or down.', `Look for "${placed[0].w}". It starts with "${placed[0].w[0]}".`]};
+  }
+  return qSearch(st);
+}
+RENDER.search = q => {
+  if (!RUN.ws || RUN.ws.q !== q) RUN.ws = {q, found: [], sel: null};
+  const W = RUN.ws; const cs = q.N <= 6 ? 66 : q.N === 7 ? 60 : 54;
+  const onCells = new Set(); W.found.forEach(p => { for (let i = 0; i < p.w.length; i++) onCells.add((p.y + p.dy * i) + ',' + (p.x + p.dx * i)); });
+  return `<div class="paper" style="left:30px;top:90px;width:250px;padding:16px"><div class="lbl">Find these words</div>${q.placed.map(p => `<div class="li ${W.found.includes(p) ? 'tick' : ''}"><span style="font-family:Pix;font-size:16px">${p.w}</span></div>`).join('')}</div>
+    <div class="wsgrid" style="left:${300 + (640 - q.N * (cs + 4)) / 2}px;top:90px;grid-template-columns:repeat(${q.N},${cs}px)">${q.g.map((r, y) => r.map((c, x) => `<div class="wsc ${onCells.has(y + ',' + x) ? 'on' : ''} ${W.sel && W.sel[0] === y && W.sel[1] === x ? 'sel' : ''}" style="height:${cs}px;font-size:${cs * .42}px" data-act="ws:${y}:${x}">${c}</div>`).join('')).join('')}</div>`;
+};
+ACT.ws = (y, x) => { if (!RUN || RUN.busy) return; y = +y; x = +x; const W = RUN.ws, q = RUN.q;
+  if (!W.sel){ W.sel = [y, x]; return renderBody(); }
+  const [y0, x0] = W.sel; W.sel = null; if (y0 === y && x0 === x) return renderBody();
+  const hit = q.placed.find(p => !W.found.includes(p) && ((p.y === y0 && p.x === x0 && p.y + p.dy * (p.w.length - 1) === y && p.x + p.dx * (p.w.length - 1) === x) || (p.y === y && p.x === x && p.y + p.dy * (p.w.length - 1) === y0 && p.x + p.dx * (p.w.length - 1) === x0)));
+  if (hit){ W.found.push(hit); renderBody(); if (W.found.length === q.placed.length) right(); else popText(pick(PRAISE), 120); }
+  else { renderBody(); const g = stage.querySelector('.wsgrid'); g.classList.add('bad'); RUN.mistakes++; RUN.combo = 0; renderTop(); } };
+SOLVE.search = q => { for (const p of q.placed){ ACT.ws(p.y, p.x); ACT.ws(p.y + p.dy * (p.w.length - 1), p.x + p.dx * (p.w.length - 1)); } };
+
+const CODE_ICONS = ['star', 'moon', 'rocket', 'apple', 'cat', 'ball', 'gift', 'egg', 'bulb', 'cupcake', 'donut', 'dino'];
+const CODE_WORDS = {1: ['cat', 'dog', 'sun', 'hat', 'bus', 'pig', 'cup', 'map', 'hen', 'box'], 2: ['star', 'moon', 'fish', 'frog', 'cake', 'ship', 'jump', 'play', 'tree', 'gold'], 3: ['planet', 'rocket', 'comet', 'happy', 'smile', 'cloud', 'water', 'party', 'magic', 'robot'], 4: ['galaxy', 'meteor', 'friend', 'jungle', 'pirate', 'castle', 'secret', 'puzzle', 'wizard', 'dragon']};
+function qCode(st){
+  const words = CODE_WORDS[Math.max(1, st)]; const w = pick(words); const letters = [...new Set(w.split(''))];
+  const icons = shuffle(CODE_ICONS).slice(0, letters.length); const map = {}; letters.forEach((c, i) => map[c] = icons[i]);
+  const decoys = shuffle(words.filter(x => x !== w && x.length === w.length)).slice(0, 2); while (decoys.length < 2) decoys.push(w.split('').reverse().join('') === w ? w + 's' : w.split('').reverse().join(''));
+  const key = shuffle(letters).map(c => `<div class="ck">${isprite(map[c], 3.2)}<b>=</b><span>${c}</span></div>`).join('');
+  return {t: `<div style="font-size:22px;margin-bottom:6px">Crack the secret code!</div><div class="ckey">${key}</div><div class="code">${w.split('').map(c => `<div class="cbox">${isprite(map[c], 4.2)}</div>`).join('')}</div>`, a: w, ch: shuffle([w, ...decoys.slice(0, 2)]), mcq: true, codeQ: true,
+    h: ['Each picture stands for one letter.', `The first picture is "${w[0]}".`, `The word starts "${w.slice(0, 2)}".`]};
+}
+const ICOL = {apple: 'red', strawberry: 'red', banana: 'yellow', cheese: 'yellow', star: 'yellow', carrot: 'orange', grapes: 'purple', milk: 'white', egg: 'white', dino: 'green', cupcake: 'pink', donut: 'pink', ball: 'red', rocket: 'white', moon: 'yellow', cat: 'yellow', juice: 'green', bread: 'brown', cookie: 'brown', bone: 'white', gift: 'pink', bulb: 'yellow', basket: 'pink', icecream: 'pink', rainbow: 'many colours', bow: 'pink'};
+function qISpy(st){
+  const all = shuffle(Object.keys(ICOL)); let target, items, clue;
+  if (st === 0){ for (const t of all){ const col = ICOL[t]; const others = all.filter(k => k !== t && ICOL[k] !== col).slice(0, 7); if (others.length >= 7){ target = t; items = shuffle([t, ...others]); clue = `something <b>${col}</b>`; break; } } }
+  else { for (const t of all){ const l = t[0]; const others = all.filter(k => k !== t && k[0] !== l).slice(0, st >= 3 ? 11 : 9); if (others.length >= (st >= 3 ? 11 : 9)){ target = t; items = shuffle([t, ...others]); clue = `something beginning with <b>${l}</b>`; break; } } }
+  const pos = []; const cols = items.length > 8 ? 4 : 4; items.forEach((k, i) => pos.push([60 + (i % cols) * 220 + rnd(-30, 30), 250 + Math.floor(i / cols) * 105 + rnd(-10, 10)]));
+  return {kind: 'ispy', t: `I spy with my little eye … ${clue}!`, items, pos, a: target, al: `the ${target === 'icecream' ? 'ice cream' : target === 'donut' ? 'doughnut' : target}`,
+    h: ['Look at every picture carefully.', st === 0 ? `Look for the ${ICOL[target]} one.` : `Say the name of each picture. Which starts with "${target[0]}"?`, `It is in the ${pos[items.indexOf(target)][0] < 480 ? 'left' : 'right'} half.`]};
+}
+RENDER.ispy = q => `<div class="qcard" style="left:130px;top:84px;width:700px;min-height:120px"><div class="qt mid">${q.t}</div></div>
+  ${q.items.map((k, i) => `<div class="spy" id="spy${i}" data-act="spy:${i}" style="left:${q.pos[i][0]}px;top:${q.pos[i][1]}px">${isprite(k, 6)}</div>`).join('')}`;
+ACT.spy = i => { if (!RUN || RUN.busy) return; const q = RUN.q, el = stage.querySelector('#spy' + i);
+  if (q.items[+i] === q.a){ el.classList.add('found'); right(); } else { el.classList.remove('bad'); void el.offsetWidth; el.classList.add('bad'); wrong(); } };
+SOLVE.ispy = q => ACT.spy(q.items.indexOf(q.a));
+
+const PCOLS = {r: '#ff4f6d', b: '#3fb6ff', y: '#ffd23f', g: '#6fdc5a', p: '#b57bff'};
+function qPattern(st){
+  if (st >= 2 && Math.random() < .55){ // number patterns
+    const kinds = st === 2 ? [2, 5, 10, -1, -2] : st === 3 ? [3, 4, 5, 10, -5, -10, 25] : [3, 4, 6, 50, 100, -3, 'x2'];
+    const k = pick(kinds); let a0 = k === 'x2' ? rnd(1, 4) : k < 0 ? rnd(30, 60) : rnd(0, 20); const seq = [a0];
+    for (let i = 0; i < 4; i++) seq.push(k === 'x2' ? seq[i] * 2 : seq[i] + k);
+    const ans = seq.pop(); return {t: `What comes next?<div class="seq">${seq.join(', ')}, <span class="blank">?</span></div>`, a: ans, ch: choices(ans, 4, [ans + (k === 'x2' ? 2 : k), ans - 1]), mcq: true,
+      h: ['Look at how each number changes.', k === 'x2' ? 'Each number is double the one before.' : `Find the difference between two numbers next to each other.`, k === 'x2' ? `${seq[3]} × 2 = ?` : `It goes ${k > 0 ? 'up' : 'down'} by ${Math.abs(k)} each time.`]};
+  }
+  const shapes = ['circle', 'square', 'triangle', 'star', 'heart']; const colKeys = Object.keys(PCOLS);
+  const unitLen = st === 0 ? 2 : pick([2, 3, 3]); const types = st === 0 ? ['col'] : ['col', 'shape', 'both'];
+  const ty = pick(types); const units = []; const usedS = shuffle(shapes), usedC = shuffle(colKeys);
+  let unit = Array.from({length: unitLen}, (_, i) => ({s: ty === 'col' ? 'circle' : usedS[i], c: ty === 'shape' ? usedC[0] : usedC[i]}));
+  if (st >= 2 && unitLen === 2 && Math.random() < .4) unit = [unit[0], unit[0], unit[1]]; // AAB
+  const len = unit.length * 2 + 1; const seq = Array.from({length: len}, (_, i) => unit[i % unit.length]); const ans = seq.pop();
+  const key = u => u.s + '-' + u.c; const opts = {}; opts[key(ans)] = shapeSvg(ans.s, PCOLS[ans.c], 4.4);
+  const pool = shuffle(shapes.flatMap(s => colKeys.map(c => ({s, c})))).filter(u => key(u) !== key(ans) && (ty !== 'col' || u.s === 'circle') && (ty !== 'shape' || u.c === ans.c));
+  for (const u of [...unit.filter(u => key(u) !== key(ans)), ...pool]){ if (Object.keys(opts).length >= 3) break; opts[key(u)] = shapeSvg(u.s, PCOLS[u.c], 4.4); }
+  return {t: `What comes next?<div class="seq">${seq.map(u => shapeSvg(u.s, PCOLS[u.c], 3.6)).join('')}<span class="blank" style="font-size:40px">?</span></div>`, picCh: true, a: key(ans), ch: shuffle(Object.keys(opts)), opts, mcq: true, al: 'the next shape in the pattern',
+    h: ['Say the pattern out loud.', `The pattern repeats every ${unit.length}.`, 'Find where the pattern starts again.']};
+}
+const CATS = {fruit: ['apple', 'banana', 'grapes', 'strawberry'], sweet: ['cookie', 'donut', 'cupcake', 'icecream'], space: ['rocket', 'moon', 'star'], animal: ['cat', 'dino'], drink: ['milk', 'juice']};
+const CATN = {fruit: 'fruit', sweet: 'sweet treats', space: 'space things', animal: 'animals', drink: 'drinks'};
+function qOdd(){ const cs = shuffle(Object.keys(CATS).filter(c => CATS[c].length >= 3)); const main = cs[0]; const odd = pick(CATS[pick(Object.keys(CATS).filter(c => c !== main))]);
+  const items = shuffle([...shuffle(CATS[main]).slice(0, 3), odd]); const o = {}; items.forEach(k => o[k] = `<div style="padding:4px">${isprite(k, 4.6)}</div>`);
+  return {t: 'Which one does not belong?', picCh: true, a: odd, ch: items, opts: o, mcq: true, al: odd, h: ['Three of them belong to the same group.', `Three of them are ${CATN[main]}.`, 'Find the one that is different.']}; }
+
+PLANETS.brainy = {name: 'PLANET BRAINY', cols: ['#f3e6ff', '#b57bff', '#5a2fb0'], ring: '#7cf29a',
+  type: id => { const n = +id; return n % 10 === 0 ? 'boss' : 'quiz'; },
+  q: key => {
+    const st = stageOf(key);
+    if (st === 0) return pick([() => qISpy(0), () => qPattern(0), qOdd])();
+    return pick([() => qSearch(st), () => qCode(st), () => qISpy(st), () => qPattern(st), qOdd, () => qPattern(st)])();
+  }};

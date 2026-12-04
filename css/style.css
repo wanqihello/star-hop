@@ -143,3 +143,17 @@ ruby.zh rt{font-family:Fredoka,sans-serif;font-size:.42em;color:#ff4f9a;font-wei
  background-image:linear-gradient(#0000 calc(50% - 1px),#f3a0a4 calc(50% - 1px),#f3a0a4 calc(50% + 1px),#0000 calc(50% + 1px)),linear-gradient(90deg,#0000 calc(50% - 1px),#f3a0a4 calc(50% - 1px),#f3a0a4 calc(50% + 1px),#0000 calc(50% + 1px))}
 .tzg .ghost{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:"PingFang SC","Noto Sans SC","WenQuanYi Zen Hei",sans-serif;font-size:330px;color:#2a144022;line-height:1}
 .tzg canvas{position:absolute;left:0;top:0;width:428px;height:428px;touch-action:none}
+.wsgrid{position:absolute;display:grid;gap:4px;padding:10px;background:#fffaf0;border:5px solid #2a1440;border-radius:20px;box-shadow:0 8px 0 rgba(0,0,0,.35)}
+.wsgrid.bad{animation:shake .4s}
+.wsc{border-radius:10px;background:#efe8ff;color:#2a0b6b;font-family:Pix;display:flex;align-items:center;justify-content:center;text-transform:uppercase}
+.wsc.on{background:#7cf29a}
+.wsc.sel{background:#ffd23f;box-shadow:0 0 0 3px #ff9a3c}
+.ckey{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:center;margin:4px 0 10px}
+.ck{display:flex;align-items:center;gap:4px;font-family:Pix;font-size:20px}
+.ck b{font-size:14px;color:#8a7ab8}
+.code{display:flex;gap:8px;justify-content:center}
+.cbox{background:#efe8ff;border:3px solid #2a1440;border-radius:12px;padding:6px}
+.spy{position:absolute;padding:8px;border-radius:18px;transition:transform .2s}
+.spy.bad{animation:shake .4s}
+.spy.found{background:#7cf29a88;box-shadow:0 0 0 5px #7cf29a;transform:scale(1.15)}
+.seq{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:10px;font-family:Pix;font-size:28px}
