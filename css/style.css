@@ -127,3 +127,9 @@ body{font-family:Fredoka,"Avenir Next",sans-serif;color:#fff;position:fixed;inse
 .tagged{display:flex;flex-direction:column;align-items:center;gap:8px}
 .tray{position:absolute;min-height:96px;background:rgba(255,255,255,.14);border:4px dashed #fff;border-radius:20px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;padding:8px}
 .wal{display:flex;align-items:center;justify-content:center;padding:5px;min-height:76px;border-radius:14px;background:rgba(255,255,255,.12);border:3px solid rgba(255,255,255,.5)}
+.slot{width:56px;height:66px;border-radius:14px;background:rgba(255,255,255,.15);border:4px dashed #fff;font-family:Pix;font-size:26px;display:flex;align-items:center;justify-content:center;color:#2a0b6b}
+.slot.f{background:#fff;border-style:solid}
+#slots.bad{animation:shake .4s}
+.lt{width:76px;height:76px;border-radius:50%;background:linear-gradient(#fff,#e7dcff);color:#2a0b6b;font-family:Pix;font-size:28px;display:flex;align-items:center;justify-content:center;border:5px solid #1b1033;box-shadow:0 6px 0 rgba(0,0,0,.4)}
+.lt.used{opacity:.2;pointer-events:none}
+.blank{display:inline-block;border-bottom:4px solid #ff4f9a;color:#ff4f9a;min-width:70px}

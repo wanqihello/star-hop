@@ -244,3 +244,65 @@ PLANETS.jingle = {name: 'PLANET JINGLE', cols: ['#e8ffe0', '#5fd88a', '#1f7a4a']
     if (st === 3) return pick([() => qShop(3), () => qCountMoney(3), () => qTotal(3), () => qChangeQ(3), () => qEnough(3)])();
     return pick([() => qShop(4), () => qChangeQ(4), () => qTotal(4), qMultiBuy, () => qEnough(4)])();
   }};
+
+/* ================= PLANET LEXI: Word Burst and spelling ================= */
+const PICWORDS = {cat: 'cat', egg: 'egg', bow: 'bow', bone: 'bone', milk: 'milk', moon: 'moon', star: 'star', ball: 'ball', dino: 'dino', gift: 'gift', bulb: 'bulb',
+  apple: 'apple', bread: 'bread', juice: 'juice', donut: 'donut', grapes: 'grapes', cheese: 'cheese', rocket: 'rocket', carrot: 'carrot', banana: 'banana', cookie: 'cookie', basket: 'basket', rainbow: 'rainbow', cupcake: 'cupcake'};
+const CLOZE3 = [['because', 'I wore my coat ____ it was cold.'], ['friend', 'Mia is my best ____.'], ['school', 'We go to ____ on Monday.'], ['people', 'There were lots of ____ at the park.'], ['would', '____ you like some juice?'], ['could', 'I ____ not find my shoe.'], ['said', '"Hello," ____ the teacher.'], ['again', 'Can we play that game ____?'], ['after', 'We brush our teeth ____ breakfast.'], ['every', 'I read a book ____ night.'], ['little', 'The ____ kitten was very small.'], ['their', 'The children put on ____ hats.'], ['there', 'Look over ____!'], ['where', '____ is my pencil?'], ['which', '____ cake do you want?'], ['house', 'We live in a big ____.'], ['water', 'Fish swim in the ____.'], ['brother', 'My ____ is two years older than me.'], ['sister', 'My baby ____ is learning to walk.'], ['mother', 'My ____ cooks dinner.'], ['teacher', 'Our ____ reads us a story.'], ['morning', 'I eat breakfast in the ____.'], ['night', 'The moon comes out at ____.'], ['light', 'Turn on the ____, it is dark.'], ['write', 'I can ____ my name.'], ['white', 'Snow is ____.'], ['animal', 'A dog is an ____.'], ['garden', 'Flowers grow in the ____.'], ['happy', 'I feel ____ on my birthday.'], ['purple', 'Mix red and blue to make ____.']];
+const CLOZE4 = [['Wednesday', 'The day after Tuesday is ____.'], ['February', 'The second month of the year is ____.'], ['beautiful', 'The rainbow looked ____.'], ['different', 'A cat and a dog are ____ animals.'], ['important', 'It is ____ to wash your hands.'], ['favourite', 'Blue is my ____ colour.'], ['colour', 'What ____ is the sky?'], ['through', 'The ball went ____ the window.'], ['thought', 'I ____ about my holiday.'], ['enough', 'Do we have ____ chairs for everyone?'], ['believe', 'I can\'t ____ it is snowing!'], ['together', 'We played the game ____.'], ['answer', 'Put up your hand to ____ the question.'], ['library', 'We borrow books from the ____.'], ['breakfast', 'I eat cereal for ____.'], ['remember', 'Did you ____ your lunch box?'], ['surprise', 'The party was a big ____.'], ['weather', 'The ____ is sunny today.'], ['kitchen', 'We cook food in the ____.'], ['umbrella', 'Take an ____ in case it rains.']];
+const ALPHA = 'abcdefghijklmnopqrstuvwxyz';
+function burstQ(word, clueHtml, size){
+  const letters = word.toLowerCase().split(''); const pool = letters.slice();
+  while (pool.length < size){ pool.push(pick('aeioustrnlmdbcpgh'.split(''))); }
+  return {kind: 'burst', t: clueHtml, word: word.toLowerCase(), pool: shuffle(pool).slice(0, Math.max(size, letters.length)), a: word.toLowerCase(), al: word,
+    h: [`It starts with "${letters[0]}".`, `It has ${letters.length} letters and ends with "${letters[letters.length - 1]}".`, `It begins "${letters.slice(0, Math.ceil(letters.length / 2)).join('')}…".`]};
+}
+function qBurstPic(size, maxLen = 99, minLen = 0){ const ks = Object.keys(PICWORDS).filter(k => PICWORDS[k].length <= maxLen && PICWORDS[k].length >= minLen); const k = pick(ks);
+  return burstQ(PICWORDS[k], `<div style="display:flex;align-items:center;gap:18px">${isprite(k, 6)}<span>Spell this word!</span></div>`, size); }
+function qBurstCloze(list, size){ const [w, s] = pick(list); return burstQ(w, s.replace('____', '<span class="blank">______</span>'), size); }
+function qFirstSound(){ const ks = shuffle(Object.keys(PICWORDS)); const k = ks[0]; const a = PICWORDS[k][0]; const others = shuffle(ALPHA.split('').filter(c => c !== a && 'aeiouxqzy'.indexOf(c) < 0)).slice(0, 2);
+  return {t: `What sound does it start with?`, pic: isprite(k, 6), a, ch: shuffle([a, ...others]), mcq: true, h: [`Say the word slowly: ${PICWORDS[k]}.`, `Listen to the very first sound.`, `${PICWORDS[k][0].toUpperCase()}… ${PICWORDS[k]}!`]}; }
+function qLetterTap(){ const a = pick('ABCDEFGHIJKLMNOPRSTW'.split('')); const ch = shuffle([a, ...shuffle('ABCDEFGHIJKLMNOPRSTW'.split('').filter(c => c !== a)).slice(0, 2)]);
+  return {t: `Tap the letter <b style="font-size:1.3em">${a}</b>`, a, ch, mcq: true, h: ['Look at the shape of the letter.', `${a} looks like this: ${a}${a.toLowerCase()}.`, 'Ask a grown-up to say it with you.']}; }
+function qPicStarts(){ const ks = shuffle(Object.keys(PICWORDS)); const k = ks[0]; const a = PICWORDS[k][0]; const others = ks.filter(x => PICWORDS[x][0] !== a).slice(0, 1); const o = {}; shuffle([k, ...others]).forEach(x => o[x] = `<div style="padding:6px">${isprite(x, 5)}</div>`);
+  return {t: `Which one starts with <b>${a}</b>?`, picCh: true, a: k, ch: Object.keys(o), opts: o, mcq: true, al: PICWORDS[k], h: ['Say each word out loud.', `Listen for the "${a}" sound at the start.`, `${a}… ${a}…`]}; }
+function qNextLetter(){ const i = rnd(0, 23); const a = ALPHA[i + 1]; return {t: `Which letter comes after <b>${ALPHA[i]}</b>?`, a, ch: shuffle([a, ALPHA[i + 2], ALPHA[Math.max(0, i - 1)] === ALPHA[i] ? 'z' : ALPHA[Math.max(0, i - 1)]].filter((v, j, x) => x.indexOf(v) === j)), mcq: true, h: ['Sing the alphabet song.', `… ${ALPHA[Math.max(0, i - 1)]}, ${ALPHA[i]}, ?`, 'Keep singing from that letter.']}; }
+const RHYMES = [['cat', 'hat', ['dog', 'cup']], ['sun', 'run', ['bed', 'map']], ['dog', 'log', ['pen', 'cat']], ['bee', 'tree', ['car', 'shoe']], ['cake', 'lake', ['fish', 'book']], ['star', 'car', ['moon', 'bell']], ['moon', 'spoon', ['star', 'ship']], ['fox', 'box', ['pig', 'hen']], ['bell', 'shell', ['ball', 'nut']], ['mouse', 'house', ['cheese', 'bird']], ['night', 'light', ['day', 'sun']], ['frog', 'log', ['fish', 'cat']]];
+function qRhyme(){ const [w, a, o] = pick(RHYMES); return {t: `Which word rhymes with <b>${w}</b>?`, a, ch: shuffle([a, ...o]), mcq: true, h: ['Rhyming words sound the same at the end.', `Say "${w}" and then each word.`, `Listen for "…${w.slice(-2)}".`]}; }
+const MISSPELL = {because: ['becuase', 'becos'], friend: ['freind', 'frend'], said: ['sed', 'siad'], school: ['scool', 'skool'], people: ['peeple', 'peopel'], would: ['wud', 'woud'], again: ['agen', 'agian'], their: ['thier', 'ther'], beautiful: ['beatiful', 'beautifull'], different: ['diffrent', 'diferent'], Wednesday: ['Wensday', 'Wednsday'], February: ['Febuary', 'Febrary'], favourite: ['favrite', 'favorit'], colour: ['culler', 'colur'], through: ['thru', 'throgh'], enough: ['enuff', 'enogh'], believe: ['beleive', 'belive'], library: ['libary', 'liberry'], surprise: ['suprise', 'surprize'], answer: ['anser', 'answur']};
+function qSpelling(){ const [w, bad] = pick(Object.entries(MISSPELL)); return {t: 'Which word is spelt correctly?', a: w, ch: shuffle([w, ...bad]), mcq: true, h: ['Look carefully at each letter.', `It starts with "${w.slice(0, 2)}".`, `It has ${w.length} letters.`]}; }
+const PLURALS = [['cat', 'cats'], ['box', 'boxes'], ['bus', 'buses'], ['baby', 'babies'], ['mouse', 'mice'], ['child', 'children'], ['foot', 'feet'], ['tooth', 'teeth'], ['sheep', 'sheep'], ['dish', 'dishes'], ['leaf', 'leaves'], ['man', 'men']];
+function qPlural(){ const [s, p] = pick(PLURALS); const wrong = [s + 's', s + 'es', s.replace(/y$/, 'ys')].filter(v => v !== p); return {t: `One ${s}, two …`, a: p, ch: shuffle([p, ...[...new Set(wrong)].slice(0, 2)]), mcq: true, h: ['Most words just add -s.', 'Words ending in s, x, sh or ch add -es.', 'Some words change completely, like mouse → mice.']}; }
+const OPPOS = [['hot', 'cold'], ['big', 'small'], ['up', 'down'], ['fast', 'slow'], ['happy', 'sad'], ['day', 'night'], ['open', 'closed'], ['full', 'empty'], ['old', 'new'], ['wet', 'dry'], ['loud', 'quiet'], ['early', 'late']];
+function qOpposite(){ const [w, a] = pick(OPPOS); const others = shuffle(OPPOS.filter(x => x[0] !== w)).slice(0, 2).map(x => x[1]); return {t: `What is the opposite of <b>${w}</b>?`, a, ch: shuffle([a, ...others]), mcq: true, h: ['Opposite means completely different.', `If something is not ${w}, it is …`, `Think of ${w} and its partner word.`]}; }
+const PAST = [['run', 'ran'], ['swim', 'swam'], ['eat', 'ate'], ['go', 'went'], ['see', 'saw'], ['jump', 'jumped'], ['play', 'played'], ['sing', 'sang'], ['write', 'wrote'], ['sleep', 'slept'], ['make', 'made'], ['take', 'took']];
+function qPast(){ const [w, a] = pick(PAST); const e = w.endsWith('e'); const wrong = shuffle([e ? w + 'd' : w + 'ed', w + 's', e ? w.slice(0, -1) + 'ing' : w + 'ing'].filter(v => v !== a)).slice(0, 2); return {t: `Today I ${w}. Yesterday I …`, a, ch: shuffle([a, ...wrong]), mcq: true, h: ['Yesterday means it already happened.', 'Many words add -ed, but some change.', `Say "Yesterday I …" out loud.`]}; }
+const HOMO = [['There', 'is a cat on the wall.', ['Their', 'They\'re']], ['two', 'I have ___ hands.', ['to', 'too']], ['to', 'We went ___ the park.', ['two', 'too']], ['their', 'The children ate ___ lunch.', ['there', 'they\'re']], ['too', 'I want to come ___!', ['to', 'two']], ['see', 'I can ___ the sea.', ['sea', 'sees']], ['right', 'Write with your ___ hand.', ['write', 'rite']]];
+function qHomophone(){ const [a, s, o] = pick(HOMO); const t = s.includes('___') ? s.replace('___', '<span class="blank">___</span>') : `<span class="blank">___</span> ${s}`; return {t: 'Which word fits?<br>' + t, a, ch: shuffle([a, ...o]), mcq: true, h: ['These words sound the same but mean different things.', 'Read the sentence with each word.', 'Which one makes sense?']}; }
+
+RENDER.burst = q => {
+  if (!RUN.bs || RUN.bs.q !== q) RUN.bs = {q, used: []};
+  const B = RUN.bs; const typed = B.used.map(i => q.pool[i]);
+  const n = q.pool.length, perRow = Math.ceil(n / 2);
+  return `<div class="qcard" style="left:130px;top:84px;width:700px;min-height:150px"><div class="qt ${qClass(q.t)}">${q.t}</div></div>
+    <div id="slots" style="position:absolute;left:0;right:0;top:${q.t.length > 80 ? 268 : 254}px;display:flex;justify-content:center;gap:8px">${q.word.split('').map((c, i) => `<div class="slot ${typed[i] ? 'f' : ''}">${typed[i] || ''}</div>`).join('')}</div>
+    <div style="position:absolute;left:0;right:0;top:352px;display:grid;grid-template-columns:repeat(${perRow},76px);gap:12px;justify-content:center">${q.pool.map((c, i) => `<div class="lt ${B.used.includes(i) ? 'used' : ''}" data-act="bl:${i}">${c}</div>`).join('')}</div>
+    <div style="position:absolute;right:30px;top:254px;display:flex;gap:10px"><div class="round blue" data-act="bdel" style="width:62px;height:62px">⌫</div></div>`;
+};
+ACT.bl = i => { if (!RUN || RUN.busy) return; i = +i; const B = RUN.bs, q = RUN.q; if (B.used.includes(i) || B.used.length >= q.word.length) return; B.used.push(i); renderBody();
+  if (B.used.length === q.word.length){ const w = B.used.map(k => q.pool[k]).join('');
+    if (w === q.word) right(); else { const s = stage.querySelector('#slots'); s.classList.add('bad'); setTimeout(() => { if (RUN && RUN.bs === B){ B.used = []; renderBody(); } }, 500); wrong(); } } };
+ACT.bdel = () => { if (!RUN || RUN.busy) return; RUN.bs.used.pop(); renderBody(); };
+SOLVE.burst = q => { const used = []; for (const c of q.word){ const i = q.pool.findIndex((x, j) => x === c && !used.includes(j)); used.push(i); } RUN.bs.used = used.slice(0, -1); renderBody(); ACT.bl(used[used.length - 1]); };
+
+PLANETS.lexi = {name: 'PLANET LEXI', cols: ['#fff0f8', '#ff6fb0', '#a8236a'], ring: '#7fdcff',
+  type: id => { const n = +id; return n % 10 === 0 ? 'boss' : 'quiz'; },
+  q: key => {
+    const st = stageOf(key);
+    if (st === 0){ const n = +key.slice(1); return n <= 8 ? pick([qLetterTap, qLetterTap, qPicStarts])() : pick([qLetterTap, qPicStarts, qFirstSound, () => qBurstPic(4, 3)])(); }
+    const n = +key;
+    if (st === 1) return n <= 5 ? pick([() => qBurstPic(6, 4), qFirstSound, qRhyme, qNextLetter])() : pick([() => qBurstPic(8, 5), () => qBurstPic(8, 4), qRhyme, qFirstSound, qPlural])();
+    if (st === 2) return pick([() => qBurstPic(10, 7, 4), () => qBurstPic(10, 7, 5), qRhyme, qPlural, qOpposite, () => qBurstCloze(CLOZE3.slice(0, 12), 10)])();
+    if (st === 3) return pick([() => qBurstCloze(CLOZE3, 12), () => qBurstCloze(CLOZE3, 12), qSpelling, qPast, qOpposite, qPlural])();
+    return pick([() => qBurstCloze(CLOZE4, 12), () => qBurstCloze(CLOZE4, 12), qSpelling, qHomophone, qPast])();
+  }};
