@@ -12,8 +12,10 @@ const CLOTHES = {
   hoodie:  {name:'Hoodie',     price:40, rows:["....kbbbbb","...kbbbbwb","..ksbbbbwb","..kkbBBBBB","....kbbbbb","....kjjk..","....kjjk..","...kwwwk..","...kkkkk.."]},
   overalls:{name:'Overalls',   price:40, rows:["....kttbtt","...ktttbbb","..kstbbbbb","..kkkbbbyb","....kbbbbb","....kbbk..","....kbbk..","...kwwwk..","...kkkkk.."]},
   skirt:   {name:'Skirt',      price:40, rows:["....kttttt","...ktttttt","..kstttttt","...kbbbbbb","..kbbbbbbb",".kbBbBbBbB",".kkkkkkkkk","....ksk...","...kwwk..."]},
-  gown:    {name:'Princess gown', price:100, rows:["....kbbbbb","...kbbwbbb","..ksbbbbbb","...kyyyyyy","..kbbbwbbb",".kbbbbbbbw","kbBbbbbbbb","kbBBbBbbBb","kkkkkkkkkk"]},
+  gown:    {name:'Ball gown', price:100, rows:["....kbbbbb","...kbbwbbb","..ksbbbbbb","...kyyyyyy","..kbbbwbbb",".kbbbbbbbw","kbBbbbbbbb","kbBBbBbbBb","kkkkkkkkkk"]},
   tutu:    {name:'Tutu',       price:60, rows:["....kbbbbb","...kbbbbbb","..ksbbbbbb",".kqqqqqqqq","kqwqqqqwqq",".kkkkkkkkk","....ksk...","....ksk...","...kwwk..."]},
+  pjs:     {name:'Star pyjamas', price:50, rows:["....kbbbbb","...kbybbbb","..ksbbbbyb","..kkbbybbb","....kbbbbb","....kbybk.","....kbbk..","...kwwwk..","...kkkkk.."]},
+  rainbow: {name:'Rainbow', price:90, rows:["....krrrrr","...krrrrrr","..ksoooooo","...kyyyyyy","..kgggggggg".slice(0,10),".kuuuuuuuu",".kkkkkkkkk","....ksk...","...kwwk..."]},
   cape:    {name:'Hero cape',  price:80, rows:["...kbqqqqq","..kbqqqqqy","..kbsqqqqq",".kbbkqQqqq",".kbbkQQQQQ",".kBBkqqk..",".kkkkqqk..","...kwwwk..","...kkkkk.."]},
 };
 const HATS = {
@@ -26,12 +28,25 @@ const HATS = {
   tiara:  {name:'Tiara',    price:80},
   flowers:{name:'Flower crown', price:50},
   princess:{name:'Princess hat', price:90},
+  catears: {name:'Cat ears',  price:40},
+  bunnyears:{name:'Bunny ears', price:40},
+  headphones:{name:'Headphones', price:60},
+  wizard:  {name:'Wizard hat', price:80},
+  party:   {name:'Party hat', price:30},
 };
 const EXTRAS = {
   none:    {name:'None',          price:0},
   wand:    {name:'Magic wand',    price:40},
   pearls:  {name:'Pearl necklace', price:40},
   wings:   {name:'Fairy wings',   price:80},
+  balloon: {name:'Balloon',       price:30},
+};
+const PETBASE = {
+  kitty: mirror([".k......","kWk.....","kWWk....","kWWWkkkk","kWWWWWWW","kWWWWWWW","kWWeeWWW","kWWewWWW","kWppWWWP","kWWWWWkW",".kWWWWWW","..kWWWWW",".kWWkWWW",".kkkkkkk"]),
+  puppy: mirror(["...kkkkk","..kWWWWW",".kWWWWWW","kddkWWWW","kdddkWWW","kdddkeWW","kdddkwWW",".kdkpWWk","..kWWWWW","..kWWWWr","..kWWWWW","..kWWkWW","..kkkkkk"]),
+  chick: mirror(["......kk",".....kWk","...kkWWW","..kWWWWW",".kWWWWWW",".kWWWeWW",".kWWWwWW",".kWpWWoo",".kWWWWWo","kWYWWWWW","kWYYWWWW",".kWWWWWW","..kkkkkk","...kok.."]),
+  panda: mirror([".kkk....","kKKKk...","kKKkkkkk",".kWWWWWW","kWWWWWWW","kWKKKWWW","kWKwKWWW","kWKKWWWW","kWppWWWk","kWWWWWkW",".kWWWWWW",".kKKWWWW",".kKKWWWW","..kkkkkk"]),
+  bear: mirror([".kk.....","kWWk....","kWpkkkkk",".kWWWWWW","kWWWWWWW","kWWWWWWW","kWWWeWWW","kWWWwWWW","kWpWWLLL","kWWWWLLk","kWWWWWLL",".kWWWWWW",".kWWkWWW","..kkkkkk"]),
 };
 const PETS = {
   moonbunny:  {name:'Moon Bunny',  base:'bunny', pal:{},                                   price:0},
@@ -40,8 +55,14 @@ const PETS = {
   sunblob:    {name:'Sun Blob',    base:'blob',  pal:{g:'#ffd23f',D:'#d9a400'},           price:60},
   berrybunny: {name:'Berry Bunny', base:'bunny', pal:{W:'#ffb3d6',V:'#ff6fa8',p:'#ff3f8a'}, price:90},
   nebulablob: {name:'Nebula Blob', base:'blob',  pal:{g:'#b57bff',D:'#7a3fd1',L:'#e6d4ff'}, price:90},
+  kitty:      {name:'Ginger Kitty', base:'kitty', pal:{W:'#ffb85c',P:'#ff6f9a'},          price:70},
+  snowkitty:  {name:'Snow Kitty',  base:'kitty', pal:{W:'#ffffff',P:'#ff8fb0'},           price:70},
+  puppy:      {name:'Cookie Puppy', base:'puppy', pal:{W:'#fff1dc',d:'#a8683a',r:'#ff6f8a'}, price:80},
+  chick:      {name:'Sunny Chick', base:'chick', pal:{W:'#ffe14d',Y:'#ffb800',o:'#ff9a3c'}, price:50},
+  panda:      {name:'Bamboo Panda', base:'panda', pal:{W:'#ffffff',K:'#3a3050'},          price:100},
+  bear:       {name:'Honey Bear',  base:'bear',  pal:{W:'#c98a52',L:'#f5d6ae',p:'#ff8fb0'}, price:90},
 };
-function petSvg(id, px){ const p = PETS[id] || PETS.moonbunny; return sprite(p.base, px, p.pal); }
+function petSvg(id, px){ const p = PETS[id] || PETS.moonbunny; if (PETBASE[p.base]) return gridSvg(PETBASE[p.base], px, Object.assign({}, PAL, {W:'#fff', e:'#2a1440', w:'#ffffff', p:'#ff8fb0', P:'#ff6f9a', k:'#2a1440'}, p.pal)); return sprite(p.base, px, p.pal); }
 
 /* Build the explorer as a 24 x 27 pixel grid (2 px padding each side, 3 rows on top for hats/buns). */
 function avatarGrid(look){
@@ -76,6 +97,11 @@ function avatarGrid(look){
   if (look.hat === 'bow') put(hats.bow, 13, 1);
   if (look.hat === 'tiara') put(["...........kk...........", "......k...kyyk...k......", "......kk.kywwyk.kk......", "......kykyyrryyykyk.....", "......kyyyyyyyyyyyk.....", "......kkkkkkkkkkkkk....."].map(r => r.slice(0, 24)), 0, 0);
   if (look.hat === 'flowers'){ const cols = ['P', 'y', 'w', 'P', 'y']; [5, 8, 11, 14, 17].forEach((fx, i) => put([".k.", "k" + cols[i] + "k", ".k."], fx, 3 + (i === 0 || i === 4 ? 1 : 0))); put(["g", "g"], 7, 4); put(["g"], 10, 3); put(["g"], 13, 3); put(["g", "g"], 16, 4); }
+  if (look.hat === 'catears'){ const e = ["k...", "kk..", "kPk.", "kPPk"]; put(e, 5, 1); put(e.map(r => r.split('').reverse().join('')), 15, 1); }
+  if (look.hat === 'bunnyears'){ const e = [".kk.", "kwwk", "kwPk", "kwPk", "kwPk", "kwwk"]; put(e, 7, -2); put(e, 13, -2); }
+  if (look.hat === 'headphones'){ put(["......kkkkkkkkkkkk......", ".....kcccccccccccck.....", "....kck..........kck...."], 0, 2); put(["kk", "kcc", "kccc", "kccc", "kcc", "kk"].map(r => r.padEnd(4, '.')), 0, 8); put(["..kk", ".cck", "ccck", "ccck", ".cck", "..kk"], 20, 8); }
+  if (look.hat === 'wizard'){ put(["...........k", "..........kvk", ".........kvvk", "........kvyvvk", ".......kvvvvvk", "......kvvvvyvvk", "....kkkkkkkkkkkkkk"], 1, -1); put(["kvvvvvvvvvvvvvvvvk"], 3, 6); }
+  if (look.hat === 'party'){ put(["...ky", "..kyk", "..kPk", ".kPyk", ".kyPk", "kPyPyk", "kkkkkk"], 9, -1); }
   if (look.hat === 'princess'){
     put([".........kk", "........kPPk", "........kPwk", ".......kPPPPk", ".......kPPwPk", "......kPPPPPPk", ".....kkyyyyyykk"], 2, -1);
     put(["kXk", "kXXk", ".kXXk", ".kXXk", "..kXk", "..kXk", "..kk"], 17, 3);
@@ -87,10 +113,11 @@ function avatarGrid(look){
   }
   if (look.extra === 'pearls') put(["w.w.w..w.w.w", ".....kk.....", "....kPPk....", ".....kk....."], 6, 18);
   let out = g.map(r => r.join(''));
-  if (look.extra === 'wings' || look.extra === 'wand'){
+  if (look.extra === 'wings' || look.extra === 'wand' || look.extra === 'balloon'){
     const G = out.map(r => ('...' + r + '...').split(''));
     const put2 = (rows, ox, oy, under) => rows.forEach((r, y) => { for (let x = 0; x < r.length; x++){ const c = r[x]; if (c === '.') continue; const Y = oy + y, X = ox + x; if (Y < 0 || Y >= G.length || X < 0 || X >= 30) continue; if (under && G[Y][X] !== '.') continue; G[Y][X] = c; } });
     if (look.extra === 'wings'){ const wg = ["..kk...", ".kZZk..", "kZwZZk.", "kZZZZZk", ".kZZZZk", "..kZZk.", ".kZZk..", "kZZk...", ".kk...."]; put2(wg, 0, 15, true); put2(wg.map(r => r.split('').reverse().join('')), 23, 15, true); }
+    if (look.extra === 'balloon'){ put2(["..kkk..", ".kPPPk.", "kPwPPPk", "kPwPPPk", "kPPPPPk", ".kPPPk.", "..kPk..", "...k...", "...k...", "..k....", "..k....", ".k.....", ".k.....", "k......", "k......"], 22, 3); }
     if (look.extra === 'wand'){ put2(["...k...", "..kyk..", "kkyyykk", ".kywyk.", "..kyk..", ".k.k.k."], 21, 9); put2(["kw", "k", "k", "k"].map(r => r), 24, 15); put2(["k", "k"], 23, 18); }
     out = G.map(r => r.join(''));
   }
@@ -99,13 +126,14 @@ function avatarGrid(look){
 function avatarPal(look){
   const sk = SKINS[look.skin] || SKINS[0], hc = HAIRCOLS[look.hairCol] || HAIRCOLS[0];
   const cc = look.col || '#ff5c7a';
+  const isRain = look.clothes === 'rainbow';
   const second = look.clothes === 'cape' ? '#4f5fd1' : look.clothes === 'tutu' ? shade(cc, .45) : (look.clothes === 'overalls' || look.clothes === 'skirt') ? '#fff3c4' : null;
   return Object.assign({}, PAL, IP, {
     s: sk[0], S: sk[1], h: hc[0], H: hc[1], b: cc, B: shade(cc, -.3),
     q: second || cc, Q: shade(second || cc, -.25), t: second || '#fff3c4', j: '#3f5fa8',
     r: '#ff4f6d', e: '#2a1440', p: '#ff8fb0', w: '#ffffff', y: '#ffd23f',
     c: look.hat === 'goggles' ? '#7fdcff' : (look.hatCol || '#3fb6ff'), C: shade(look.hatCol || '#3fb6ff', -.3),
-    P: '#ff4f9a', k: '#2a1440', Z: '#c8f0ff', X: '#ffe6f6', g: '#6fdc5a'
+    P: '#ff4f9a', k: '#2a1440', v: look.hat === 'wizard' ? '#6a4bd1' : '#b57bff', o: isRain ? '#ff9a3c' : '#ff9a3c', u: '#3fb6ff', Z: '#c8f0ff', X: '#ffe6f6', g: '#6fdc5a'
   });
 }
 function avatarSvg(look, px){ return gridSvg(avatarGrid(look), px, avatarPal(look)); }
