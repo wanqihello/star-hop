@@ -6,7 +6,7 @@ const PICS = [['rocket','#3fb6ff'],['moon','#b57bff'],['apple','#ff9cb0'],['cat'
 function defaultProfiles(){
   const p = (id, name, age, track, start, look, pics, tester = false, mirrorOf = null) => ({
     id, name, age, track, start, tester, mirrorOf, look, pics,
-    coins: tester ? 500 : 30, cbase: tester ? 500 : 30, cl: {}, stars: {}, owned: [], tries: {}, stickers: [], unlockAll: tester, best: {endless: 0},
+    coins: 10, cbase: 10, cl: {}, stars: {}, owned: [], tries: {}, stickers: [], unlockAll: tester, best: {endless: 0},
     diary: {trip: {}, days: []}, gallery: [], gone: [], mailbox: [], paid: [], updated: 0, resetAt: 0
   });
   return {
@@ -19,12 +19,13 @@ function defaultProfiles(){
   };
 }
 const ORDER = ['JS', 'JY', 'JE', 'WY', 'WL', 'WQ'];
-const FREE = ['suit', 'dress', 'none', 'moonbunny', 'jelly'];
+const FREE = ['suit', 'dress', 'none', 'moonbunny', 'jelly', 'classic'];
 
 let DB = load();
 function load(){
-  try { const d = JSON.parse(localStorage.getItem(SAVE_KEY)); if (d && d.profiles){ if (d.v !== 2){ for (const k in d.profiles){ d.profiles[k].stars = {}; d.profiles[k].tries = {}; } d.v = 2; } const def = defaultProfiles(); for (const k of ORDER){ const q = d.profiles[k] = Object.assign(def[k], d.profiles[k]); if (!q.cl || q.cbase == null){ q.cbase = q.coins; q.cl = {}; } } d.jar = d.jar || 0; return d; } } catch (e) {}
-  return {v: 2, profiles: defaultProfiles(), current: null, updated: Date.now(), jar: 0};
+  try { const d = JSON.parse(localStorage.getItem(SAVE_KEY)); if (d && d.profiles){ if (d.v !== 2 && d.v !== 3){ for (const k in d.profiles){ d.profiles[k].stars = {}; d.profiles[k].tries = {}; } d.v = 2; }
+    if (d.v === 2){ for (const k in d.profiles){ const q = d.profiles[k]; q.cbase = 10; q.cbaseAt = Date.now(); if (q.cl){ q.coins = q.cbase; for (const x in q.cl) q.coins += q.cl[x][0] - q.cl[x][1]; } else q.coins = 10; q.updated = Date.now(); } d.v = 3; } const def = defaultProfiles(); for (const k of ORDER){ const q = d.profiles[k] = Object.assign(def[k], d.profiles[k]); if (!q.cl || q.cbase == null){ q.cbase = q.coins; q.cl = {}; } } d.jar = d.jar || 0; return d; } } catch (e) {}
+  return {v: 3, profiles: defaultProfiles(), current: null, updated: Date.now(), jar: 0};
 }
 function save(){ DB.updated = Date.now(); if (DB.current && DB.profiles[DB.current]) DB.profiles[DB.current].updated = DB.updated; saveLocal(); if (typeof syncSoon === 'function') syncSoon(); }
 function saveLocal(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(DB)); } catch (e) { if (typeof toast === 'function') toast('This device is full. Ask a grown-up to delete some old drawings.'); } }
@@ -36,7 +37,8 @@ function addCoins(p, n){ const e = p.cl[DEV] = p.cl[DEV] || [0, 0]; if (n >= 0) 
 const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 function me(){ return DB.profiles[DB.current]; }
-function owns(p, item){ return FREE.includes(item) || p.owned.includes(item) || p.tester; }
+function owns(p, item){ return FREE.includes(item) || p.owned.includes(item) || p.tester || (DEFAULT_LOOK[p.id] || []).includes(item); }
+const DEFAULT_LOOK = {}; for (const [k, q] of Object.entries(defaultProfiles())) DEFAULT_LOOK[k] = Object.values(q.look);
 function totalStars(p){ let t = 0; for (const pl in p.stars) for (const k in p.stars[pl]) t += p.stars[pl][k]; return t; }
 /* Everyone sees levels 1 to 50. Behind the scenes each child's level maps to their own difficulty. */
 function contentKey(p, n){ n = +n;

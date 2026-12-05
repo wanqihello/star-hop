@@ -1,6 +1,7 @@
 "use strict";
 /* Playing a level: tile match, rocket quiz, number pad, boss and endless */
 let RUN = null;
+const PRAISE_ZH = ['真棒！', '太好了！', '答对了！', '继续加油！', '你真聪明！'];
 const PRAISE = ['Amazing!', "That's great!", "Let's keep going!", 'Well done!', 'Good job!', 'Great work!', "That's right!"];
 const TILECOLS = ['#ff5c9a', '#3f9bff', '#20b070', '#ff9a3c', '#8a4bff', '#e0a800', '#20b8c8', '#ff6f6f'];
 
@@ -11,10 +12,10 @@ function startLevel(id){
   RUN.key = contentKey(me(), id);
   if (type === 'tile'){ RUN.board = PLANETS[pl].tiles(RUN.key); RUN.sel = null; RUN.left = RUN.board.tiles.length; RUN.total = RUN.left / 2; }
   else RUN.q = freshQ();
-  const name = id === 'endless' ? 'ENDLESS' : `LEVEL ${id}`;
+  const zhp = pl === 'chinese'; const name = id === 'endless' ? (zhp ? '无尽模式' : 'ENDLESS') : zhp ? `第 ${id} 关` : `LEVEL ${id}`;
   show('level', `<div class="top">
      <div class="round" data-act="quit">‹</div>
-     <div><div class="title" style="font-size:18px">${name}</div><div class="sub" style="margin-top:6px">${TYPE_NAMES[type]}</div></div>
+     <div><div class="title" style="font-size:18px">${name}</div><div class="sub" style="margin-top:6px">${zhp ? {quiz: '练一练', boss: '大挑战', endless: '无尽模式'}[type] || '' : TYPE_NAMES[type]}</div></div>
      <div style="flex:1"></div><div id="lvtop" style="display:flex;gap:12px;align-items:center"></div></div>
    <div id="lv"></div>`, 20 + (parseInt(String(id).replace('L', '')) || 7));
   renderTop(); renderBody();
@@ -27,8 +28,8 @@ function renderTop(){
   let prog = '';
   if (RUN.type === 'endless') prog = `<div class="pill">${starS()}${RUN.correct} right</div>`;
   else if (RUN.type !== 'boss') prog = `<div class="prog">${Array.from({length: RUN.total}, (_, i) => `<i class="${i < RUN.i ? 'd' : i === RUN.i ? 'c' : ''}"></i>`).join('')}</div>`;
-  el.innerHTML = `${RUN.combo >= 2 ? `<div class="pill" style="color:#ffe66d">${RUN.combo} in a row</div>` : ''}${prog}
-   <div class="btn small gold ${RUN.hints ? '' : 'off'}" data-act="hint">${isprite('bulb', 2.6)}Hint ${RUN.hints}</div>`;
+  el.innerHTML = `${RUN.combo >= 2 ? `<div class="pill" style="color:#ffe66d">${ZH() ? `连对 ${RUN.combo} 题` : `${RUN.combo} in a row`}</div>` : ''}${prog}
+   <div class="btn small gold ${RUN.hints ? '' : 'off'}" data-act="hint">${isprite('bulb', 2.6)}${ZH() ? '提示' : 'Hint'} ${RUN.hints}</div>`;
 }
 function qClass(t){ const len = t.replace(/<[^>]+>/g, '').length; return len > 60 ? 'long' : len > 18 ? 'mid' : ''; }
 
@@ -51,7 +52,7 @@ function renderBody(){
     const slot = area / n;
     const tall = !!q.pic && !boss; h = `<div class="qcard" style="left:${boss ? 40 : 130}px;top:${tall ? 80 : 90}px;width:${boss ? 560 : 700}px;min-height:200px">${q.pic ? `<div style="margin-bottom:8px">${q.pic}</div>` : ''}<div class="qt ${qClass(q.t)}">${q.t}</div></div>
       ${q.ch.map((c, i) => { const lab = q.opts ? q.opts[c] : (q.fr ? frac(...String(c).split('/')) : c);
-        return `<div class="rk" id="r${i}" data-act="ans:${i}" style="left:${off + slot * i + slot / 2 - 70}px;width:140px;top:${q.opts ? 318 : tall ? 352 : 330}px">${isprite('rocket', q.opts ? 4.6 : 6.4)}<div class="lab ${q.opts ? 'pics' : ''}">${lab}</div></div>`; }).join('')}`;
+        return `<div class="rk" id="r${i}" data-act="ans:${i}" style="left:${off + slot * i + slot / 2 - 70}px;width:140px;top:${q.opts ? 318 : tall ? 352 : 330}px">${rocketSvg(q.opts ? 4.6 : 6.4)}<div class="lab ${q.opts ? 'pics' : ''}">${lab}</div></div>`; }).join('')}`;
   }
   if (RUN.type === 'boss'){
     h += `<div style="position:absolute;right:${usePad() ? 8 : 70}px;width:${usePad() ? 190 : 260}px;top:110px;display:flex;flex-direction:column;align-items:center;gap:12px;z-index:2">
@@ -76,7 +77,7 @@ ACT.pk = k => {
 };
 function right(){
   RUN.busy = true; RUN.correct++; RUN.combo++; RUN.bestCombo = Math.max(RUN.bestCombo, RUN.combo);
-  popText(RUN.combo >= 3 ? `${RUN.combo} in a row!` : pick(PRAISE), RUN.type === 'tile' ? 100 : 500);
+  popText(RUN.combo >= 3 ? (ZH() ? `连对${RUN.combo}题！` : `${RUN.combo} in a row!`) : pick(ZH() ? PRAISE_ZH : PRAISE), RUN.type === 'tile' ? 100 : 500);
   const boss = stage.querySelector('#boss'); if (boss){ boss.classList.add('hit'); }
   setTimeout(nextQ, fillBlank(RUN.q) ? 1700 : 700);
 }
@@ -91,12 +92,14 @@ function fillBlank(q){
 }
 function wrong(){
   RUN.mistakes++; RUN.qWrong++; RUN.combo = 0; renderTop();
-  if (RUN.qWrong >= 3){ RUN.busy = true;
-    modal(`<div style="display:flex;flex-direction:column;align-items:center;gap:14px">Good try! The answer is<div class="qt">${RUN.q.al ? RUN.q.al : RUN.q.fr ? frac(...String(RUN.q.a).split('/')) : (RUN.q.opts ? RUN.q.opts[RUN.q.a] : RUN.q.a)}</div>${RUN.q.s ? `<div style="font-size:18px">(${RUN.q.s})</div>` : ''}<div class="btn green" data-act="gotit">OK, next one</div></div>`); }
+  /* never give the answer away: after two tries, a free hint appears to help them work it out */
+  if (RUN.qWrong >= 2 && RUN.type !== 'tile') setTimeout(() => { if (RUN && !RUN.busy) showHint(true); }, 450);
+  else popText(ZH() ? '再试一次！' : 'Try again!', 500);
 }
+const ZH = () => RUN && RUN.planet === 'chinese';
 ACT.gotit = () => { closeModal(); nextQ(); };
 function nextQ(){
-  RUN.i++; RUN.busy = false; RUN.v = ''; RUN.qWrong = 0; RUN.hintStep = 0;
+  RUN.i++; RUN.busy = false; RUN.v = ''; RUN.qWrong = 0; RUN.hintStep = 0; stage.querySelectorAll('.hint').forEach(x => x.remove());
   if (RUN.i >= RUN.total) return finish();
   RUN.q = freshQ(); renderTop(); renderBody();
 }
@@ -123,8 +126,10 @@ ACT.tile = i => {
 /* hints: 3 presses per level, never automatic */
 ACT.hint = () => {
   if (!RUN || RUN.busy) return;
-  if (!RUN.hints) return toast('There are no hints left for this level. You can do it!');
-  RUN.hints--; renderTop();
+  if (!RUN.hints) return toast(ZH() ? '这一关的提示用完了。你可以的！' : 'There are no hints left for this level. You can do it!');
+  RUN.hints--; renderTop(); showHint(false);
+};
+function showHint(free){
   stage.querySelectorAll('.hint').forEach(x => x.remove());
   let txt;
   if (RUN.type === 'tile'){
@@ -135,25 +140,26 @@ ACT.hint = () => {
   } else {
     const q = RUN.q; txt = q.h[Math.min(RUN.hintStep, q.h.length - 1)];
     if (RUN.hintStep >= 1 && !usePad() && !q.kind){ // also take away a wrong rocket
-      const wrongs = q.ch.map((c, i) => [c, i]).filter(([c, i]) => String(c) !== String(q.a) && !stage.querySelector('#r' + i).classList.contains('dim'));
+      const wrongs = q.ch.map((c, i) => [c, i]).filter(([c, i]) => String(c) !== String(q.a) && stage.querySelector('#r' + i) && !stage.querySelector('#r' + i).classList.contains('dim'));
       if (wrongs.length > 1) stage.querySelector('#r' + pick(wrongs)[1]).classList.add('dim');
     }
     RUN.hintStep++;
   }
+  if (free) txt = `<b style="color:#ff4f9a">${ZH() ? '我们看看提示吧！' : "Let's use a hint!"}</b> ` + txt;
   const d = document.createElement('div'); d.className = 'hint'; d.style.top = (RUN.type === 'tile' ? 518 : usePad() ? 510 : 512) + 'px';
   d.innerHTML = `${isprite('bulb', 4)}<div>${txt}</div>`; stage.querySelector('.scr').appendChild(d);
-};
+}
 
 /* leaving */
 ACT.quit = () => {
   if (RUN.type === 'endless') return finish();
-  modal(`<div style="display:flex;flex-direction:column;align-items:center;gap:16px">Leave this level?<div style="font-size:17px;font-weight:500">Your stars for it won't be saved.</div><div style="display:flex;gap:14px"><div class="btn green" data-act="close">Keep playing</div><div class="btn grey" data-act="leave">Leave</div></div></div>`);
+  modal(ZH() ? `<div style="display:flex;flex-direction:column;align-items:center;gap:16px">要离开这一关吗？<div style="font-size:17px;font-weight:500">这一关的星星不会保存。</div><div style="display:flex;gap:14px"><div class="btn green" data-act="close">继续玩</div><div class="btn grey" data-act="leave">离开</div></div></div>` : `<div style="display:flex;flex-direction:column;align-items:center;gap:16px">Leave this level?<div style="font-size:17px;font-weight:500">Your stars for it won't be saved.</div><div style="display:flex;gap:14px"><div class="btn green" data-act="close">Keep playing</div><div class="btn grey" data-act="leave">Leave</div></div></div>`);
 };
 ACT.leave = () => { const p = me(); p.tries[RUN.id] = (p.tries[RUN.id] || 0) + 1; save(); closeModal(); RUN = null; mapScreen(true); };
 
 /* results */
 function finish(){
-  const p = me(); const id = RUN.id; let st, coins, title, extra = '';
+  const p = me(); const id = RUN.id; const zhp = ZH(); let st, coins, title, extra = '';
   if (RUN.type === 'endless'){
     st = RUN.correct >= 30 ? 3 : RUN.correct >= 15 ? 2 : RUN.correct >= 5 ? 1 : 0;
     coins = Math.floor(RUN.correct / 5) * 2; const best = p.best.endless || 0; if (RUN.correct > best) p.best.endless = RUN.correct;
@@ -167,19 +173,20 @@ function finish(){
     if (boss && !prev){ p.stickers.push('boss-' + id); extra = 'You beat Grumble! You won a boss sticker.'; }
     title = boss ? 'BOSS BEATEN!' : 'LEVEL CLEARED!';
     if (!extra) extra = RUN.bestCombo >= 3 ? `You got ${RUN.bestCombo} in a row!` : m === 0 ? 'No mistakes at all!' : "Let's keep going!";
+    if (zhp){ title = boss ? '挑战成功！' : '过关了！'; extra = boss && !prev ? '你打败了大怪兽！得到一张贴纸。' : RUN.bestCombo >= 3 ? `你连对了 ${RUN.bestCombo} 题！` : m === 0 ? '全部答对了！真棒！' : '继续加油！'; }
   }
   addCoins(p, coins); save();
   const ids = pagesFor(p).flat(); const nx = id === 'endless' ? null : ids[ids.indexOf(id) + 1];
   show('result', `
-   <div class="center title" style="top:70px;font-size:30px">${title}</div>
+   <div class="center ${zhp ? '' : 'title'}" style="top:70px;font-size:${zhp ? 44 : 30}px;font-weight:700${zhp ? ';text-shadow:3px 3px 0 #ff2fa0' : ''}">${title}</div>
    <div style="position:absolute;left:0;right:0;top:140px;display:flex;justify-content:center;gap:26px;align-items:flex-end">
      ${[1, 2, 3].map(k => `<div style="${k === 2 ? 'transform:translateY(-24px)' : ''}">${sprite('star', 11, k <= st ? {} : {y: '#4a4470'})}</div>`).join('')}</div>
    <div class="center" style="top:300px;display:flex;justify-content:center;align-items:center;gap:12px;font-family:Pix;font-size:26px">${coinS(5)}+${coins}</div>
    <div class="center" style="top:370px;font-weight:700;font-size:22px">${extra}</div>
    <div style="position:absolute;left:0;right:0;top:440px;display:flex;justify-content:center;gap:18px">
-     <div class="btn blue" data-act="map">Map</div>
-     <div class="btn purple" data-act="lvl:${id}">Play again</div>
-     ${nx ? `<div class="btn gold" data-act="lvl:${nx}">Next level ›</div>` : ''}</div>
+     <div class="btn blue" data-act="map">${zhp ? '地图' : 'Map'}</div>
+     <div class="btn purple" data-act="lvl:${id}">${zhp ? '再玩一次' : 'Play again'}</div>
+     ${nx ? `<div class="btn gold" data-act="lvl:${nx}">${zhp ? '下一关 ›' : 'Next level ›'}</div>` : ''}</div>
    <div style="position:absolute;left:110px;top:200px">${avatarSvg(p.look, 5)}</div><div style="position:absolute;right:120px;top:270px">${petSvg(p.look.pet, 4)}</div>`, 40 + st);
   RUN = null;
 }

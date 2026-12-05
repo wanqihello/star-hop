@@ -65,7 +65,7 @@ function storyChoices(h, m, step){
 function qStoryClock(step){
   const {txt, h, m, why} = story(step);
   return {t: `${txt} What time is it now?`, pic: clockPh(h12(h), m, 2), a: dTime(h, m), ch: storyChoices(h, m, step), mcq: true, al: dTime(h, m),
-    h: ['The short blue hand shows the hour. The long pink hand shows the minutes.', `Count the minutes in 5s round from 12 to the long hand. ${m === 0 ? 'It points to 12, so that is 00.' : ''}`, why]};
+    h: ['The short blue hand shows the hour. The long pink hand shows the minutes.', m % 5 ? `Count in 5s from 12 to the last big number before the long hand, then count the small marks one by one.` : `Count the minutes in 5s round from 12 to the long hand. ${m === 0 ? 'It points to 12, so that is 00.' : ''}`, why]};
 }
 function qSetStory(step){
   const {txt, h, m, why} = story(step); const words = Math.random() < .5 && m % 5 === 0 && m !== 0;
@@ -131,10 +131,25 @@ function qDuration(level){
   return {t: `It is ${dTime(h, m)}. What time will it be in ${d} minutes?`, a: at(d), ch: shuffle([at(d), at(d + 5), at(d - 5), at(d + 60)]).filter((v, i, a) => a.indexOf(v) === i), mcq: true, h: [`Count on ${d} minutes.`, 'Remember there are 60 minutes in an hour.', `Start at ${dTime(h, m)} and jump on in 5s.`]};
 }
 function qConvert(){
-  const k = rnd(0, 2);
-  if (k === 0){ const n = rnd(1, 3); return {t: `${n} hour${n > 1 ? 's' : ''} = ${QB} minutes`, a: n * 60, ch: choices(n * 60, 3, [n * 100, n * 30]), h: ['There are 60 minutes in 1 hour.', n > 1 ? `${n} lots of 60.` : 'One hour is …', '60, 120, 180 …']}; }
-  if (k === 1) return {t: `Half an hour = ${QB} minutes`, a: 30, ch: [30, 50, 15], mcq: true, h: ['A whole hour is 60 minutes.', 'Half of 60 is …', 'Split 60 into two equal parts.']};
-  return {t: `A quarter of an hour = ${QB} minutes`, a: 15, ch: [15, 25, 4], mcq: true, h: ['A whole hour is 60 minutes.', 'A quarter is one of 4 equal parts.', '60 ÷ 4 = ?']};
+  const k = rnd(0, 3);
+  if (k === 0){ const n = rnd(1, 3); return {t: `${n} h = ${QB} min`, a: n * 60, ch: choices(n * 60, 3, [n * 100, n * 30]), h: ['1 hour (h) = 60 minutes (min).', n > 1 ? `${n} h is ${n} lots of 60 min.` : 'So 1 h is …', n > 1 ? `60 + 60${n > 2 ? ' + 60' : ''} = ?` : 'Look at the first hint again!']}; }
+  if (k === 1){ const hh = rnd(1, 2), m = 5 * rnd(1, 11); const ans = hh * 60 + m; return {t: `${hh} h ${m} min = ${QB} min`, a: ans, ch: choices(ans, 4, [hh * 100 + m, hh + m, ans - 60]), h: ['Change the hours into minutes first. 1 h = 60 min.', `${hh} h = ${hh * 60} min.`, `${hh * 60} min + ${m} min = ?`]}; }
+  if (k === 2){ const hh = rnd(1, 2), m = 5 * rnd(1, 11), tot = hh * 60 + m; const opts = [`${hh} h ${m} min`, `${hh + 1} h ${m} min`, `${Math.floor(tot / 100)} h ${tot % 100} min`].filter((v, i, x) => x.indexOf(v) === i);
+    return {t: `${tot} min = ${QB}`, a: opts[0], ch: shuffle(opts), mcq: true, h: ['Take away 60 min for every hour.', `${tot} ${MINUS} 60 = ${tot - 60}${hh > 1 ? `, and ${tot - 60} ${MINUS} 60 = ${tot - 120}` : ''}.`, `You took away 60 min ${hh} time${hh > 1 ? 's' : ''}, so that is ${hh} h and the minutes left over.`]}; }
+  return {t: `Half an hour = ${QB} min`, a: 30, ch: [30, 50, 15], mcq: true, h: ['A whole hour is 60 minutes.', 'Half means 2 equal parts.', '60 split into 2 equal parts is …']};
+}
+/* P1: duration of one hour or half an hour */
+function qHalfHour(){ const [N, He] = pick(KIDS); const h = rnd(13, 17), m = pick([0, 30]); const half = Math.random() < .5; const d = half ? 30 : 60; const t = h * 60 + m + d; const end = dTime(Math.floor(t / 60), t % 60);
+  return {t: `${N}'s ${pick(['piano lesson', 'swimming class', 'art class', 'football practice'])} starts at ${dTime(h, m)}. It lasts ${half ? 'half an hour' : '1 hour'}. What time does it end?`, a: end,
+    ch: shuffle([end, dTime(Math.floor((t + 30) / 60), (t + 30) % 60), dTime(Math.floor((t - 30) / 60) , (t - 30) % 60)].filter((v, i, x) => x.indexOf(v) === i)), mcq: true,
+    h: [half ? 'Half an hour is 30 minutes.' : '1 hour later, the long hand goes all the way round once.', half ? `Count on 30 minutes from ${dTime(h, m)}.` : `The hour goes up by 1. The minutes stay the same.`, half ? (m === 30 ? '30 minutes after half past is the next o\'clock.' : '30 minutes after o\'clock is half past.') : `${h12(h)} becomes ${h12(h + 1)}.`]}; }
+/* P3: start, end or duration, given the other two */
+function qFindTime(){ const h = rnd(9, 16), m = 5 * rnd(0, 11), d = pick([25, 35, 40, 45, 50, 75, 90]); const s0 = h * 60 + m, e0 = s0 + d; const S = dTime(h, m), E = dTime(Math.floor(e0 / 60), e0 % 60);
+  const dur = x => x >= 60 ? `${Math.floor(x / 60)} h${x % 60 ? ' ' + (x % 60) + ' min' : ''}` : `${x} min`;
+  if (Math.random() < .5) return {t: `A movie starts at ${S} and lasts ${dur(d)}. What time does it end?`, a: E, ch: shuffle([E, dTime(Math.floor((e0 + 10) / 60), (e0 + 10) % 60), dTime(Math.floor((e0 - 10) / 60), (e0 - 10) % 60), dTime(Math.floor((e0 + 60) / 60), (e0 + 60) % 60)].filter((v, i, x) => x.indexOf(v) === i)), mcq: true,
+    h: ['End time = start time + how long it lasts.', d >= 60 ? `Add the hour first: ${dTime(h + 1, m)}. Then add ${d - 60} min.` : m + d < 60 ? `The hour stays the same. Add the minutes: ${m} + ${d}.` : `Count on to the next o'clock first: ${S} → ${dTime(h + 1, 0)} is ${60 - m} min.`, d >= 60 ? 'If the minutes go past 60, move on to the next hour.' : m + d < 60 ? `${m} + ${d} = ${m + d} minutes past ${h12(h)}.` : `You still need ${d - (60 - m)} more min after ${dTime(h + 1, 0)}.`]};
+  return {t: `A movie ends at ${E}. It lasted ${dur(d)}. What time did it start?`, a: S, ch: shuffle([S, dTime(Math.floor((s0 + 10) / 60), (s0 + 10) % 60), dTime(Math.floor((s0 - 10) / 60), (s0 - 10) % 60), dTime(Math.floor((s0 - 60) / 60), (s0 - 60) % 60)].filter((v, i, x) => x.indexOf(v) === i)), mcq: true,
+    h: ['Start time = end time, counted back by how long it lasted.', d >= 60 ? `Go back 1 hour first: ${dTime(Math.floor(e0 / 60) - 1, e0 % 60)}. Then go back ${d - 60} min more.` : `Count back ${d} min from ${E}.`, 'Check: from your answer, count on. Do you reach the end time?']};
 }
 function qDayNight(){
   const it = pick([['sleep in bed', 'night'], ['see the moon and stars', 'night'], ['have breakfast', 'morning'], ['play at the park', 'day'], ['see the sun', 'day'], ['put on pyjamas', 'night']]);
@@ -149,10 +164,11 @@ PLANETS.tick = {name: 'PLANET TICK-TOCK', cols: ['#dff7ff', '#3fb6ff', '#1f4fa8'
     const st = stageOf(key);
     if (st === 0){ const n = +key.slice(1); return n <= 5 ? pick([qDayNight, () => qReadClock(60)])() : pick([() => qReadClock(60), () => qPickClock(60), () => qSetClock(60), qDayNight])(); }
     const n = +key;
+    /* MOE syllabus: P1 time to 5 min, am/pm, one hour / half hour. P2 to the minute, h and min. P3 start/end/duration. */
     if (st === 1) return n <= 4 ? pick([() => qReadClock(60), () => qPickClock(60), () => qSetClock(60)])() : pick([() => qReadClock(30), () => qPickClock(30), () => qSetClock(30), qDays])();
-    if (st === 2) return n <= 15 ? pick([() => qReadClock(15), () => qPickClock(15), () => qSetClock(15), () => qStoryClock(15), qDays])() : pick([() => qStoryClock(5), () => qSetStory(5), () => qPickClock(5), qMonths])();
-    if (st === 3) return pick([() => qStoryClock(5), () => qSetStory(5), () => qPickClock(5), qAmPm, () => qDuration(3), qMonths])();
-    return pick([() => qDuration(4), () => qDuration(4), qConvert, () => qStoryClock(5), () => qSetStory(5), qMonths])();
+    if (st === 2) return n <= 15 ? pick([() => qReadClock(15), () => qPickClock(15), () => qSetClock(15), () => qStoryClock(15), qMonths])() : pick([() => qStoryClock(5), () => qSetStory(5), () => qPickClock(5), qAmPm, qHalfHour])();
+    if (st === 3) return pick([() => qStoryClock(1), () => qSetStory(5), () => qPickClock(5), qHalfHour, () => qDuration(3), qConvert])();
+    return pick([qFindTime, qFindTime, () => qDuration(4), qConvert, () => qStoryClock(1), () => qSetStory(5)])();
   }};
 
 /* custom renderer for "set the clock" */
@@ -198,7 +214,7 @@ function moneyPh(v, s){
   const fs = coin ? Math.round(r * s * (fmt(v).length > 2 ? .78 : .95)) : Math.round(7.5 * s);
   return `<span class="mny ${coin ? 'coin' : 'note'}" style="font-size:${fs}px">${ph(() => moneyCanvas(v, s))}<b>${fmt(v)}</b></span>`;
 }
-const FOOD = {apple: 'apple', banana: 'banana', carrot: 'carrot', grapes: 'bunch of grapes', strawberry: 'punnet of strawberries', milk: 'bottle of milk', juice: 'carton of juice', bread: 'loaf of bread', cheese: 'piece of cheese', egg: 'egg', cookie: 'biscuit', icecream: 'ice cream', donut: 'doughnut', cupcake: 'cupcake'};
+const FOOD = {apple: 'apple', banana: 'banana', carrot: 'carrot', grapes: 'bunch of grapes', strawberry: 'box of strawberries', milk: 'bottle of milk', juice: 'carton of juice', bread: 'loaf of bread', cheese: 'piece of cheese', egg: 'egg', cookie: 'biscuit', icecream: 'ice cream', donut: 'donut', cupcake: 'cupcake'};
 const a_an = w => (/^[aeiou]/.test(w) ? 'an ' : 'a ') + w;
 function priceFor(st){ return st <= 1 ? 100 * rnd(1, 6) : st === 2 ? 10 * rnd(3, 30) : st === 3 ? 5 * rnd(10, 120) : 5 * rnd(40, 300); }
 function makeChangeSet(total, denoms){ const out = []; let r = total; for (const d of denoms.slice().sort((a, b) => b - a)){ while (r >= d && out.length < 9){ out.push(d); r -= d; } } return out; }
@@ -208,24 +224,35 @@ function mChoices(a, st){ const step = st <= 1 ? 100 : st === 2 ? 10 : 5; const 
 function qCountMoney(st){
   const denoms = st <= 1 ? [100, 200, 500] : st === 2 ? [10, 20, 50, 100] : [5, 10, 20, 50, 100, 200, 500, 1000];
   const n = st <= 1 ? rnd(2, 4) : rnd(3, 6); const vals = Array.from({length: n}, () => pick(denoms)).sort((a, b) => b - a); const tot = vals.reduce((a, b) => a + b, 0);
-  return {t: 'How much money is there?', pic: moneyRow(vals, 2.6), a: fmt(tot), ch: mChoices(tot, st), mcq: true, h: ['Start with the biggest one.', 'Count on with each coin or note.', `Start at ${fmt(vals[0])} and keep adding.`]};
+  return {t: 'How much money is there?', pic: moneyRow(vals, 2.6), a: fmt(tot), ch: mChoices(tot, st), mcq: true, h: vals.some(v => v < 100) && vals.some(v => v >= 100) ? ['Count the dollars first (notes and $1 coins), then the cents (silver coins).', `Dollars: ${vals.filter(v => v >= 100).map(fmt).join(' + ')} = ${fmt(vals.filter(v => v >= 100).reduce((a, b) => a + b, 0))}.`, `Now count on the cents: ${vals.filter(v => v < 100).map(fmt).join(', ')}.`]
+    : vals[0] < 100 ? ['These are all cents coins. Start with the biggest coin.', `Count on: ${fmt(vals[0])}, then add ${fmt(vals[1])} …`, '100 cents make $1. If you reach 100c, that is $1.'] : ['Start with the biggest note or coin.', `Count on: ${fmt(vals[0])}, then add ${fmt(vals[1])} …`, `Keep counting on with each one.`]};
 }
+/* P1: counting cents up to $1 */
+function qCountCents(){ const vals = []; let tot = 0; const want = rnd(2, 5); while (vals.length < want){ const ok = [5, 10, 20, 50].filter(x => tot + x <= 100); if (!ok.length) break; const v = pick(ok); vals.push(v); tot += v; } vals.sort((a, b) => b - a);
+  const opts = [...new Set([tot, tot + 10, tot > 5 ? tot - 5 : tot + 15, tot + 20])].slice(0, 3);
+  return {t: 'How much money is there?', pic: moneyRow(vals, 3), a: fmt(tot), ch: shuffle(opts).map(fmt), mcq: true,
+    h: ['The silver coins are cents. Start with the biggest coin.', `Count on: ${fmt(vals[0])}${vals[1] ? `, then ${fmt(vals[0] + vals[1])}` : ''} …`, 'Add each coin until you have counted them all.']}; }
+/* P2: decimal notation and cents */
+function qToCents(){ const v = 5 * rnd(21, 199); const toC = Math.random() < .5; const D = Math.floor(v / 100), C = v % 100;
+  if (toC) return {t: `${fmt(v)} = ${QB} cents`, a: v, ch: choices(v, 4, [D * 10 + C, D + C]), h: ['$1 = 100 cents.', `${fmt(v)} is $${D} and ${C} cents.`, `$${D} = ${D * 100} cents. Add ${C} cents.`]};
+  const opts = [fmt(v), `$${D}.${String(C).padStart(2, '0').split('').reverse().join('')}`, `$${(v / 10).toFixed(2)}`].filter((x, i, a) => a.indexOf(x) === i);
+  return {t: `${v} cents = ${QB}`, a: fmt(v), ch: shuffle(opts), mcq: true, h: ['100 cents make $1.', `${v} cents = ${D * 100} cents + ${C} cents.`, `That is $${D} and ${C} cents. Write the cents after the dot.`]}; }
 function qTotal(st){
   const [i1, i2] = shuffle(Object.keys(FOOD)).slice(0, 2); const p1 = priceFor(st), p2 = priceFor(st); const tot = p1 + p2;
   return {t: `How much do ${a_an(FOOD[i1])} and ${a_an(FOOD[i2])} cost altogether?`, pic: `<div class="picrow" style="gap:30px">${tagged(i1, p1)}${tagged(i2, p2)}</div>`, a: fmt(tot), ch: mChoices(tot, st), mcq: true,
-    h: ['Altogether means add them up.', st >= 3 ? 'Add the dollars first, then the cents.' : `${fmt(p1)} + ${fmt(p2)}`, `It is more than ${fmt(Math.max(p1, p2))}.`]};
+    h: ['Altogether means add them up.', st >= 2 ? `Add the dollars first: $${Math.floor(p1 / 100)} + $${Math.floor(p2 / 100)}. Then add the cents: ${p1 % 100}c + ${p2 % 100}c.` : `${fmt(p1)} + ${fmt(p2)} = ?`, st >= 2 ? 'If the cents make 100 or more, that is one more dollar.' : 'Count on from the bigger price.']};
 }
 function tagged(item, price, px = 4){ return `<div class="tagged">${isprite(item, px)}<span class="tag">${fmt(price)}</span></div>`; }
 function qChangeQ(st){
   const it = pick(Object.keys(FOOD)); const pay = st <= 2 ? pick([500, 1000]) : pick([500, 1000, 5000]); let price = priceFor(st); while (price >= pay) price = priceFor(st);
   const ch = pay - price;
   return {t: `You buy ${a_an(FOOD[it])} for ${fmt(price)} and pay with ${fmt(pay)}. How much change do you get?`, pic: `<div class="picrow" style="gap:30px">${tagged(it, price, 3.4)}${moneyPh(pay, 3)}</div>`, a: fmt(ch), ch: mChoices(ch, st), mcq: true,
-    h: ['Change is what you get back.', `Take away: ${fmt(pay)} − ${fmt(price)}.`, `Count on from ${fmt(price)} up to ${fmt(pay)}.`]};
+    h: ['Change is the money you get back. Change = money paid − price.', `Count on from ${fmt(price)} to the next dollar: ${price % 100 ? `${fmt(price)} → ${fmt(Math.ceil(price / 100) * 100)} is ${fmt(Math.ceil(price / 100) * 100 - price)}.` : 'it is already whole dollars.'}`, `Then count on from ${fmt(Math.ceil(price / 100) * 100)} up to ${fmt(pay)}. Add the two parts.`]};
 }
 function qCostsMore(st){
   let [i1, i2] = shuffle(Object.keys(FOOD)).slice(0, 2); let p1 = priceFor(st), p2 = priceFor(st); while (p1 === p2) p2 = priceFor(st);
   const o = {[i1]: tagged(i1, p1, 5), [i2]: tagged(i2, p2, 5)}; const a = p1 > p2 ? i1 : i2;
-  return {t: 'Which costs more?', picCh: true, a, ch: [i1, i2], opts: o, mcq: true, al: `the ${FOOD[a]}`, h: ['Look at the price tags.', st >= 2 ? 'Compare the dollars first, then the cents.' : 'Which number is bigger?', `${fmt(Math.max(p1, p2))} is more than ${fmt(Math.min(p1, p2))}.`]};
+  return {t: 'Which costs more?', picCh: true, a, ch: [i1, i2], opts: o, mcq: true, al: `the ${FOOD[a]}`, h: ['Look at the price tags.', st >= 2 ? 'Compare the dollars first, then the cents.' : 'Which number is bigger?', 'The price with more dollars costs more. If the dollars are the same, the one with more cents costs more.']};
 }
 function qEnough(st){
   const have = st <= 2 ? 100 * rnd(5, 10) : 100 * rnd(8, 20); const [i1, i2] = shuffle(Object.keys(FOOD)).slice(0, 2); const p1 = priceFor(st), p2 = priceFor(st); const ok = p1 + p2 <= have;
@@ -233,7 +260,7 @@ function qEnough(st){
     h: ['First add up the two prices.', `${fmt(p1)} + ${fmt(p2)} = ${fmt(p1 + p2)}.`, `Is ${fmt(p1 + p2)} more than ${fmt(have)}?`]};
 }
 function qMultiBuy(){ const it = pick(Object.keys(FOOD)); const pr = 10 * rnd(2, 9), n = rnd(2, 5); const tot = pr * n;
-  return {t: `Each ${FOOD[it]} costs ${fmt(pr)}. How much do ${n} cost?`, pic: picRow(it, n, 3.6), a: fmt(tot), ch: mChoices(tot, 2), mcq: true, h: [`Add ${fmt(pr)} ${n} times.`, `${n} × ${pr}c`, `${pr}c, ${pr * 2}c …`]}; }
+  return {t: `Each ${FOOD[it]} costs ${fmt(pr)}. How much do ${n} cost?`, pic: picRow(it, n, 3.6), a: fmt(tot), ch: mChoices(tot, 2), mcq: true, h: [`Equal groups: ${n} lots of ${fmt(pr)}. We can add or multiply.`, `${n} × ${pr}c = ?`, `Count in ${pr}s: ${pr}c, ${pr * 2}c, ${pr * 3}c …`]}; }
 function qTapCoin(){ const o = {}; const vals = shuffle([100, 10, 500]); vals.forEach(v => o[v] = `<div style="padding:8px">${moneyPh(v, 4)}</div>`);
   return {t: 'Tap the gold coin!', picCh: true, a: '100', ch: vals.map(String), opts: o, mcq: true, al: 'the gold $1 coin', h: ['Gold is a shiny yellow colour.', 'It is round.', 'It says $1 on it.']}; }
 function qCountDollars(){ const n = rnd(1, 5); return {t: 'How many dollars?', pic: moneyRow(Array(n).fill(100), 3.4), a: '$' + n, ch: shuffle([...new Set([n, n + 1, Math.max(1, n - 1)])]).map(v => '$' + v), mcq: true, h: ['Each gold coin is one dollar.', 'Count the coins.', 'Touch each coin as you count.']}; }
@@ -278,10 +305,11 @@ PLANETS.jingle = {name: 'PLANET JINGLE', cols: ['#e8ffe0', '#5fd88a', '#1f7a4a']
     const st = stageOf(key);
     if (st === 0){ const n = +key.slice(1); return n <= 6 ? pick([qTapCoin, qCountDollars])() : pick([qTapCoin, qCountDollars, () => qCostsMore(1)])(); }
     const n = +key;
-    if (st === 1) return pick([() => qShop(1), () => qCountMoney(1), () => qTotal(1), () => qCostsMore(1), () => qShop(1)])();
-    if (st === 2) return pick([() => qShop(2), () => qCountMoney(2), () => qTotal(2), () => qCostsMore(2), n > 15 ? () => qChangeQ(2) : () => qCountMoney(2)])();
-    if (st === 3) return pick([() => qShop(3), () => qCountMoney(3), () => qTotal(3), () => qChangeQ(3), () => qEnough(3)])();
-    return pick([() => qShop(4), () => qChangeQ(4), () => qTotal(4), qMultiBuy, () => qEnough(4)])();
+    /* MOE: P1 cents up to $1 and dollars up to $100. P2 dollars and cents, decimal notation, comparing. P3 adding, subtracting, change. */
+    if (st === 1) return pick([() => qShop(1), () => qCountMoney(1), qCountCents, () => qTotal(1), () => qCostsMore(1)])();
+    if (st === 2) return pick([() => qShop(2), () => qCountMoney(2), qCountCents, () => qCostsMore(2), qToCents])();
+    if (st === 3) return pick([() => qShop(3), () => qCountMoney(3), qToCents, () => qTotal(3), () => qCostsMore(3), () => qEnough(3)])();
+    return pick([() => qShop(4), () => qChangeQ(4), () => qTotal(4), qMultiBuy, () => qEnough(4), () => qChangeQ(3)])();
   }};
 
 /* ================= PLANET LEXI: Word Burst and spelling ================= */
@@ -295,7 +323,7 @@ function burstQ(word, clueHtml, size){
   const letters = word.toLowerCase().split(''); const pool = letters.slice();
   while (pool.length < size){ pool.push(pick('aeioustrnlmdbcpgh'.split(''))); }
   return {kind: 'burst', t: clueHtml, word: word.toLowerCase(), pool: shuffle(pool).slice(0, Math.max(size, letters.length)), a: word.toLowerCase(), al: word,
-    h: [`It starts with "${letters[0]}".`, `It has ${letters.length} letters and ends with "${letters[letters.length - 1]}".`, `It begins "${letters.slice(0, Math.ceil(letters.length / 2)).join('')}…".`]};
+    h: [`Say the word slowly. Listen for each sound. It has ${letters.length} letters.`, `It starts with "${letters[0]}" and ends with "${letters[letters.length - 1]}".`, `It begins "${letters.slice(0, Math.ceil(letters.length / 2)).join('')}…". Sound out the rest.`]};
 }
 function qBurstPic(size, maxLen = 99, minLen = 0){ const ks = Object.keys(PICWORDS).filter(k => PICWORDS[k].length <= maxLen && PICWORDS[k].length >= minLen); const k = pick(ks);
   return burstQ(PICWORDS[k], `<div style="display:flex;align-items:center;gap:18px">${isprite(k, 6)}<span>Spell this word!</span></div>`, size); }
@@ -309,17 +337,42 @@ function qPicStarts(){ const ks = shuffle(Object.keys(PICWORDS)); const k = ks[0
   return {t: `Which one starts with <b>${a}</b>?`, picCh: true, a: k, ch: Object.keys(o), opts: o, mcq: true, al: PICWORDS[k], h: ['Say each word out loud.', `Listen for the "${a}" sound at the start.`, `${a}… ${a}…`]}; }
 function qNextLetter(){ const i = rnd(0, 23); const a = ALPHA[i + 1]; return {t: `Which letter comes after <b>${ALPHA[i]}</b>?<div class="seq">${i ? ALPHA[i - 1] + ', ' : ''}${ALPHA[i]}, ${BL}</div>`, a, ch: shuffle([a, ALPHA[i + 2], ALPHA[Math.max(0, i - 1)] === ALPHA[i] ? 'z' : ALPHA[Math.max(0, i - 1)]].filter((v, j, x) => x.indexOf(v) === j)), mcq: true, h: ['Sing the alphabet song.', `… ${ALPHA[Math.max(0, i - 1)]}, ${ALPHA[i]}, ?`, 'Keep singing from that letter.']}; }
 const RHYMES = [['cat', 'hat', ['dog', 'cup']], ['sun', 'run', ['bed', 'map']], ['dog', 'log', ['pen', 'cat']], ['bee', 'tree', ['car', 'shoe']], ['cake', 'lake', ['fish', 'book']], ['star', 'car', ['moon', 'bell']], ['moon', 'spoon', ['star', 'ship']], ['fox', 'box', ['pig', 'hen']], ['bell', 'shell', ['ball', 'nut']], ['mouse', 'house', ['cheese', 'bird']], ['night', 'light', ['day', 'sun']], ['frog', 'log', ['fish', 'cat']]];
-function qRhyme(){ const [w, a, o] = pick(RHYMES); return {t: `Which word rhymes with <b>${w}</b>?<br><b>${w}</b> rhymes with ${BL}.`, a, ch: shuffle([a, ...o]), mcq: true, h: ['Rhyming words sound the same at the end.', `Say "${w}" and then each word.`, `Listen for "…${w.slice(-2)}".`]}; }
+function qRhyme(){ const [w, a, o] = pick(RHYMES); return {t: `Which word rhymes with <b>${w}</b>?<br><b>${w}</b> rhymes with ${BL}.`, a, ch: shuffle([a, ...o]), mcq: true, h: ['Rhyming words sound the same at the end, like cat and hat.', `Take away the first sound of "${w}". You are left with "-${rime(w)}".`, `Which word also ends with "-${rime(w)}"?`]}; }
+const rime = w => { const i = w.search(/[aeiou]/); return w.slice(i < 0 ? 0 : i); };
 const MISSPELL = {because: ['becuase', 'becos'], friend: ['freind', 'frend'], said: ['sed', 'siad'], school: ['scool', 'skool'], people: ['peeple', 'peopel'], would: ['wud', 'woud'], again: ['agen', 'agian'], their: ['thier', 'ther'], beautiful: ['beatiful', 'beautifull'], different: ['diffrent', 'diferent'], Wednesday: ['Wensday', 'Wednsday'], February: ['Febuary', 'Febrary'], favourite: ['favrite', 'favorit'], colour: ['culler', 'colur'], through: ['thru', 'throgh'], enough: ['enuff', 'enogh'], believe: ['beleive', 'belive'], library: ['libary', 'liberry'], surprise: ['suprise', 'surprize'], answer: ['anser', 'answur']};
-function qSpelling(){ const [w, bad] = pick(Object.entries(MISSPELL)); return {t: 'Which word is spelt correctly?', a: w, ch: shuffle([w, ...bad]), mcq: true, h: ['Look carefully at each letter.', `It starts with "${w.slice(0, 2)}".`, `It has ${w.length} letters.`]}; }
-const PLURALS = [['cat', 'cats'], ['box', 'boxes'], ['bus', 'buses'], ['baby', 'babies'], ['mouse', 'mice'], ['child', 'children'], ['foot', 'feet'], ['tooth', 'teeth'], ['sheep', 'sheep'], ['dish', 'dishes'], ['leaf', 'leaves'], ['man', 'men']];
-function qPlural(){ const [s, p] = pick(PLURALS); const wrong = [s + 's', s + 'es', s.replace(/y$/, 'ys')].filter(v => v !== p); return {t: `One ${s}, two ${BL}.`, a: p, ch: shuffle([p, ...[...new Set(wrong)].slice(0, 2)]), mcq: true, h: ['Most words just add -s.', 'Words ending in s, x, sh or ch add -es.', 'Some words change completely, like mouse → mice.']}; }
-const OPPOS = [['hot', 'cold'], ['big', 'small'], ['up', 'down'], ['fast', 'slow'], ['happy', 'sad'], ['day', 'night'], ['open', 'closed'], ['full', 'empty'], ['old', 'new'], ['wet', 'dry'], ['loud', 'quiet'], ['early', 'late']];
-function qOpposite(){ const [w, a] = pick(OPPOS); const others = shuffle(OPPOS.filter(x => x[0] !== w)).slice(0, 2).map(x => x[1]); return {t: `The opposite of <b>${w}</b> is ${BL}.`, a, ch: shuffle([a, ...others]), mcq: true, h: ['Opposite means completely different.', `If something is not ${w}, it is …`, `Think of ${w} and its partner word.`]}; }
-const PAST = [['run', 'ran'], ['swim', 'swam'], ['eat', 'ate'], ['go', 'went'], ['see', 'saw'], ['jump', 'jumped'], ['play', 'played'], ['sing', 'sang'], ['write', 'wrote'], ['sleep', 'slept'], ['make', 'made'], ['take', 'took']];
-function qPast(){ const [w, a] = pick(PAST); const e = w.endsWith('e'); const wrong = shuffle([e ? w + 'd' : w + 'ed', w + 's', e ? w.slice(0, -1) + 'ing' : w + 'ing'].filter(v => v !== a)).slice(0, 2); return {t: `Today I ${w}. Yesterday I ${BL}.`, a, ch: shuffle([a, ...wrong]), mcq: true, h: ['Yesterday means it already happened.', 'Many words add -ed, but some change.', `Say "Yesterday I …" out loud.`]}; }
-const HOMO = [['There', 'is a cat on the wall.', ['Their', 'They\'re']], ['two', 'I have ___ hands.', ['to', 'too']], ['to', 'We went ___ the park.', ['two', 'too']], ['their', 'The children ate ___ lunch.', ['there', 'they\'re']], ['too', 'I want to come ___!', ['to', 'two']], ['see', 'I can ___ the sea.', ['sea', 'sees']], ['right', 'Write with your ___ hand.', ['write', 'rite']]];
-function qHomophone(){ const [a, s, o] = pick(HOMO); const t = s.includes('___') ? s.replace('___', '<span class="blank">___</span>') : `<span class="blank">___</span> ${s}`; return {t: 'Which word fits?<br>' + t, a, ch: shuffle([a, ...o]), mcq: true, h: ['These words sound the same but mean different things.', 'Read the sentence with each word.', 'Which one makes sense?']}; }
+const SPELLTIP = {because: 'be-cause: Big Elephants Can Always Understand Small Elephants.', friend: 'A friend is a friend to the END: f-r-i-END.', said: '"said" sounds like "sed" but is spelt with "ai".', school: '"school" starts with s-c-h, like "scheme".', people: 'peo-ple: there is an "o" hiding after "pe".', would: 'would, could, should all end in o-u-l-d.', again: 'a + gain = again.', their: '"their" has "the" at the start, then "ir".', beautiful: 'beau-ti-ful: "beau" is b-e-a-u.', different: 'dif-fer-ent: double f, then "er".', Wednesday: 'Say it in parts: Wed-nes-day.', February: 'Feb-ru-ar-y: there is an "r" after "Feb".', favourite: 'fa-vour-ite: it has "our", like "colour".', colour: 'col-our: it ends in "our".', through: 'through has "ough" at the end: t-h-r-o-u-g-h.', enough: 'enough sounds like "e-nuff" but is spelt "e-n-o-u-g-h".', believe: 'Never beLIEve a LIE: "lie" is inside believe.', library: 'li-brar-y: there are two r\'s.', surprise: 'sur-prise: it starts with "sur".', answer: 'answer has a silent "w": ans-w-er.'};
+function qSpelling(){ const [w, bad] = pick(Object.entries(MISSPELL)); return {t: 'Which word is spelt correctly?', a: w, ch: shuffle([w, ...bad]), mcq: true, h: ['Say each word in your head and look at it letter by letter.', SPELLTIP[w] || `It starts with "${w.slice(0, 2)}".`, `It has ${w.length} letters.`]}; }
+const PLURALS = [['cat', 'cats', 's'], ['dog', 'dogs', 's'], ['book', 'books', 's'], ['box', 'boxes', 'es'], ['bus', 'buses', 'es'], ['dish', 'dishes', 'es'], ['watch', 'watches', 'es'], ['fox', 'foxes', 'es'],
+  ['baby', 'babies', 'y'], ['lady', 'ladies', 'y'], ['cherry', 'cherries', 'y'], ['leaf', 'leaves', 'f'], ['wolf', 'wolves', 'f'], ['mouse', 'mice', 'x'], ['child', 'children', 'x'], ['foot', 'feet', 'x'], ['tooth', 'teeth', 'x'], ['man', 'men', 'x'], ['sheep', 'sheep', 'same'], ['fish', 'fish', 'same']];
+function pluralHints(w, p, r){
+  if (r === 's') return [`For most naming words, we just add -s to mean more than one.`, `${w} does not end in s, x, sh, ch or y.`, `${w} + s = ?`];
+  if (r === 'es') { const end = /(sh|ch)$/.test(w) ? w.slice(-2) : w.slice(-1); return [`Look at the last letters: ${w} ends in "${end}".`, `Words ending in s, x, sh or ch add -es. Say it: one ${w}, two ${w}-es.`, `${w} + es = ?`]; }
+  if (r === 'y') return [`${w} ends in a consonant and then "y".`, `Change the "y" to "i", then add -es.`, `${w.slice(0, -1)} + ies = ?`];
+  if (r === 'f') return [`${w} ends in "f".`, `For this word, change the "f" to "v", then add -es.`, `${w.slice(0, -1)} + ves = ?`];
+  if (r === 'same') return [`Some animal words do not change at all!`, `We say one ${w}, two … the same word!`, `Look for the word that is spelt exactly like ${w}.`];
+  return [`${w} is a special word. It does not add -s. The word changes inside.`, `Think of a song or story: one ${w}, two … ?`, `It starts with "${p.slice(0, 2)}".`];
+}
+function qPluralOf(...rules){ return qPlural(PLURALS.filter(x => rules.includes(x[2]))); }
+function qPlural(list = PLURALS){ const [s, p, r] = pick(list); const wrong = [s + 's', s + 'es', s.replace(/y$/, 'ys'), s.replace(/f$/, 'fs')].filter(v => v !== p); return {t: `One ${s}, two ${BL}.`, a: p, ch: shuffle([p, ...[...new Set(wrong)].slice(0, 2)]), mcq: true, h: pluralHints(s, p, r)}; }
+const OPPOS = [['hot', 'cold', 'Soup is hot. Ice is …'], ['big', 'small', 'An elephant is big. An ant is …'], ['up', 'down', 'A rocket goes up. Rain falls …'], ['fast', 'slow', 'A cheetah is fast. A snail is …'], ['happy', 'sad', 'You smile when you are happy. You cry when you are …'], ['day', 'night', 'The sun shines in the day. The moon shines at …'],
+  ['open', 'closed', 'The shop is open in the day. At night the shop is …'], ['full', 'empty', 'A full cup has lots of water. A cup with nothing in it is …'], ['old', 'new', 'Grandpa\'s shoes are old. Shoes from the shop today are …'], ['wet', 'dry', 'After swimming you are wet. After a towel you are …'], ['loud', 'quiet', 'A drum is loud. A whisper is …'], ['early', 'late', 'If you come before the bell, you are early. After the bell, you are …'], ['tall', 'short', 'A giraffe is tall. A puppy is …'], ['heavy', 'light', 'A rock is heavy. A feather is …']];
+function qOpposite(){ const [w, a, clue] = pick(OPPOS); const others = shuffle(OPPOS.filter(x => x[0] !== w && x[1] !== a)).slice(0, 2).map(x => x[1]); return {t: `The opposite of <b>${w}</b> is ${BL}.`, a, ch: shuffle([a, ...others]), mcq: true, h: ['Opposite means completely different, like up and down.', clue, `Try each word: "${w}" and "…". Which one is the very different one?`]}; }
+const PAST = [['jump', 'jumped', 'ed'], ['play', 'played', 'ed'], ['walk', 'walked', 'ed'], ['cook', 'cooked', 'ed'], ['bake', 'baked', 'd'], ['dance', 'danced', 'd'], ['smile', 'smiled', 'd'],
+  ['run', 'ran', 'x'], ['swim', 'swam', 'x'], ['eat', 'ate', 'x'], ['go', 'went', 'x'], ['see', 'saw', 'x'], ['sing', 'sang', 'x'], ['write', 'wrote', 'x'], ['sleep', 'slept', 'x'], ['make', 'made', 'x'], ['take', 'took', 'x'], ['drink', 'drank', 'x']];
+function pastHints(w, a, r){
+  if (r === 'ed') return ['Yesterday means it already happened, so we use the past tense.', `Most action words add -ed for the past: walk → walked.`, `${w} + ed = ?`];
+  if (r === 'd') return ['Yesterday means it already happened, so we use the past tense.', `${w} already ends in "e", so we only add -d.`, `${w} + d = ?`];
+  if (w === 'go') return ['Yesterday means it already happened.', '"go" is a special word. Its past tense is a completely new word.', 'Today I go to school. Yesterday I w… to school.'];
+  return ['Yesterday means it already happened.', `"${w}" is a special word. It does not add -ed. The sound in the middle changes.`, `It starts with "${a.slice(0, 2)}". Say: yesterday I ${a.slice(0, 2)}…`];
+}
+function qPast(){ const [w, a, r] = pick(PAST); const e = w.endsWith('e'); const wrong = shuffle([e ? w + 'd' : w + 'ed', w + 's', e ? w.slice(0, -1) + 'ing' : w + 'ing'].filter(v => v !== a)).slice(0, 2); return {t: `Today I ${w}. Yesterday I ${BL}.`, a, ch: shuffle([a, ...wrong]), mcq: true, h: pastHints(w, a, r)}; }
+const HOMO = [['There', 'is a cat on the wall.', ['Their', 'They\'re'], '"There" tells us where something is.'], ['two', 'I have ___ hands.', ['to', 'too'], '"two" is the number 2.'], ['to', 'We went ___ the park.', ['two', 'too'], '"to" shows where we are going.'],
+  ['their', 'The children ate ___ lunch.', ['there', 'they\'re'], '"their" means it belongs to them.'], ['too', 'I want to come ___!', ['to', 'two'], '"too" means "also".'], ['see', 'I can ___ the sea.', ['sea', 'sees'], '"see" is what you do with your eyes.'], ['right', 'Write with your ___ hand.', ['write', 'rite'], '"right" is the opposite of left.'], ['sea', 'Fish swim in the ___.', ['see', 'she'], '"sea" is a lot of salty water.'], ['hear', 'I can ___ the birds.', ['here', 'hair'], '"hear" is what you do with your ear. Look: h-EAR!']];
+function qHomophone(){ const [a, s, o, tip] = pick(HOMO); const t = s.includes('___') ? s.replace('___', BL) : `${BL} ${s}`; return {t: 'Which word fits?<br>' + t, a, ch: shuffle([a, ...o]), mcq: true, h: ['These words sound the same but have different meanings and spellings.', 'Read the sentence. What does the missing word need to mean?', tip]}; }
+const PREP = [['in', 'The cat is ___ the box.', 'inside it'], ['on', 'The book is ___ the table.', 'touching the top of it'], ['under', 'The ball is ___ the chair.', 'below it'], ['behind', 'The dog is hiding ___ the tree.', 'at the back of it'], ['between', 'Mum sits ___ Dad and me.', 'in the middle of two things'], ['next to', 'I sit ___ my friend.', 'right beside them']];
+function qPrep(){ const [a, s, mean] = pick(PREP); const o = shuffle(PREP.filter(x => x[0] !== a)).slice(0, 2).map(x => x[0]); return {t: s.replace('___', BL), a, ch: shuffle([a, ...o]), mcq: true, h: ['Position words tell us where something is.', 'Picture it in your head. Where is it?', `The word we need means "${mean}".`]}; }
+const CONJ = [['and', 'I like apples ___ bananas.', 'adds another thing'], ['but', 'I wanted to play, ___ it was raining.', 'shows something different or unexpected'], ['because', 'I wore my jacket ___ it was cold.', 'gives a reason (why?)'], ['so', 'It was raining, ___ we stayed inside.', 'tells what happened next as a result'], ['or', 'Do you want milk ___ juice?', 'gives a choice']];
+function qConj(){ const [a, s, mean] = pick(CONJ); const o = shuffle(CONJ.filter(x => x[0] !== a)).slice(0, 2).map(x => x[0]); return {t: 'Which joining word fits?<br>' + s.replace('___', BL), a, ch: shuffle([a, ...o]), mcq: true, h: ['Joining words (conjunctions) join two ideas into one sentence.', 'Read both parts of the sentence. How are they linked?', `We need a word that ${mean}.`]}; }
 
 RENDER.burst = q => {
   if (!RUN.bs || RUN.bs.q !== q) RUN.bs = {q, used: []};
@@ -343,55 +396,80 @@ PLANETS.lexi = {name: 'PLANET LEXI', cols: ['#fff0f8', '#ff6fb0', '#a8236a'], ri
     const st = stageOf(key);
     if (st === 0){ const n = +key.slice(1); return n <= 8 ? pick([qLetterTap, qLetterTap, qPicStarts])() : pick([qLetterTap, qPicStarts, qFirstSound, () => qBurstPic(4, 3)])(); }
     const n = +key;
-    if (st === 1) return n <= 5 ? pick([() => qBurstPic(6, 4), qFirstSound, qRhyme, qNextLetter])() : pick([() => qBurstPic(8, 5), () => qBurstPic(8, 4), qRhyme, qFirstSound, qPlural])();
-    if (st === 2) return pick([() => qBurstPic(10, 7, 4), () => qBurstPic(10, 7, 5), qRhyme, qPlural, qOpposite, () => qBurstCloze(CLOZE3.slice(0, 12), 10)])();
-    if (st === 3) return pick([() => qBurstCloze(CLOZE3, 12), () => qBurstCloze(CLOZE3, 12), qSpelling, qPast, qOpposite, qPlural])();
-    return pick([() => qBurstCloze(CLOZE4, 12), () => qBurstCloze(CLOZE4, 12), qSpelling, qHomophone, qPast])();
+    /* Launch: phonics (K2). Orbit: P1 sight words, plurals, opposites. Moon: P1-P2 past tense, position words, spelling. Galaxy: P2 homophones, joining words, harder spelling. */
+    if (st === 1) return n <= 5 ? pick([() => qBurstPic(6, 3), qFirstSound, qRhyme, qNextLetter])() : pick([() => qBurstPic(8, 4), () => qBurstPic(8, 3), qRhyme, qFirstSound])();
+    if (st === 2) return pick([() => qBurstPic(10, 7, 4), () => qBurstCloze(CLOZE3.slice(0, 12), 10), () => qBurstCloze(CLOZE3.slice(0, 12), 10), () => qPluralOf('s', 'es'), qOpposite, qRhyme])();
+    if (st === 3) return pick([() => qBurstCloze(CLOZE3, 12), () => qBurstCloze(CLOZE3, 12), qSpelling, qPast, qPrep, qPlural])();
+    return pick([() => qBurstCloze(CLOZE4, 12), () => qBurstCloze(CLOZE4, 12), qSpelling, qHomophone, qConj, qPast])();
   }};
 
-/* ================= PLANET CHINESE (simplified, with pinyin) ================= */
+/* ================= PLANET CHINESE (simplified, with pinyin). Everything the child reads here is in Chinese, like a real 华文 lesson. ================= */
 const zh = (c, p) => `<ruby class="zh">${c}<rt>${p}</rt></ruby>`;
+/* a Chinese line with its pinyin underneath (for instructions and hints) */
+const zl = (c, p) => `<span class="zl">${c}<small>${p}</small></span>`;
 const ZNUM = [['一', 'yī'], ['二', 'èr'], ['三', 'sān'], ['四', 'sì'], ['五', 'wǔ'], ['六', 'liù'], ['七', 'qī'], ['八', 'bā'], ['九', 'jiǔ'], ['十', 'shí']];
 function znum(n){ if (n <= 10) return ZNUM[n - 1]; if (n < 20) return ['十' + ZNUM[n - 11][0], 'shí' + ZNUM[n - 11][1]]; return ['二十', 'èrshí']; }
-function qZCount(max){ const n = rnd(1, max), it = pick(LIFT_ITEMS); const opts = {}; [...new Set([n, Math.max(1, n - 1), Math.min(10, n + 1), rnd(1, max)])].slice(0, 3).forEach(v => opts[v] = zh(...znum(v)));
-  return {t: '有几个？ <span class="py">Yǒu jǐ gè? How many?</span>', pic: picRow(it, n, n > 6 ? 3 : 4), picCh: true, a: String(n), ch: shuffle(Object.keys(opts)), opts, mcq: true, al: znum(n)[0] + ' ' + znum(n)[1],
-    h: ['Count the pictures first.', `${n} in Chinese is ${znum(n)[1]}.`, `Look for ${znum(n)[0]}.`]}; }
-function qZToNum(max){ const n = rnd(1, max); return {t: `${zh(...znum(n))} 是几？<span class="py">Which number is this?</span>`, a: n, ch: shuffle([...new Set([n, n > 1 ? n - 1 : n + 2, n < max ? n + 1 : n - 2])]), mcq: true, h: [`Say it: ${znum(n)[1]}.`, n <= 10 ? 'Count: yī, èr, sān, sì, wǔ, liù, qī, bā, jiǔ, shí.' : '十 means ten, then add the next number.', `It is between ${n - 1} and ${n + 1}.`]}; }
+function qZCount(max){ const n = rnd(1, max), it = pick(LIFT_ITEMS); const opts = {}; [...new Set([n, Math.max(1, n - 1), Math.min(10, n + 1), rnd(1, max)])].slice(0, 3).forEach(v => opts[v] = zh(...znum(v))); if (!opts[n]) opts[n] = zh(...znum(n));
+  return {t: zl('有几个？', 'Yǒu jǐ gè?'), pic: picRow(it, n, n > 6 ? 3 : 4), picCh: true, a: String(n), ch: shuffle(Object.keys(opts)), opts, mcq: true, al: znum(n)[0] + ' ' + znum(n)[1],
+    h: [zl('用手指一个一个地数。', 'Yòng shǒuzhǐ yí gè yí gè de shǔ.'), zl('一、二、三、四、五……数到最后一个。', 'Yī, èr, sān, sì, wǔ … shǔ dào zuìhòu yí gè.'), zl(`你数到了 ${znum(n)[1]} 吗？`, `Nǐ shǔ dào le ${znum(n)[1]} ma?`)]}; }
+function qZToNum(max){ const n = rnd(1, max);
+  return {t: `${zh(...znum(n))} ${zl('是几？', 'Shì jǐ?')}`, a: n, ch: shuffle([...new Set([n, n > 1 ? n - 1 : n + 2, n < max ? n + 1 : n - 2])]), mcq: true,
+    h: [zl('读一读这个数字。', 'Dú yi dú zhège shùzì.'), n <= 10 ? zl('一、二、三、四、五、六、七、八、九、十。', 'Yī, èr, sān, sì, wǔ, liù, qī, bā, jiǔ, shí.') : zl('“十”是10，后面的字是几，就加几。', '"Shí" shì shí, hòumiàn de zì shì jǐ, jiù jiā jǐ.'), zl(`它在 ${n - 1} 和 ${n + 1} 中间。`, `Tā zài ${n - 1} hé ${n + 1} zhōngjiān.`)]}; }
 function qNumToZ(max){ const n = rnd(1, max); const opts = {}; shuffle([...new Set([n, Math.max(1, n - 1), Math.min(max, n + 1), rnd(1, max)])]).slice(0, 3).forEach(v => opts[v] = zh(...znum(v))); if (!opts[n]) opts[n] = zh(...znum(n));
-  return {t: `Which one is <b style="font-size:1.4em">${n}</b>?`, picCh: true, a: String(n), ch: shuffle(Object.keys(opts)), opts, mcq: true, al: znum(n).join(' '), h: [`${n} is said ${znum(n)[1]}.`, 'Count on your fingers in Chinese.', `Look for ${znum(n)[0]}.`]}; }
+  return {t: `${zl('哪一个是', 'Nǎ yí gè shì')} <b style="font-size:1.4em">${n}</b>${zl('？', '?')}`, picCh: true, a: String(n), ch: shuffle(Object.keys(opts)), opts, mcq: true, al: znum(n).join(' '),
+    h: [zl(`${n} 读作 ${znum(n)[1]}。`, `${n} dú zuò ${znum(n)[1]}.`), zl('用中文从一数起。', 'Yòng Zhōngwén cóng yī shǔ qǐ.'), zl('看看每个字上面的拼音。', 'Kànkan měi gè zì shàngmiàn de pīnyīn.')]}; }
 const LIANG_EASY = [['只', 'zhī', '猫', 'māo', 'cat'], ['个', 'gè', '苹果', 'píngguǒ', 'apple'], ['本', 'běn', '书', 'shū', 'book'], ['根', 'gēn', '香蕉', 'xiāngjiāo', 'banana'], ['颗', 'kē', '星星', 'xīngxing', 'star'], ['个', 'gè', '鸡蛋', 'jīdàn', 'egg'], ['瓶', 'píng', '牛奶', 'niúnǎi', 'milk'], ['块', 'kuài', '饼干', 'bǐnggān', 'cookie'], ['个', 'gè', '蛋糕', 'dàngāo', 'cupcake'], ['串', 'chuàn', '葡萄', 'pútao', 'grapes']];
-const LIANG_HARD = [['张', 'zhāng', '纸', 'zhǐ', 'a piece of paper'], ['把', 'bǎ', '伞', 'sǎn', 'an umbrella'], ['件', 'jiàn', '衣服', 'yīfu', 'a piece of clothing'], ['朵', 'duǒ', '花', 'huā', 'a flower'], ['辆', 'liàng', '车', 'chē', 'a car'], ['双', 'shuāng', '鞋', 'xié', 'a pair of shoes'], ['支', 'zhī', '笔', 'bǐ', 'a pen'], ['头', 'tóu', '牛', 'niú', 'a cow'], ['条', 'tiáo', '鱼', 'yú', 'a fish'], ['杯', 'bēi', '水', 'shuǐ', 'a cup of water'], ['棵', 'kē', '树', 'shù', 'a tree'], ['座', 'zuò', '山', 'shān', 'a mountain'], ['片', 'piàn', '叶子', 'yèzi', 'a leaf'], ['匹', 'pǐ', '马', 'mǎ', 'a horse'], ['条', 'tiáo', '裤子', 'kùzi', 'a pair of trousers'], ['块', 'kuài', '蛋糕', 'dàngāo', 'a slice of cake']];
+const LIANG_HARD = [['张', 'zhāng', '纸', 'zhǐ'], ['把', 'bǎ', '伞', 'sǎn'], ['件', 'jiàn', '衣服', 'yīfu'], ['朵', 'duǒ', '花', 'huā'], ['辆', 'liàng', '车', 'chē'], ['双', 'shuāng', '鞋', 'xié'], ['支', 'zhī', '笔', 'bǐ'], ['头', 'tóu', '牛', 'niú'], ['条', 'tiáo', '鱼', 'yú'], ['杯', 'bēi', '水', 'shuǐ'], ['棵', 'kē', '树', 'shù'], ['座', 'zuò', '山', 'shān'], ['片', 'piàn', '叶子', 'yèzi'], ['匹', 'pǐ', '马', 'mǎ'], ['条', 'tiáo', '裤子', 'kùzi'], ['块', 'kuài', '蛋糕', 'dàngāo']];
 const MW_PY = {'只': 'zhī', '个': 'gè', '本': 'běn', '根': 'gēn', '颗': 'kē', '瓶': 'píng', '块': 'kuài', '串': 'chuàn', '张': 'zhāng', '把': 'bǎ', '件': 'jiàn', '朵': 'duǒ', '辆': 'liàng', '双': 'shuāng', '支': 'zhī', '头': 'tóu', '条': 'tiáo', '杯': 'bēi', '棵': 'kē', '座': 'zuò', '片': 'piàn', '匹': 'pǐ'};
+/* what each measure word is used for: the teaching point of 量词 */
+const MW_TIP = {'只': ['小动物常用“只”。', 'Xiǎo dòngwù cháng yòng "zhī".'], '个': ['很多东西都可以用“个”。', 'Hěn duō dōngxi dōu kěyǐ yòng "gè".'], '本': ['书、本子用“本”。', 'Shū, běnzi yòng "běn".'], '根': ['长长的、细细的东西用“根”。', 'Chángcháng de, xìxì de dōngxi yòng "gēn".'],
+  '颗': ['小小的、圆圆的东西用“颗”。', 'Xiǎoxiǎo de, yuányuán de dōngxi yòng "kē".'], '瓶': ['装在瓶子里的东西用“瓶”。', 'Zhuāng zài píngzi lǐ de dōngxi yòng "píng".'], '块': ['一小块一小块的东西用“块”。', 'Yì xiǎo kuài yì xiǎo kuài de dōngxi yòng "kuài".'], '串': ['连在一起的一串东西用“串”。', 'Lián zài yìqǐ de yí chuàn dōngxi yòng "chuàn".'],
+  '张': ['平平的、薄薄的东西用“张”。', 'Píngpíng de, báobáo de dōngxi yòng "zhāng".'], '把': ['有把手、可以用手拿的东西用“把”。', 'Yǒu bǎshǒu, kěyǐ yòng shǒu ná de dōngxi yòng "bǎ".'], '件': ['衣服用“件”。', 'Yīfu yòng "jiàn".'], '朵': ['花和云用“朵”。', 'Huā hé yún yòng "duǒ".'], '辆': ['车用“辆”。', 'Chē yòng "liàng".'],
+  '双': ['两个一起用的东西（一对）用“双”。', 'Liǎng gè yìqǐ yòng de dōngxi (yí duì) yòng "shuāng".'], '支': ['笔用“支”。', 'Bǐ yòng "zhī".'], '头': ['大动物，像牛，用“头”。', 'Dà dòngwù, xiàng niú, yòng "tóu".'], '条': ['长长的、会弯的东西用“条”。', 'Chángcháng de, huì wān de dōngxi yòng "tiáo".'], '杯': ['装在杯子里的东西用“杯”。', 'Zhuāng zài bēizi lǐ de dōngxi yòng "bēi".'],
+  '棵': ['树和草用“棵”。', 'Shù hé cǎo yòng "kē".'], '座': ['很大、不会动的东西，像山和桥，用“座”。', 'Hěn dà, bú huì dòng de dōngxi, xiàng shān hé qiáo, yòng "zuò".'], '片': ['薄薄的、一片一片的东西用“片”。', 'Báobáo de, yí piàn yí piàn de dōngxi yòng "piàn".'], '匹': ['马用“匹”。', 'Mǎ yòng "pǐ".']};
 function qLiang(hard){
-  const list = hard ? LIANG_HARD : LIANG_EASY; const [mw, mpy, n, npy, extra] = pick(list);
+  const list = hard ? LIANG_HARD : LIANG_EASY; const [mw, mpy, n, npy, pic] = pick(list);
   const others = shuffle([...new Set(list.map(x => x[0]).filter(x => x !== mw))]).slice(0, 2); const opts = {}; shuffle([mw, ...others]).forEach(x => opts[x] = zh(x, MW_PY[x]));
-  return {t: `${zh('一', 'yī')} <span class="blank">＿</span> ${zh(n, npy)}`, pic: hard ? `<div class="sub" style="color:#8a7ab8">${extra}</div>` : (IT[extra] ? isprite(extra, 5) : sprite(extra, 6)), picCh: true, a: mw, ch: Object.keys(opts), opts, mcq: true, al: `一${mw}${n} (yī ${mpy} ${npy})`,
-    h: ['量词 (liàngcí) are measure words that go between a number and a thing.', hard ? 'Flat things use 张, things with handles use 把, flowers use 朵.' : 'Animals often use 只. Many things use 个.', `The answer sounds like "${mpy}".`]};
+  return {t: `${zl('选一选，填量词：', 'Xuǎn yi xuǎn, tián liàngcí:')}<br>${zh('一', 'yī')} <span class="blank">＿</span> ${zh(n, npy)}`, pic: pic ? (IT[pic] ? isprite(pic, 5) : sprite(pic, 6)) : '', picCh: true, a: mw, ch: Object.keys(opts), opts, mcq: true, al: `一${mw}${n} (yī ${mpy} ${npy})`,
+    h: [zl('量词放在数字和东西的中间。', 'Liàngcí fàng zài shùzì hé dōngxi de zhōngjiān.'), zl(...MW_TIP[mw]), zl(`读一读：一＿${n}。哪个最顺口？`, `Dú yi dú: yī ＿ ${npy}. Nǎge zuì shùnkǒu?`)]};
 }
-const WRITE_EASY = [['一', 'yī', 'one'], ['二', 'èr', 'two'], ['三', 'sān', 'three'], ['人', 'rén', 'person'], ['大', 'dà', 'big'], ['小', 'xiǎo', 'small'], ['口', 'kǒu', 'mouth'], ['日', 'rì', 'sun'], ['月', 'yuè', 'moon'], ['山', 'shān', 'mountain'], ['水', 'shuǐ', 'water'], ['火', 'huǒ', 'fire'], ['木', 'mù', 'wood'], ['上', 'shàng', 'up'], ['下', 'xià', 'down'], ['中', 'zhōng', 'middle'], ['天', 'tiān', 'sky'], ['手', 'shǒu', 'hand']];
-const WRITE_HARD = [['朋', 'péng', 'friend'], ['春', 'chūn', 'spring'], ['想', 'xiǎng', 'think'], ['好', 'hǎo', 'good'], ['我', 'wǒ', 'I, me'], ['们', 'men', '(more than one)'], ['家', 'jiā', 'home'], ['学', 'xué', 'learn'], ['爱', 'ài', 'love'], ['看', 'kàn', 'look'], ['书', 'shū', 'book'], ['花', 'huā', 'flower'], ['雨', 'yǔ', 'rain'], ['鸟', 'niǎo', 'bird'], ['鱼', 'yú', 'fish'], ['红', 'hóng', 'red'], ['星', 'xīng', 'star'], ['飞', 'fēi', 'fly']];
-function qWrite(hard, memory){ const [c, p, m] = pick(hard ? WRITE_HARD : WRITE_EASY);
-  return {kind: 'write', t: memory ? `Write <b>${p}</b> (${m}) from memory` : `Trace ${zh(c, p)} (${m})`, ch1: c, py: p, mean: m, memory, a: c, al: `${c} (${p})`,
-    h: [`${c} means "${m}" and is said ${p}.`, 'Write from top to bottom, and left to right.', `Peek: <span class="zh" style="font-size:40px">${c}</span>`]}; }
-const TIANCHONG = [['我每天坐校车___学校。', 'Wǒ měitiān zuò xiàochē ___ xuéxiào.', '去', ['来', '吃'], 'I take the school bus ___ school every day.'], ['妈妈在厨房___饭。', 'Māma zài chúfáng ___ fàn.', '做', ['看', '跑'], 'Mum is ___ (making) food in the kitchen.'], ['小鸟在天上___。', 'Xiǎo niǎo zài tiān shàng ___.', '飞', ['游', '走'], 'The little bird ___ in the sky.'], ['小鱼在水里___。', 'Xiǎo yú zài shuǐ lǐ ___.', '游', ['飞', '跳'], 'The little fish ___ in the water.'], ['下雨了，我打开___。', 'Xià yǔ le, wǒ dǎkāi ___.', '伞', ['鞋', '笔'], 'It is raining. I open my ___.'], ['我和朋友一起___球。', 'Wǒ hé péngyou yìqǐ ___ qiú.', '踢', ['喝', '读'], 'My friend and I ___ a ball together.'], ['哥哥在房间里___书。', 'Gēge zài fángjiān lǐ ___ shū.', '看', ['吃', '洗'], 'My big brother ___ a book in his room.'], ['冬天很___，我们穿大衣。', 'Dōngtiān hěn ___, wǒmen chuān dàyī.', '冷', ['热', '高'], 'Winter is very ___. We wear coats.'], ['我渴了，想___水。', 'Wǒ kě le, xiǎng ___ shuǐ.', '喝', ['吃', '写'], 'I am thirsty and want to ___ water.'], ['老师在黑板上___字。', 'Lǎoshī zài hēibǎn shàng ___ zì.', '写', ['唱', '洗'], 'The teacher ___ words on the board.'], ['天黑了，月___出来了。', 'Tiān hēi le, yuè___ chūlái le.', '亮', ['光', '白'], 'It is dark, the moon has come out.'], ['我饿了，想___饭。', 'Wǒ è le, xiǎng ___ fàn.', '吃', ['喝', '穿'], 'I am hungry and want to ___ food.']];
-const ZPY = {'去': 'qù', '来': 'lái', '吃': 'chī', '做': 'zuò', '看': 'kàn', '跑': 'pǎo', '飞': 'fēi', '游': 'yóu', '走': 'zǒu', '跳': 'tiào', '伞': 'sǎn', '鞋': 'xié', '笔': 'bǐ', '踢': 'tī', '喝': 'hē', '读': 'dú', '洗': 'xǐ', '冷': 'lěng', '热': 'rè', '高': 'gāo', '写': 'xiě', '唱': 'chàng', '亮': 'liàng', '光': 'guāng', '白': 'bái', '穿': 'chuān'};
-function qTian(){ const [s, py, a, o, en] = pick(TIANCHONG); const opts = {}; shuffle([a, ...o]).forEach(x => opts[x] = zh(x, ZPY[x]));
-  return {t: `<span class="zh" style="font-size:34px">${s.replace('___', '<span class="blank">＿</span>')}</span><span class="py">${py}</span>`, picCh: true, a, ch: Object.keys(opts), opts, mcq: true, al: `${a} (${ZPY[a]})`, fillPy: ZPY[a],
-    h: [`In English: "${en}"`, 'Read the sentence with each word. Which one makes sense?', `The answer sounds like "${ZPY[a]}".`]}; }
+const WRITE_EASY = [['一', 'yī', '一个'], ['二', 'èr', '二月'], ['三', 'sān', '三个'], ['人', 'rén', '大人'], ['大', 'dà', '大小'], ['小', 'xiǎo', '小鸟'], ['口', 'kǒu', '口水'], ['日', 'rì', '生日'], ['月', 'yuè', '月亮'], ['山', 'shān', '大山'], ['水', 'shuǐ', '喝水'], ['火', 'huǒ', '火车'], ['木', 'mù', '木头'], ['上', 'shàng', '上学'], ['下', 'xià', '下雨'], ['中', 'zhōng', '中间'], ['天', 'tiān', '天空'], ['手', 'shǒu', '小手']];
+const WRITE_HARD = [['朋', 'péng', '朋友'], ['春', 'chūn', '春天'], ['想', 'xiǎng', '想一想'], ['好', 'hǎo', '你好'], ['我', 'wǒ', '我们'], ['们', 'men', '你们'], ['家', 'jiā', '家人'], ['学', 'xué', '学校'], ['爱', 'ài', '爱心'], ['看', 'kàn', '看书'], ['书', 'shū', '书包'], ['花', 'huā', '花朵'], ['雨', 'yǔ', '下雨'], ['鸟', 'niǎo', '小鸟'], ['鱼', 'yú', '金鱼'], ['红', 'hóng', '红色'], ['星', 'xīng', '星星'], ['飞', 'fēi', '飞机']];
+function qWrite(hard, memory){ const [c, p, word] = pick(hard ? WRITE_HARD : WRITE_EASY); const wpy = word.split('').map(x => x === c ? p : '').join(' ');
+  return {kind: 'write', t: memory ? `${zl('写一写：', 'Xiě yi xiě:')} <b style="font-size:1.3em">${p}</b><br><span style="font-size:22px">${word.replace(c, '＿')}</span>` : `${zl('描一描：', 'Miáo yi miáo:')} ${zh(c, p)}<br><span style="font-size:22px">${word}</span>`, ch1: c, py: p, word, memory, a: c, al: `${c} (${p})`,
+    h: [zl('先写上面，再写下面；先写左边，再写右边。', 'Xiān xiě shàngmiàn, zài xiě xiàmiàn; xiān xiě zuǒbiān, zài xiě yòubiān.'), zl('横平竖直，写在田字格的中间。', 'Héng píng shù zhí, xiě zài tiánzìgé de zhōngjiān.'), memory ? `${zl('偷偷看一眼：', 'Tōutōu kàn yì yǎn:')} <span class="zh" style="font-size:40px">${c}</span>` : zl('沿着灰色的字慢慢描。', 'Yánzhe huīsè de zì mànmàn miáo.')]}; }
+const TIANCHONG = [['我每天坐校车___学校。', 'Wǒ měitiān zuò xiàochē ___ xuéxiào.', '去', ['来', '吃'], ['校车带我们到学校，我们“去”还是“来”？', 'Xiàochē dài wǒmen dào xuéxiào, wǒmen "qù" háishì "lái"?']], ['妈妈在厨房___饭。', 'Māma zài chúfáng ___ fàn.', '做', ['看', '跑'], ['在厨房里，妈妈怎么样才有饭吃？', 'Zài chúfáng lǐ, māma zěnmeyàng cái yǒu fàn chī?']],
+  ['小鸟在天上___。', 'Xiǎo niǎo zài tiān shàng ___.', '飞', ['游', '走'], ['小鸟用翅膀在天上做什么？', 'Xiǎo niǎo yòng chìbǎng zài tiān shàng zuò shénme?']], ['小鱼在水里___。', 'Xiǎo yú zài shuǐ lǐ ___.', '游', ['飞', '跳'], ['鱼在水里做什么？看看字的左边：三点水。', 'Yú zài shuǐ lǐ zuò shénme? Kànkan zì de zuǒbiān: sān diǎn shuǐ.']],
+  ['下雨了，我打开___。', 'Xià yǔ le, wǒ dǎkāi ___.', '伞', ['鞋', '笔'], ['下雨的时候，什么东西可以挡雨？', 'Xià yǔ de shíhou, shénme dōngxi kěyǐ dǎng yǔ?']], ['我和朋友一起___球。', 'Wǒ hé péngyou yìqǐ ___ qiú.', '踢', ['喝', '读'], ['我们用脚玩球。哪个字有“足”字旁？', 'Wǒmen yòng jiǎo wán qiú. Nǎge zì yǒu "zú" zì páng?']],
+  ['哥哥在房间里___书。', 'Gēge zài fángjiān lǐ ___ shū.', '看', ['吃', '洗'], ['书是用眼睛来做什么的？', 'Shū shì yòng yǎnjing lái zuò shénme de?']], ['冬天很___，我们穿大衣。', 'Dōngtiān hěn ___, wǒmen chuān dàyī.', '冷', ['热', '高'], ['为什么要穿大衣？天气怎么样？', 'Wèishénme yào chuān dàyī? Tiānqì zěnmeyàng?']],
+  ['我渴了，想___水。', 'Wǒ kě le, xiǎng ___ shuǐ.', '喝', ['吃', '写'], ['渴了要做什么？哪个字有“口”字旁？', 'Kě le yào zuò shénme? Nǎge zì yǒu "kǒu" zì páng?']], ['老师在白板上___字。', 'Lǎoshī zài báibǎn shàng ___ zì.', '写', ['唱', '洗'], ['老师用笔在白板上做什么？', 'Lǎoshī yòng bǐ zài báibǎn shàng zuò shénme?']],
+  ['天黑了，月___出来了。', 'Tiān hēi le, yuè___ chūlái le.', '亮', ['光', '白'], ['晚上天上的“月___”，是什么？', 'Wǎnshang tiān shàng de "yuè ___", shì shénme?']], ['我饿了，想___饭。', 'Wǒ è le, xiǎng ___ fàn.', '吃', ['喝', '穿'], ['饿了要做什么？饭是用来做什么的？', 'È le yào zuò shénme? Fàn shì yòng lái zuò shénme de?']]];
+const ZPY = {'去': 'qù', '来': 'lái', '吃': 'chī', '做': 'zuò', '看': 'kàn', '跑': 'pǎo', '飞': 'fēi', '游': 'yóu', '走': 'zǒu', '跳': 'tiào', '伞': 'sǎn', '鞋': 'xié', '笔': 'bǐ', '踢': 'tī', '喝': 'hē', '读': 'dú', '洗': 'xǐ', '冷': 'lěng', '热': 'rè', '高': 'gāo', '写': 'xiě', '唱': 'chàng', '亮': 'liàng', '光': 'guāng', '白': 'bái', '穿': 'chuān', '大': 'dà', '小': 'xiǎo', '多': 'duō', '少': 'shǎo', '上': 'shàng', '下': 'xià', '矮': 'ǎi', '长': 'cháng', '短': 'duǎn', '快': 'kuài', '慢': 'màn', '哭': 'kū', '笑': 'xiào', '黑': 'hēi', '出': 'chū', '进': 'jìn', '早': 'zǎo', '晚': 'wǎn', '远': 'yuǎn', '近': 'jìn', '开': 'kāi', '关': 'guān'};
+function qTian(){ const [s, py, a, o, tip] = pick(TIANCHONG); const opts = {}; shuffle([a, ...o]).forEach(x => opts[x] = zh(x, ZPY[x]));
+  return {t: `${zl('选字填空：', 'Xuǎn zì tiánkòng:')}<br><span class="zh" style="font-size:34px">${s.replace('___', '<span class="blank">＿</span>')}</span><span class="py">${py}</span>`, picCh: true, a, ch: Object.keys(opts), opts, mcq: true, al: `${a} (${ZPY[a]})`, fillPy: ZPY[a],
+    h: [zl('把每个字放进句子里，读一读。', 'Bǎ měi gè zì fàng jìn jùzi lǐ, dú yi dú.'), zl(...tip), zl(`答案的拼音是 ${ZPY[a]}。`, `Dá'àn de pīnyīn shì ${ZPY[a]}.`)]}; }
+/* 反义词 (opposites), P1 */
+const FANYI = [['大', '小'], ['多', '少'], ['上', '下'], ['高', '矮'], ['长', '短'], ['快', '慢'], ['哭', '笑'], ['黑', '白'], ['出', '进'], ['早', '晚'], ['远', '近'], ['开', '关'], ['冷', '热'], ['来', '去']];
+function qFanyi(){ const [w, a] = shuffle(pick(FANYI)); const others = shuffle(FANYI.flat().filter(x => x !== w && x !== a)).slice(0, 2); const opts = {}; shuffle([a, ...others]).forEach(x => opts[x] = zh(x, ZPY[x]));
+  return {t: `${zl('找反义词：', 'Zhǎo fǎnyìcí:')}<br><span style="font-size:44px">${zh(w, ZPY[w])}</span> ${zl('的反义词是', 'de fǎnyìcí shì')} <span class="blank">＿</span>`, picCh: true, a, ch: Object.keys(opts), opts, mcq: true, al: `${w} — ${a}`,
+    h: [zl('反义词的意思是完全相反的。', 'Fǎnyìcí de yìsi shì wánquán xiāngfǎn de.'), zl('比如：大和小，上和下。', 'Bǐrú: dà hé xiǎo, shàng hé xià.'), zl(`想一想：和“${w}”完全不一样的是哪个字？`, `Xiǎng yi xiǎng: hé "${ZPY[w]}" wánquán bù yíyàng de shì nǎge zì?`)]}; }
 const BIAODIAN = [['你叫什么名字', 'Nǐ jiào shénme míngzi', '？'], ['今天天气真好', 'Jīntiān tiānqì zhēn hǎo', '！'], ['我是一年级的学生', 'Wǒ shì yī niánjí de xuésheng', '。'], ['你喜欢吃苹果吗', 'Nǐ xǐhuan chī píngguǒ ma', '？'], ['哇，好漂亮的花啊', 'Wa, hǎo piàoliang de huā a', '！'], ['我家有三口人', 'Wǒ jiā yǒu sān kǒu rén', '。'], ['你今年几岁', 'Nǐ jīnnián jǐ suì', '？'], ['小心', 'Xiǎoxīn', '！'], ['妈妈买了苹果和香蕉', 'Māma mǎi le píngguǒ hé xiāngjiāo', '。'], ['这是谁的书包', 'Zhè shì shéi de shūbāo', '？'], ['太好了', 'Tài hǎo le', '！'], ['我每天早上七点起床', 'Wǒ měitiān zǎoshang qī diǎn qǐchuáng', '。']];
 function qBiao(){ const [s, py, a] = pick(BIAODIAN); const opts = {'。': '<span class="punc">。</span><small>句号<br>jùhào</small>', '？': '<span class="punc">？</span><small>问号<br>wènhào</small>', '！': '<span class="punc">！</span><small>感叹号<br>gǎntànhào</small>'};
-  return {t: `<span class="zh" style="font-size:34px">${s}<span class="blank">＿</span></span><span class="py">${py}</span>`, picCh: true, a, ch: ['。', '？', '！'], opts, mcq: true, al: a, fill: a,
-    h: ['标点符号 (biāodiǎn fúhào) are punctuation marks.', 'Is it asking something? Words like 吗, 什么, 几, 谁 mean it is a question.', 'Is it a strong feeling, like surprise or "wow"? Use ！ Otherwise use 。']}; }
-const CHENGYU = [['一心一意', 'yì xīn yí yì', 4, '意', 'with all your heart'], ['五颜六色', 'wǔ yán liù sè', 4, '色', 'very colourful'], ['七上八下', 'qī shàng bā xià', 4, '下', 'feeling nervous'], ['人山人海', 'rén shān rén hǎi', 4, '海', 'very crowded'], ['自言自语', 'zì yán zì yǔ', 4, '语', 'talking to yourself'], ['画蛇添足', 'huà shé tiān zú', 4, '足', 'spoiling something by adding too much'], ['守株待兔', 'shǒu zhū dài tù', 4, '兔', 'waiting for luck instead of working'], ['对牛弹琴', 'duì niú tán qín', 4, '琴', 'talking to someone who doesn\'t understand'], ['井底之蛙', 'jǐng dǐ zhī wā', 4, '蛙', 'someone who only knows a little of the world'], ['一石二鸟', 'yì shí èr niǎo', 4, '鸟', 'getting two things done at once'], ['半途而废', 'bàn tú ér fèi', 4, '废', 'giving up halfway'], ['三心二意', 'sān xīn èr yì', 4, '意', 'not paying full attention'], ['九牛一毛', 'jiǔ niú yì máo', 4, '毛', 'a tiny part of something huge'], ['亡羊补牢', 'wáng yáng bǔ láo', 4, '牢', 'fixing a problem after it happens']];
+  return {t: `${zl('选标点符号：', 'Xuǎn biāodiǎn fúhào:')}<br><span class="zh" style="font-size:34px">${s}<span class="blank">＿</span></span><span class="py">${py}</span>`, picCh: true, a, ch: ['。', '？', '！'], opts, mcq: true, al: a, fill: a,
+    h: [zl('读一读句子。它是在问问题，在说一件事，还是很惊讶、很高兴？', 'Dú yi dú jùzi. Tā shì zài wèn wèntí, zài shuō yí jiàn shì, háishì hěn jīngyà, hěn gāoxìng?'), zl('有“吗、什么、几、谁”的句子是问句，用问号？', 'Yǒu "ma, shénme, jǐ, shéi" de jùzi shì wènjù, yòng wènhào?'), zl('很惊讶、很高兴、要小心，用感叹号！说一件事，用句号。', 'Hěn jīngyà, hěn gāoxìng, yào xiǎoxīn, yòng gǎntànhào! Shuō yí jiàn shì, yòng jùhào.')]}; }
+const CHENGYU = [['一心一意', 'yì xīn yí yì', '意', '做事很专心，只想着一件事。', 'Zuòshì hěn zhuānxīn, zhǐ xiǎng zhe yí jiàn shì.'], ['五颜六色', 'wǔ yán liù sè', '色', '有很多很多颜色。', 'Yǒu hěn duō hěn duō yánsè.'], ['七上八下', 'qī shàng bā xià', '下', '心里很紧张，不安静。', 'Xīnli hěn jǐnzhāng, bù ānjìng.'], ['人山人海', 'rén shān rén hǎi', '海', '人非常多。', 'Rén fēicháng duō.'],
+  ['自言自语', 'zì yán zì yǔ', '语', '自己跟自己说话。', 'Zìjǐ gēn zìjǐ shuōhuà.'], ['画蛇添足', 'huà shé tiān zú', '足', '做了多余的事，反而不好。', 'Zuò le duōyú de shì, fǎn\'ér bù hǎo.'], ['守株待兔', 'shǒu zhū dài tù', '兔', '不努力，只等着好运气。', 'Bù nǔlì, zhǐ děng zhe hǎo yùnqi.'], ['对牛弹琴', 'duì niú tán qín', '琴', '对不懂的人讲道理。', 'Duì bù dǒng de rén jiǎng dàolǐ.'],
+  ['井底之蛙', 'jǐng dǐ zhī wā', '蛙', '只看到一点点，知道得很少。', 'Zhǐ kàn dào yì diǎndiǎn, zhīdào de hěn shǎo.'], ['一石二鸟', 'yì shí èr niǎo', '鸟', '做一件事，得到两个好处。', 'Zuò yí jiàn shì, dé dào liǎng gè hǎochù.'], ['半途而废', 'bàn tú ér fèi', '废', '做到一半就不做了。', 'Zuò dào yíbàn jiù bú zuò le.'], ['三心二意', 'sān xīn èr yì', '意', '做事不专心。', 'Zuòshì bù zhuānxīn.'],
+  ['九牛一毛', 'jiǔ niú yì máo', '毛', '很多很多里面的一点点。', 'Hěn duō hěn duō lǐmiàn de yì diǎndiǎn.'], ['亡羊补牢', 'wáng yáng bǔ láo', '牢', '出了问题以后，赶快想办法补救。', 'Chū le wèntí yǐhòu, gǎnkuài xiǎng bànfǎ bǔjiù.']];
 const CY_PY = {'意': 'yì', '色': 'sè', '下': 'xià', '海': 'hǎi', '语': 'yǔ', '足': 'zú', '兔': 'tù', '琴': 'qín', '蛙': 'wā', '鸟': 'niǎo', '废': 'fèi', '毛': 'máo', '牢': 'láo'};
-function qChengyu(){ const [w, py, , a, en] = pick(CHENGYU); const others = shuffle([...new Set(CHENGYU.map(x => x[3]).filter(x => x !== a))]).slice(0, 2); const opts = {}; shuffle([a, ...others]).forEach(x => opts[x] = zh(x, CY_PY[x]));
-  return {t: `<span class="zh" style="font-size:44px">${w.slice(0, 3)}<span class="blank">＿</span></span><span class="py">${py.split(' ').slice(0, 3).join(' ')} ___ · "${en}"</span>`, picCh: true, a, ch: Object.keys(opts), opts, mcq: true, al: `${w} (${py})`, fillPy: CY_PY[a],
-    h: ['成语 (chéngyǔ) are four-character sayings.', `It means "${en}".`, `The last sound is "${CY_PY[a]}".`]}; }
+function qChengyu(){ const [w, py, a, mean, mpy] = pick(CHENGYU); const others = shuffle([...new Set(CHENGYU.map(x => x[2]).filter(x => x !== a))]).slice(0, 2); const opts = {}; shuffle([a, ...others]).forEach(x => opts[x] = zh(x, CY_PY[x]));
+  return {t: `${zl('补全成语：', 'Bǔquán chéngyǔ:')}<br><span class="zh" style="font-size:44px">${w.slice(0, 3)}<span class="blank">＿</span></span><span class="py">${py.split(' ').slice(0, 3).join(' ')} ___</span>`, picCh: true, a, ch: Object.keys(opts), opts, mcq: true, al: `${w} (${py})`, fillPy: CY_PY[a],
+    h: [zl('成语一般有四个字。', 'Chéngyǔ yìbān yǒu sì gè zì.'), zl(`意思是：${mean}`, `Yìsi shì: ${mpy}`), zl(`最后一个字读 ${CY_PY[a]}。`, `Zuìhòu yí gè zì dú ${CY_PY[a]}.`)]}; }
 
 RENDER.write = q => {
   return `<div class="qcard" style="left:30px;top:90px;width:360px;min-height:150px"><div class="qt mid">${q.t}</div></div>
-    <div style="position:absolute;left:30px;top:270px;width:360px;display:flex;flex-direction:column;gap:12px" id="wbtns">
-      <div class="btn grey" data-act="wclear">Clear</div><div class="btn green" data-act="wdone">Done</div></div>
+    <div style="position:absolute;left:30px;top:290px;width:360px;display:flex;flex-direction:column;gap:12px" id="wbtns">
+      <div class="btn grey" data-act="wclear">${zl('擦掉', 'cā diào')}</div><div class="btn green" data-act="wdone">${zl('写好了', 'xiě hǎo le')}</div></div>
     <div class="tzg" style="left:430px;top:88px">${q.memory ? '' : `<div class="ghost">${q.ch1}</div>`}<canvas id="wpad" width="440" height="440"></canvas></div>`;
 };
 function wpadInit(){
@@ -403,23 +481,24 @@ function wpadInit(){
 }
 ACT.wclear = () => { const c = stage.querySelector('#wpad'); if (c) c.getContext('2d').clearRect(0, 0, c.width, c.height); if (RUN) RUN.wpts = 0; };
 ACT.wdone = () => { if (!RUN || RUN.busy) return; const q = RUN.q;
-  if ((RUN.wpts || 0) < 8) return toast('Write the character in the box first!', 1500);
+  if ((RUN.wpts || 0) < 8) return toast(zl('请先在田字格里写字！', 'Qǐng xiān zài tiánzìgé lǐ xiě zì!'), 1500);
   if (!q.memory){ RUN.wpts = 0; return right(); }
-  modal(`<div style="display:flex;flex-direction:column;align-items:center;gap:12px">Check your writing!<div style="display:flex;align-items:center;gap:20px"><div class="zh" style="font-size:110px;line-height:1.1">${q.ch1}</div><div style="font-size:20px">${q.py}<br>${q.mean}</div></div>Does yours look the same?<div style="display:flex;gap:14px"><div class="btn grey" data-act="wagain">Try again</div><div class="btn green" data-act="wgot">I got it!</div></div></div>`); };
+  modal(`<div style="display:flex;flex-direction:column;align-items:center;gap:12px">${zl('检查一下！', 'Jiǎnchá yíxià!')}<div style="display:flex;align-items:center;gap:20px"><div class="zh" style="font-size:110px;line-height:1.1">${q.ch1}</div><div style="font-size:22px">${q.py}<br>${q.word}</div></div>${zl('你写的一样吗？', 'Nǐ xiě de yíyàng ma?')}<div style="display:flex;gap:14px"><div class="btn grey" data-act="wagain">${zl('再写一次', 'zài xiě yí cì')}</div><div class="btn green" data-act="wgot">${zl('一样！', 'yíyàng!')}</div></div></div>`); };
 ACT.wgot = () => { closeModal(); RUN.wpts = 0; right(); };
 ACT.wagain = () => { closeModal(); ACT.wclear(); };
 SOLVE.write = q => { RUN.wpts = 20; if (q.memory){ ACT.wdone(); ACT.wgot(); } else ACT.wdone(); };
 
-PLANETS.chinese = {name: 'PLANET CHINESE', cols: ['#fff3d6', '#ff5c5c', '#a81f2a'], ring: '#ffd23f',
+PLANETS.chinese = {name: 'PLANET CHINESE', cols: ['#fff3d6', '#ff5c5c', '#a81f2a'], ring: '#ffd23f', zh: true,
   type: id => { const n = +id; return n % 10 === 0 ? 'boss' : 'quiz'; },
   q: key => {
+    /* 欢乐伙伴 order: K2 numbers and counting; P1 识字/写字, 量词, 反义词; P1-P2 选字填空, 标点符号; P2 成语 (enrichment) */
     const st = stageOf(key);
     if (st === 0){ const n = +key.slice(1); return n <= 8 ? qZCount(5) : pick([() => qZCount(10), () => qNumToZ(10)])(); }
     const n = +key;
     if (st === 1) return pick([() => qZCount(10), () => qNumToZ(10), () => qZToNum(10), () => qLiang(false), () => qWrite(false, false)])();
-    if (st === 2) return pick([() => qLiang(false), () => qWrite(false, false), () => qZToNum(20), () => qLiang(n > 15), () => qWrite(false, n > 17)])();
-    if (st === 3) return pick([() => qLiang(true), () => qWrite(true, n > 27), qTian, qBiao, () => qWrite(false, true)])();
-    return pick([qChengyu, qChengyu, qTian, () => qLiang(true), () => qWrite(true, true), qBiao])();
+    if (st === 2) return pick([() => qLiang(false), () => qWrite(false, false), () => qZToNum(20), qFanyi, () => qWrite(false, n > 17)])();
+    if (st === 3) return pick([() => qLiang(true), () => qWrite(true, n > 27), qTian, qBiao, qFanyi])();
+    return pick([qChengyu, qTian, () => qLiang(true), () => qWrite(true, true), qBiao, qTian])();
   }};
 
 /* ================= PLANET BRAINY (Puzzle Dome) ================= */
@@ -464,7 +543,7 @@ function qCode(st){
   const decoys = shuffle(words.filter(x => x !== w && x.length === w.length)).slice(0, 2); while (decoys.length < 2) decoys.push(w.split('').reverse().join('') === w ? w + 's' : w.split('').reverse().join(''));
   const key = shuffle(letters).map(c => `<div class="ck">${isprite(map[c], 3.2)}<b>=</b><span>${c}</span></div>`).join('');
   return {t: `<div style="font-size:22px;margin-bottom:6px">Crack the secret code!</div><div class="ckey">${key}</div><div class="code">${w.split('').map(c => `<div class="cbox">${isprite(map[c], 4.2)}</div>`).join('')}</div>`, a: w, ch: shuffle([w, ...decoys.slice(0, 2)]), mcq: true, codeQ: true,
-    h: ['Each picture stands for one letter.', `The first picture is "${w[0]}".`, `The word starts "${w.slice(0, 2)}".`]};
+    h: ['Use the key: find each picture in the key and write down its letter.', `The first picture is "${w[0]}".`, `The word starts "${w.slice(0, 2)}".`]};
 }
 const ICOL = {apple: 'red', strawberry: 'red', banana: 'yellow', cheese: 'yellow', star: 'yellow', carrot: 'orange', grapes: 'purple', milk: 'white', egg: 'white', dino: 'green', cupcake: 'pink', donut: 'pink', ball: 'red', rocket: 'white', moon: 'yellow', cat: 'yellow', juice: 'green', bread: 'brown', cookie: 'brown', bone: 'white', gift: 'pink', bulb: 'yellow', basket: 'pink', icecream: 'pink', rainbow: 'many colours', bow: 'pink'};
 function qISpy(st){

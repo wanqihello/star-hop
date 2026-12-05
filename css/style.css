@@ -40,7 +40,7 @@ body{font-family:Fredoka,"Avenir Next",sans-serif;color:#fff;position:fixed;inse
 .dot.on{background:#ffd23f}
 /* explorer maker */
 .tabs{display:flex;gap:6px}
-.tab{padding:8px 13px;border-radius:14px 14px 0 0;font-weight:700;font-size:18px;background:rgba(255,255,255,.2)}
+.tab{padding:8px 11px;border-radius:14px 14px 0 0;font-weight:700;font-size:16px;background:rgba(255,255,255,.2)}
 .tab.on{background:#fff;color:#2a0b6b}
 .panel{background:#fff;border-radius:0 18px 18px 18px;padding:14px;color:#2a0b6b}
 .opt{position:relative;border-radius:16px;background:#f1ecff;border:4px solid #d9d0f5;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;font-weight:700;font-size:13px;color:#2a0b6b}
@@ -188,11 +188,11 @@ ruby.zh rt{font-family:Fredoka,sans-serif;font-size:.42em;color:#ff4f9a;font-wei
 .dtab{flex:none;padding:9px 0;text-align:center;border-radius:14px;background:rgba(255,255,255,.18);font-weight:700;font-size:17px}
 .dtab.on{background:#fff;color:#2a0b6b}
 .dtab.add{border:3px dashed rgba(255,255,255,.6);background:none}
-.dpage{position:absolute;left:120px;top:84px;width:822px;height:500px;background:#fffaf0;border-radius:24px;color:#2a1440;box-shadow:0 8px 0 rgba(0,0,0,.3)}
+.dpage{position:absolute;left:120px;top:80px;width:822px;height:512px;background:#fffaf0;border-radius:24px;color:#2a1440;box-shadow:0 8px 0 rgba(0,0,0,.3)}
 .dh{position:absolute;left:28px;top:20px;font-weight:700;font-size:26px;color:#ff4f6d}
-.dcol{position:absolute;left:28px;top:66px;width:420px;display:flex;flex-direction:column;gap:6px}
-.dl{font-weight:700;font-size:17px;color:#ff4f6d;margin-top:6px}
-.din{font:500 22px Fredoka,sans-serif;color:#2a1440;background:transparent;border:none;border-bottom:3px dashed #d9c9ad;outline:none;padding:4px 2px;resize:none;width:100%;-webkit-user-select:text;user-select:text}
+.dcol{position:absolute;left:28px;top:60px;width:420px;display:flex;flex-direction:column;gap:4px}
+.dl{font-weight:700;font-size:17px;color:#ff4f6d;margin-top:4px}
+.din{font:500 20px Fredoka,sans-serif;color:#2a1440;background:transparent;border:none;border-bottom:3px dashed #d9c9ad;outline:none;padding:4px 2px;resize:none;width:100%;-webkit-user-select:text;user-select:text}
 .din::placeholder{color:#c4b8a2}
 .feel{border-radius:16px;padding:4px;border:4px solid transparent}
 .feel.on{border-color:#ff4fa0;background:#ffe3f1}
@@ -215,3 +215,14 @@ ruby.zh rt{font-family:Fredoka,sans-serif;font-size:.42em;color:#ff4f9a;font-wei
 .srow{display:flex;align-items:center;gap:12px;margin-top:12px}
 .srow b{width:160px}
 .sin{flex:1;font:500 18px Fredoka,sans-serif;padding:8px 12px;border-radius:12px;border:3px solid #fff;background:#fff;color:#2a1440;-webkit-user-select:text;user-select:text}
+.fbar{display:inline-flex;border:4px solid #2a1440;border-radius:6px;overflow:hidden;margin:4px 8px}.fbar i{width:34px;height:40px;border-right:3px solid #2a1440}.fbar i:last-child{border-right:none}
+.fbar.mini{margin:0}.fbar.mini i{width:13px;height:26px;border-right-width:2px}
+.zl{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.15}.zl small{font-size:.62em;font-weight:500;opacity:.75;margin-top:2px}.hint .zl,.toast .zl{align-items:flex-start}
+.sitem{position:relative;height:150px;border-radius:16px;background:#fffaf0;border:4px solid #e9dcff;color:#2a0b6b;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:6px 4px 8px;gap:3px;font-size:13px;text-align:center}
+.sitem.on{border-color:#ffb800;background:#fff3c4;box-shadow:0 0 0 4px #ffd23f88}
+.sitem .sart{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.sitem .sprice{display:flex;align-items:center;gap:4px;font-family:Pix;font-size:11px;color:#c26a00}
+.sitem .own{position:absolute;top:6px;left:6px;background:#20b070;color:#fff;border-radius:8px;padding:1px 6px;font-size:11px;font-weight:700}
+.dtab.trip{background:#ffd23f;color:#2a0b6b;display:flex;align-items:center;justify-content:center;gap:4px;font-size:15px}textarea.din{line-height:1.3}
+.chtime{position:absolute;left:30px;right:30px;top:78px;height:18px;border-radius:10px;background:#2a1a5a;border:3px solid #fff;overflow:hidden}.chtime i{display:block;height:100%;background:linear-gradient(90deg,#ff4f6d,#ffd23f);transition:width .2s linear}
+.round .mute{position:absolute;width:52px;height:5px;background:#ff3b5c;transform:rotate(-45deg);border-radius:3px}.round{position:relative}

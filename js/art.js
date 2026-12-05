@@ -12,7 +12,7 @@ const SPR = {
   book: mirror(["kkkkkk","kPPPPP","kPwwww","kPPPPP","kPwwww","kPPPPP","kkkkkk"]),
   pencil: ["..........kk",".........kpk","........kyyk",".......kyyk.","......kyyk..",".....kyyk...","....kyyk....","...kyyk.....","..kssk......","..kkk.......",".kk.........","k..........."],
   star: ["....kk....","...kyyk...","...kyyk...","kkkkyykkkk","kyyyyyyyyk",".kyyyyyyk.","..kyyyyk..",".kyykkyyk.",".kyk..kyk.",".kk....kk."],
-  coin: mirror(["..kkkk",".kyyyy","kyyooo","kyyoyy","kyyoyy","kyyooo",".kyyyy","..kkkk"]),
+  coin: ["..kkkkkk..",".kyyyyyyk.","kyyooooyyk","kywoyyyoyk","kywoyyyook","kyyoyyyook","kyyooooook",".kyyyyoook.","..kkkkkk.."].map(r => r.slice(0, 10)),
   lock: ["..kkkk..",".kwwwwk.",".kw..wk.",".kw..wk.","kkkkkkkk","kyyyyyyk","kyykkyyk","kyykkyyk","kyyyyyyk","kkkkkkkk"],
 };
 function sprite(name, px, pal){ const rows = SPR[name]; const P = Object.assign({}, PAL, pal||{}); const h = rows.length, w = rows[0].length;
@@ -23,6 +23,8 @@ const RED={b:'#ff5c7a',B:'#c22a4a',h:'#2a1440',H:'#5a3a8a'};
 
 const IP={k:'#2a1440',w:'#ffffff',r:'#ff4f6d',R:'#c22a4a',g:'#6fdc5a',G:'#2f9a4a',y:'#ffe14d',Y:'#e0a800',o:'#ff9a3c',O:'#d9661c',t:'#f0c27e',T:'#b8763e',d:'#6b3f22',p:'#ffb3d6',P:'#ff4f9a',v:'#b57bff',V:'#7a3fd1',u:'#7fdcff',U:'#2f8fe0',z:'#eeeaf7',n:'#a7a1bf',q:'#fff1c9',x:'#3a2a5a'};
 const IT={
+note:["....kkkk","...kwwwk","...kwkkk","...kwk..","...kwk..","...kwk..",".kkkwk..","kwwwwk..","kwwwwk..",".kkkk..."],
+watch:["....kkk....","....kyk....","..kkkkkkk..",".kwwwwwwwk.","kwwwwkwwwwk","kwwwwkwwwwk","kwwwwkkkwwk","kwwwwwwwwwk","kwwwwwwwwwk",".kwwwwwwwk.","..kkkkkkk.."],
 heart:[".kkk.kkk.","kPPPkPpPk","kPPPPPpwk","kPPPPPPPk",".kPPPPPk.","..kPPPk..","...kPk...","....k...."],
 bucket:["...kkkk...","..k....k..",".kkkkkkkk.",".kuuuuuuk.",".kuwuuuUk.",".kuwuuuUk.","..kuuuUk..","..kuuuUk..","..kkkkkk..","........u.","........uu"],
 rubber:["....kkkkk","...kPPPPk","..kPpPPkk",".kPPPPkzk","kkkkkkzzk","kzzzzkzk.","kzzzzkk..","kkkkkk..."],

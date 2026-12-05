@@ -24,7 +24,8 @@ function mergeProfile(a, b){
     for (const x of s.owned || []) if (!r.owned.includes(x)) r.owned.push(x);
     for (const d in s.cl || {}) { const e = r.cl[d] = r.cl[d] || [0, 0]; e[0] = Math.max(e[0], s.cl[d][0]); e[1] = Math.max(e[1], s.cl[d][1]); }
   }
-  const base = sides.length ? sides.reduce((x, y) => ((y.resetAt || 0) >= (x.resetAt || 0) ? y : x)) : n; r.cbase = base.cbase;
+  const base = (b.cbaseAt || 0) > (a.cbaseAt || 0) ? b : a; r.cbase = base.cbase; r.cbaseAt = base.cbaseAt || 0;
+  if (!sides.length) r.cl = {};
   r.coins = coinsOf(r);
   r.best = {endless: Math.max((a.best || {}).endless || 0, (b.best || {}).endless || 0)};
   r.gone = [...new Set([...(a.gone || []), ...(b.gone || [])])];
@@ -34,11 +35,12 @@ function mergeProfile(a, b){
   r.paid = [...new Set([...(a.paid || []), ...(b.paid || [])])];
   const da = a.diary || {trip: {}, days: []}, db = b.diary || {trip: {}, days: []};
   r.diary = {trip: newer(da.trip || {}, db.trip || {}), days: byId(da.days, db.days, newer).filter(keep).sort((x, y) => (x.date < y.date ? -1 : 1))};
+  r.trips = byId(a.trips, b.trips, (x, y) => Object.assign({}, newer(x, y), {days: byId(x.days, y.days, newer).filter(keep).sort((m, n) => (m.date < n.date ? -1 : 1))})).filter(keep);
   r.updated = Math.max(a.updated || 0, b.updated || 0);
   return r;
 }
 function mergeDB(local, remote){
-  const out = {v: 2, profiles: {}, current: local.current, updated: Math.max(local.updated || 0, remote.updated || 0), jar: Math.max(local.jar || 0, remote.jar || 0)};
+  const out = {v: 3, profiles: {}, current: local.current, updated: Math.max(local.updated || 0, remote.updated || 0), jar: Math.max(local.jar || 0, remote.jar || 0)};
   for (const k of ORDER) out.profiles[k] = mergeProfile(local.profiles[k], (remote.profiles || {})[k]);
   return out;
 }
@@ -49,7 +51,7 @@ function sbHeaders(){ const h = {apikey: SYNC.key, 'Content-Type': 'application/
 const sbUrl = () => SYNC.url.replace(/\/+$/, '') + '/rest/v1/starhop_saves';
 async function syncNow(){
   if (!SYNC || !SYNC.on || SYNC_BUSY) return; if (!navigator.onLine){ SYNC_MSG = 'Offline: will sync when back online.'; return; }
-  if (RUN || ['diary', 'draw'].includes(SCREEN)){ syncSoon(15000); return; }
+  if (RUN || CH || ['diary', 'draw', 'chplay'].includes(SCREEN)){ syncSoon(15000); return; }
   SYNC_BUSY = true;
   try {
     const res = await fetch(`${sbUrl()}?family=eq.${encodeURIComponent(SYNC.family)}&select=data`, {headers: sbHeaders(), cache: 'no-store'});

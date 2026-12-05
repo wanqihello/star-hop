@@ -21,7 +21,7 @@ function fill(root){
 let SCREEN = null;
 function show(name, html, seed = 1){
   const d = document.createElement('div'); d.className = 'scr'; d.dataset.s = name; d.innerHTML = html; sky(d, seed); fill(d);
-  stage.replaceChildren(d); SCREEN = name; return d;
+  stage.replaceChildren(d); SCREEN = name; if (typeof onScreen === 'function') onScreen(name); return d;
 }
 function toast(msg, ms = 2200){
   stage.querySelectorAll('.toast').forEach(t => t.remove());

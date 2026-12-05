@@ -75,7 +75,7 @@ function parentScreen(){
 ACT.startlv = (k, d) => { const p = DB.profiles[k]; const opts = ['L', 1, 11, 21, 31]; let i = p.track === 'liftoff' ? 0 : Math.max(1, opts.indexOf(p.start)); i = Math.max(0, Math.min(opts.length - 1, i + (+d))); if (opts[i] === 'L'){ p.track = 'liftoff'; p.start = 1; } else { p.track = 'main'; p.start = opts[i]; } touch(k); save(); parentScreen(); };
 ACT.unlock = k => { DB.profiles[k].unlockAll = !DB.profiles[k].unlockAll; touch(k); save(); parentScreen(); };
 let RESET_ARM = null;
-ACT.reset = k => { if (RESET_ARM !== k){ RESET_ARM = k; return toast(`Tap Reset again to wipe ${k}'s stars and coins.`); } RESET_ARM = null; const p = DB.profiles[k]; p.stars = {}; p.cbase = p.coins = p.tester ? 500 : 30; p.cl = {}; p.tries = {}; p.owned = []; p.resetAt = Date.now(); touch(k); save(); toast(`${k} has been reset.`); parentScreen(); };
+ACT.reset = k => { if (RESET_ARM !== k){ RESET_ARM = k; return toast(`Tap Reset again to wipe ${k}'s stars and coins.`); } RESET_ARM = null; const p = DB.profiles[k]; p.stars = {}; p.cbase = p.coins = 10; p.cbaseAt = Date.now(); p.cl = {}; p.tries = {}; p.owned = []; p.resetAt = Date.now(); touch(k); save(); toast(`${k} has been reset.`); parentScreen(); };
 let SETPICS = null;
 ACT.setpics = k => { SETPICS = {k, sel: []}; setPicsScreen(); };
 function setPicsScreen(){
@@ -95,7 +95,7 @@ function homeScreen(){
   show('home', `
   ${ph(() => planetCanvas(26, ['#ffd0f0', '#ff4fc0', '#8a0f5c'], 4, {ring: '#ffe66d'}), 'position:absolute;left:6px;top:78px;filter:drop-shadow(0 0 18px #ff2fa0)')}
   ${ph(() => planetCanvas(20, ['#e6fffb', '#20d6b0', '#0a6a72'], 4), 'position:absolute;right:36px;top:92px;filter:drop-shadow(0 0 16px #20d6b0)')}
-  ${topbar(p, `<div class="round purple" data-act="switch" style="width:46px;height:46px;font-size:15px;font-weight:700">⇄</div>`)}
+  ${topbar(p, `<div class="round purple" data-act="switch" style="width:46px;height:46px;font-size:15px;font-weight:700">⇄</div>${soundBtn()}`)}
   <div class="center title" style="top:84px;font-size:24px">STAR PORT</div>
   ${ph(groundCanvas, 'position:absolute;left:12px;top:384px')}
   <div style="position:absolute;left:10px;top:176px;width:940px;display:flex;justify-content:space-around;align-items:flex-end;z-index:2">
@@ -104,11 +104,12 @@ function homeScreen(){
      <div class="sign">${n}</div>${PLANETS[pl] ? '' : '<div class="soon">Soon</div>'}</div>`).join('')}
   </div>
   <div style="position:absolute;left:96px;top:440px;display:flex;align-items:flex-end;gap:4px;z-index:3" data-act="me">${avatarSvg(p.look, 3.4)}${petSvg(p.look.pet, 2.6)}</div>
-  <div style="position:absolute;bottom:12px;left:0;right:0;display:flex;justify-content:center;gap:28px;z-index:4">
+  <div style="position:absolute;bottom:12px;left:0;right:0;display:flex;justify-content:center;gap:22px;z-index:4">
    <div class="navb" data-act="me"><div class="c" style="background:#ff9a3c">${headSvg(p.look, 52).replace('border:4px solid #fff', '')}</div>Me</div>
    <div class="navb" data-act="shop"><div class="c" style="background:#ff2fa0">${sprite('bag', 4.4)}</div>Shop</div>
    <div class="navb" data-act="diary"><div class="c" style="background:#3fb6ff">${sprite('book', 4.4)}</div>Diary</div>
    <div class="navb" data-act="draw"><div class="c" style="background:#20c997">${sprite('pencil', 4.4)}</div>Draw</div>
+   <div class="navb" data-act="challenge"><div class="c" style="background:#ff9a3c">${isprite('watch', 4.4)}</div>Challenge</div>
    <div class="navb" data-act="gifts" style="position:relative"><div class="c" style="background:#b57bff">${isprite('gift', 4.6)}</div>Gifts${unread(p) ? `<div class="badge">${unread(p)}</div>` : ''}</div>
   </div>`, 7);
 }
@@ -130,24 +131,26 @@ function explorerScreen(){
     <div class="rowlbl">Hair</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;height:118px">${HAIRS.map(h => `<div class="opt ${L.hair === h ? 'on' : ''}" data-act="look:hair:${h}">${gridSvg(avatarGrid(try1({hair: h, hat: 'none'})).slice(0, 17), 3.4, avatarPal(L))}${HAIR_NAMES[h]}</div>`).join('')}</div>
     <div class="rowlbl">Hair colour</div><div style="display:flex;gap:12px">${HAIRCOLS.map((c, i) => `<div class="swatch ${L.hairCol === i ? 'on' : ''}" style="background:${c[0]}" data-act="look:hairCol:${i}"></div>`).join('')}</div>`;
   } else if (EXTAB === 'clothes'){
-    panel = `<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px">${Object.entries(CLOTHES).map(([k, c]) => `<div class="opt ${L.clothes === k ? 'on' : ''}" style="height:132px" data-act="look:clothes:${k}">${avatarSvg(try1({clothes: k, hat: 'none', extra: 'none'}), 3.4)}<span>${c.name}</span>${priceTag(p, k, c.price)}</div>`).join('')}</div>
+    panel = `<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px">${Object.entries(CLOTHES).filter(([k]) => owns(p, k)).map(([k, c]) => `<div class="opt ${L.clothes === k ? 'on' : ''}" style="height:132px" data-act="look:clothes:${k}">${avatarSvg(try1({clothes: k, hat: 'none', extra: 'none'}), 3.4)}<span>${c.name}</span>${priceTag(p, k, c.price)}</div>`).join('')}</div>
     <div class="rowlbl">Colour</div><div style="display:flex;gap:8px">${CLOTHCOLS.map(c => `<div class="swatch ${L.col === c ? 'on' : ''}" style="width:44px;height:44px;background:${c}" data-act="look:col:${c}"></div>`).join('')}</div>`;
   } else if (EXTAB === 'hats'){
-    panel = `<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px">${Object.entries(HATS).map(([k, h]) => `<div class="opt ${L.hat === k ? 'on' : ''}" style="height:124px" data-act="look:hat:${k}">${gridSvg(avatarGrid(try1({hat: k})).slice(0, 18), 3.3, avatarPal(L))}<span>${h.name}</span>${priceTag(p, k, h.price)}</div>`).join('')}</div>`;
+    panel = `<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px">${Object.entries(HATS).filter(([k]) => owns(p, k)).map(([k, h]) => `<div class="opt ${L.hat === k ? 'on' : ''}" style="height:124px" data-act="look:hat:${k}">${gridSvg(avatarGrid(try1({hat: k})).slice(0, 18), 3.3, avatarPal(L))}<span>${h.name}</span>${priceTag(p, k, h.price)}</div>`).join('')}</div>`;
   } else if (EXTAB === 'extras'){
-    panel = `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px">${Object.entries(EXTRAS).map(([k, x]) => `<div class="opt ${(L.extra || 'none') === k ? 'on' : ''}" style="height:190px" data-act="look:extra:${k}">${avatarSvg(try1({extra: k}), 4.4)}<span>${x.name}</span>${priceTag(p, k, x.price)}</div>`).join('')}</div>`;
+    panel = `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px">${Object.entries(EXTRAS).filter(([k]) => owns(p, k)).map(([k, x]) => `<div class="opt ${(L.extra || 'none') === k ? 'on' : ''}" style="height:190px" data-act="look:extra:${k}">${avatarSvg(try1({extra: k}), 4.4)}<span>${x.name}</span>${priceTag(p, k, x.price)}</div>`).join('')}</div>`;
+  } else if (EXTAB === 'rocket'){
+    panel = `<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px">${Object.entries(ROCKETS).filter(([k]) => owns(p, k)).map(([k, r]) => `<div class="opt ${(L.rocket || 'classic') === k ? 'on' : ''}" style="height:130px" data-act="look:rocket:${k}">${rocketSvg(5, k)}<span>${r.name}</span></div>`).join('')}</div>`;
   } else {
-    panel = `<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px">${Object.entries(PETS).map(([k, pt]) => `<div class="opt ${L.pet === k ? 'on' : ''}" style="height:100px" data-act="look:pet:${k}">${petSvg(k, 3.3)}<span>${pt.name}</span>${pt.rare && !owns(p, k) ? '<div class="price" style="font-family:Fredoka;font-size:12px;padding:1px 6px">Star Jar</div>' : priceTag(p, k, pt.price)}</div>`).join('')}</div>`;
+    panel = `<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px">${Object.entries(PETS).filter(([k]) => owns(p, k)).map(([k, pt]) => `<div class="opt ${L.pet === k ? 'on' : ''}" style="height:100px" data-act="look:pet:${k}">${petSvg(k, 3.3)}<span>${pt.name}</span>${pt.rare && !owns(p, k) ? '<div class="price" style="font-family:Fredoka;font-size:12px;padding:1px 6px">Star Jar</div>' : priceTag(p, k, pt.price)}</div>`).join('')}</div>`;
   }
   show('explorer', `
-  <div class="top">${back('home')}<div class="title" style="font-size:18px">MAKE YOUR EXPLORER</div><div style="flex:1"></div><div class="pill">${coinS()}${p.coins}</div></div>
+  <div class="top">${back('home')}<div class="title" style="font-size:18px">MAKE YOUR EXPLORER</div><div style="flex:1"></div><div class="btn small" data-act="shop" style="background:#ff2fa0">${sprite('bag', 2.6)} Shop for more</div><div class="pill">${coinS()}${p.coins}</div></div>
   <div class="card" style="position:absolute;left:36px;top:90px;width:350px;height:470px">
    <div style="position:absolute;left:50%;transform:translateX(-50%);bottom:56px;width:250px;height:50px;border-radius:50%;background:radial-gradient(#fff6,#fff0 70%)"></div>
    <div style="position:absolute;left:0;right:0;bottom:70px;display:flex;justify-content:center;align-items:flex-end;gap:8px">${avatarSvg(L, 10)}${petSvg(L.pet, 4.6)}</div>
    <div style="position:absolute;bottom:16px;width:100%;text-align:center"><span class="pill name" style="display:inline-flex">${p.name}</span></div>
   </div>
-  <div class="tabs" style="position:absolute;left:420px;top:92px">${[['body', 'Body'], ['clothes', 'Clothes'], ['hats', 'Hats'], ['extras', 'Sparkles'], ['pet', 'Pet']].map(([k, n]) => `<div class="tab ${EXTAB === k ? 'on' : ''}" data-act="extab:${k}">${n}</div>`).join('')}</div>
-  <div class="panel" style="position:absolute;left:420px;top:134px;width:510px;height:426px">${panel}</div>`, 3);
+  <div class="tabs" style="position:absolute;left:420px;top:92px">${[['body', 'Body'], ['clothes', 'Clothes'], ['hats', 'Hats'], ['extras', 'Sparkles'], ['pet', 'Pet'], ['rocket', 'Rocket']].map(([k, n]) => `<div class="tab ${EXTAB === k ? 'on' : ''}" data-act="extab:${k}">${n}</div>`).join('')}</div>
+  <div class="panel" style="position:absolute;left:420px;top:134px;width:510px;height:426px;overflow-y:auto">${panel}${EXTAB !== 'body' ? `<div style="margin-top:14px;text-align:center;color:#6b5a9a;font-weight:700;font-size:16px">Want more? Visit the Shop to buy new things with your coins!</div>` : ''}</div>`, 3);
 }
 ACT.look = (key, val) => {
   const p = me();
@@ -186,7 +189,7 @@ function mapScreen(keepPage){
   MAPPAGE = MAPPAGES[CUR_PL]; if (!keepPage || MAPPAGE == null || MAPPAGE >= pages.length) MAPPAGE = currentPage(p); MAPPAGES[CUR_PL] = MAPPAGE;
   const ids = pages[MAPPAGE];
   const first = ids[0], last = ids[ids.length - 1];
-  const label = `Levels ${first} to ${last}`;
+  const label = CUR_PL === 'chinese' ? `第 ${first} 至 ${last} 关` : `Levels ${first} to ${last}`;
   const nextUp = nextLevel(p);
   let trail = '';
   for (let i = 0; i < NODE_POS.length - 1; i++){ const [x0, y0] = NODE_POS[i], [x1, y1] = NODE_POS[i + 1]; const steps = Math.floor(Math.hypot(x1 - x0, y1 - y0) / 22);
