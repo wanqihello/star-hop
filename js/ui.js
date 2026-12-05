@@ -32,6 +32,7 @@ function closeModal(){ stage.querySelectorAll('.modal').forEach(m => m.remove())
 ACT.close = closeModal;
 function popText(txt, top = 240){ const p = document.createElement('div'); p.className = 'pop'; p.style.top = top + 'px'; p.innerHTML = txt; stage.appendChild(p); setTimeout(() => p.remove(), 1000); }
 const coinS = px => sprite('coin', px || 3), starS = px => sprite('star', px || 3);
+const ins = s => `<div class="ins">${s}</div>`; /* a short instruction above the question: smaller and in another colour */
 const back = act => `<div class="round" data-act="${act}">‹</div>`;
 function topbar(p, extra = ''){
   return `<div class="top"><div data-act="me">${headSvg(p.look, 52)}</div><div class="pill name">${p.name}${p.tester ? ' <span style="font-size:13px;color:#ffe66d">tester</span>' : ''}</div>${extra}<div style="flex:1"></div><div class="pill">${starS()}${totalStars(p)}</div><div class="pill">${coinS()}${p.coins}</div></div>`;

@@ -31,7 +31,7 @@ function renderTop(){
   el.innerHTML = `${RUN.combo >= 2 ? `<div class="pill" style="color:#ffe66d">${ZH() ? `连对 ${RUN.combo} 题` : `${RUN.combo} in a row`}</div>` : ''}${prog}
    <div class="btn small gold ${RUN.hints ? '' : 'off'}" data-act="hint">${isprite('bulb', 2.6)}${ZH() ? '提示' : 'Hint'} ${RUN.hints}</div>`;
 }
-function qClass(t){ const len = t.replace(/<[^>]+>/g, '').length; return len > 60 ? 'long' : len > 18 ? 'mid' : ''; }
+function qClass(t){ const len = t.replace(/<div class="ins">.*?<\/div>/, '').replace(/<[^>]+>/g, '').length; return len > 60 ? 'long' : len > 18 ? 'mid' : ''; }
 
 function renderBody(){
   const lv = stage.querySelector('#lv'); if (!lv) return;
