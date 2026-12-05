@@ -3,12 +3,16 @@
    It plays on the Star Port home screen. The music button turns all sound on or off and is remembered on this device. */
 const SOUND = {on: localStorage.getItem('starhop-sound') !== 'off', ctx: null, master: null, playing: false, timer: null, next: 0, step: 0};
 const NOTE = n => { if (!n) return 0; const m = n.match(/^([A-G])(#?)(\d)$/); const i = {C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11}[m[1]] + (m[2] ? 1 : 0); return 440 * Math.pow(2, (i + (+m[3] - 4) * 12 - 9) / 12); };
-/* Star Hop's own bouncy adventure tune: a hoppy, syncopated melody over an "oom-pah" bass with a light tick on the off-beats.
-   8 bars of eighth notes (8 per bar). '-' holds the previous note, '.' is a rest. */
+/* Star Hop's own bouncy adventure tune: a hoppy, syncopated melody over a soft bass, with no drum beat.
+   16 bars (two parts) of eighth notes (8 per bar). '-' holds the previous note, '.' is a rest. */
 const TUNE = ('C5 . E5 G5 . E5 G5 - | A5 . G5 E5 . C5 D5 - | E5 . E5 F5 G5 . A5 . | G5 - - . E5 . D5 . | ' +
-  'F5 . A5 C6 . A5 C6 - | D6 . C6 A5 . F5 G5 - | E5 G5 C6 . B5 . G5 . | C6 - . G5 C6 . . .').replace(/\|/g, '').trim().split(/\s+/);
-const BASS = [['C3', 'G2'], ['A2', 'E3'], ['C3', 'G2'], ['G2', 'D3'], ['F2', 'C3'], ['D3', 'A2'], ['C3', 'G2'], ['G2', 'C3']];
-const CHORD = [['E4', 'G4', 'C5'], ['E4', 'A4', 'C5'], ['E4', 'G4', 'C5'], ['D4', 'G4', 'B4'], ['F4', 'A4', 'C5'], ['F4', 'A4', 'D5'], ['E4', 'G4', 'C5'], ['E4', 'G4', 'C5']];
+  'F5 . A5 C6 . A5 C6 - | D6 . C6 A5 . F5 G5 - | E5 G5 C6 . B5 . G5 . | C6 - - - . . . . | ' +
+  'A5 - G5 - F5 - E5 - | D5 E5 F5 . A5 - - . | G5 - F5 - E5 - D5 - | C5 D5 E5 . G5 - - . | ' +
+  'A5 . C6 . B5 . A5 . | G5 . E5 . C5 - D5 - | E5 F5 G5 A5 B5 . D6 . | C6 - - - . . . .').replace(/\|/g, '').trim().split(/\s+/);
+const BASS = [['C3', 'G2'], ['A2', 'E3'], ['C3', 'G2'], ['G2', 'D3'], ['F2', 'C3'], ['D3', 'A2'], ['C3', 'G2'], ['C3', 'C3'],
+  ['F2', 'C3'], ['D3', 'A2'], ['G2', 'D3'], ['C3', 'G2'], ['A2', 'E3'], ['E3', 'G2'], ['G2', 'D3'], ['C3', 'C3']];
+const CHORD = [['E4', 'G4', 'C5'], ['E4', 'A4', 'C5'], ['E4', 'G4', 'C5'], ['D4', 'G4', 'B4'], ['F4', 'A4', 'C5'], ['F4', 'A4', 'D5'], ['E4', 'G4', 'C5'], ['E4', 'G4', 'C5'],
+  ['F4', 'A4', 'C5'], ['F4', 'A4', 'D5'], ['D4', 'G4', 'B4'], ['E4', 'G4', 'C5'], ['E4', 'A4', 'C5'], ['E4', 'G4', 'C5'], ['D4', 'G4', 'B4'], ['E4', 'G4', 'C5']];
 const BEAT = 60 / 138 / 2; /* one eighth note: lively */
 function audioCtx(){
   if (!SOUND.ctx){ const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; SOUND.ctx = new AC(); }
@@ -25,9 +29,8 @@ function schedule(){
   const c = SOUND.ctx; while (SOUND.next < c.currentTime + .25){
     const i = SOUND.step % TUNE.length, bar = Math.floor(i / 8), t = SOUND.next;
     const n = TUNE[i]; if (n !== '-' && n !== '.'){ let len = 1; while (TUNE[(i + len) % TUNE.length] === '-' && len < 4) len++; tone(NOTE(n), t, BEAT * len * .75, 'square', .05, SOUND.lead); tone(NOTE(n) * 2, t, BEAT * .5, 'triangle', .02); }
-    if (i % 4 === 0) tone(NOTE(BASS[bar][(i % 8) / 4]), t, BEAT * 1.3, 'triangle', .2);
-    if (i % 4 === 2) CHORD[bar].forEach(x => tone(NOTE(x), t, BEAT * .6, 'triangle', .03));
-    if (i % 2 === 1) tick(t);
+    if (i % 4 === 0) tone(NOTE(BASS[bar][(i % 8) / 4]), t, BEAT * 3, 'sine', .16);
+    if (i % 8 === 0) CHORD[bar].forEach((x, k) => tone(NOTE(x), t + k * .03, BEAT * 6, 'triangle', .02));
     SOUND.next += BEAT; SOUND.step++;
   }
 }
