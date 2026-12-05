@@ -3,44 +3,42 @@
    It plays on the Star Port home screen. The music button turns all sound on or off and is remembered on this device. */
 const SOUND = {on: localStorage.getItem('starhop-sound') !== 'off', ctx: null, master: null, playing: false, timer: null, next: 0, step: 0};
 const NOTE = n => { if (!n) return 0; const m = n.match(/^([A-G])(#?)(\d)$/); const i = {C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11}[m[1]] + (m[2] ? 1 : 0); return 440 * Math.pow(2, (i + (+m[3] - 4) * 12 - 9) / 12); };
-/* A slow, dreamy space lullaby: soft round notes like a music box, with an echo for a floating-in-space feel.
-   16 bars of eighth notes (8 per bar). '-' holds the previous note, '.' is a rest. */
-const TUNE = ('E5 - G5 - C6 - - - | B5 - G5 - E5 - - - | A5 - G5 - E5 - D5 - | E5 - - - . . . . | ' +
-  'C5 - E5 - G5 - - - | A5 - G5 - E5 - - - | D5 - E5 - G5 - A5 - | G5 - - - . . . . | ' +
-  'E5 - G5 - C6 - - - | D6 - C6 - A5 - - - | G5 - A5 - G5 - E5 - | D5 - - - . . . . | ' +
-  'C5 - D5 - E5 - G5 - | A5 - - - G5 - E5 - | D5 - - - E5 - D5 - | C5 - - - . . . .').replace(/\|/g, '').trim().split(/\s+/);
-const BASS = ['C3', 'E3', 'F3', 'C3', 'A2', 'F2', 'D3', 'G2', 'C3', 'F3', 'C3', 'G2', 'A2', 'F2', 'G2', 'C3'];
-const CHORD = [['C4', 'E4', 'G4'], ['E4', 'G4', 'B4'], ['F4', 'A4', 'C5'], ['C4', 'E4', 'G4'], ['A3', 'C4', 'E4'], ['F3', 'A3', 'C4'], ['D4', 'F4', 'A4'], ['G3', 'B3', 'D4'],
-  ['C4', 'E4', 'G4'], ['F4', 'A4', 'D5'], ['C4', 'E4', 'G4'], ['G3', 'B3', 'D4'], ['A3', 'C4', 'E4'], ['F3', 'A3', 'C4'], ['G3', 'B3', 'D4'], ['C4', 'E4', 'G4']];
-const BEAT = 60 / 80 / 2; /* one eighth note, slow and calm */
+/* Star Hop's own bouncy adventure tune: a hoppy, syncopated melody over an "oom-pah" bass with a light tick on the off-beats.
+   8 bars of eighth notes (8 per bar). '-' holds the previous note, '.' is a rest. */
+const TUNE = ('C5 . E5 G5 . E5 G5 - | A5 . G5 E5 . C5 D5 - | E5 . E5 F5 G5 . A5 . | G5 - - . E5 . D5 . | ' +
+  'F5 . A5 C6 . A5 C6 - | D6 . C6 A5 . F5 G5 - | E5 G5 C6 . B5 . G5 . | C6 - . G5 C6 . . .').replace(/\|/g, '').trim().split(/\s+/);
+const BASS = [['C3', 'G2'], ['A2', 'E3'], ['C3', 'G2'], ['G2', 'D3'], ['F2', 'C3'], ['D3', 'A2'], ['C3', 'G2'], ['G2', 'C3']];
+const CHORD = [['E4', 'G4', 'C5'], ['E4', 'A4', 'C5'], ['E4', 'G4', 'C5'], ['D4', 'G4', 'B4'], ['F4', 'A4', 'C5'], ['F4', 'A4', 'D5'], ['E4', 'G4', 'C5'], ['E4', 'G4', 'C5']];
+const BEAT = 60 / 138 / 2; /* one eighth note: lively */
 function audioCtx(){
   if (!SOUND.ctx){ const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; SOUND.ctx = new AC(); }
   if (SOUND.ctx.state === 'suspended') SOUND.ctx.resume(); return SOUND.ctx;
 }
-/* A soft bell-like note: a sine with a quiet octave shimmer, quick start and a long gentle fade. */
 function tone(f, t, dur, type, vol, out){ const c = SOUND.ctx; const g = c.createGain();
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .02); g.gain.exponentialRampToValueAtTime(.0005, t + dur);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0005, t + dur);
   const o = c.createOscillator(); o.type = type; o.frequency.value = f; o.connect(g); o.start(t); o.stop(t + dur + .05);
-  if (type === 'sine' && f > 400){ const o2 = c.createOscillator(), g2 = c.createGain(); o2.type = 'sine'; o2.frequency.value = f * 2; g2.gain.value = .18; o2.connect(g2); g2.connect(g); o2.start(t); o2.stop(t + dur + .05); }
   g.connect(out || SOUND.master); }
+function tick(t){ const c = SOUND.ctx; if (!SOUND.noise){ const b = c.createBuffer(1, c.sampleRate * .05, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; SOUND.noise = b; }
+  const n = c.createBufferSource(), hp = c.createBiquadFilter(), g = c.createGain(); n.buffer = SOUND.noise; hp.type = 'highpass'; hp.frequency.value = 7000;
+  g.gain.setValueAtTime(.05, t); g.gain.exponentialRampToValueAtTime(.0005, t + .04); n.connect(hp); hp.connect(g); g.connect(SOUND.master); n.start(t); n.stop(t + .05); }
 function schedule(){
-  const c = SOUND.ctx; while (SOUND.next < c.currentTime + .3){
+  const c = SOUND.ctx; while (SOUND.next < c.currentTime + .25){
     const i = SOUND.step % TUNE.length, bar = Math.floor(i / 8), t = SOUND.next;
-    const n = TUNE[i]; if (n !== '-' && n !== '.'){ let len = 1; while (TUNE[(i + len) % TUNE.length] === '-' && len < 6) len++; tone(NOTE(n), t, Math.max(BEAT * len * 1.4, .7), 'sine', .11); }
-    if (i % 8 === 0) tone(NOTE(BASS[bar]), t, BEAT * 7.5, 'sine', .14);
-    if (i % 8 === 0) CHORD[bar].forEach((x, k) => tone(NOTE(x), t + k * .05, BEAT * 7, 'triangle', .022));
+    const n = TUNE[i]; if (n !== '-' && n !== '.'){ let len = 1; while (TUNE[(i + len) % TUNE.length] === '-' && len < 4) len++; tone(NOTE(n), t, BEAT * len * .75, 'square', .05, SOUND.lead); tone(NOTE(n) * 2, t, BEAT * .5, 'triangle', .02); }
+    if (i % 4 === 0) tone(NOTE(BASS[bar][(i % 8) / 4]), t, BEAT * 1.3, 'triangle', .2);
+    if (i % 4 === 2) CHORD[bar].forEach(x => tone(NOTE(x), t, BEAT * .6, 'triangle', .03));
+    if (i % 2 === 1) tick(t);
     SOUND.next += BEAT; SOUND.step++;
   }
 }
 function musicStart(){ if (!SOUND.on || SOUND.playing) return; const c = audioCtx(); if (!c) return;
-  SOUND.master = c.createGain(); SOUND.master.gain.value = .45; SOUND.master.connect(c.destination);
-  /* echo, for a floaty space feel */
-  const d = c.createDelay(1), fb = c.createGain(), wet = c.createGain(); d.delayTime.value = BEAT * 3; fb.gain.value = .3; wet.gain.value = .35;
-  SOUND.master.connect(d); d.connect(fb); fb.connect(d); d.connect(wet); wet.connect(c.destination); SOUND.echo = [d, fb, wet];
-  SOUND.playing = true; SOUND.next = c.currentTime + .1; SOUND.step = 0; schedule(); SOUND.timer = setInterval(schedule, 100); }
+  SOUND.master = c.createGain(); SOUND.master.gain.value = .5; SOUND.master.connect(c.destination);
+  /* the lead goes through a soft filter so it is bright but not buzzy */
+  SOUND.lead = c.createBiquadFilter(); SOUND.lead.type = 'lowpass'; SOUND.lead.frequency.value = 2400; SOUND.lead.connect(SOUND.master);
+  SOUND.playing = true; SOUND.next = c.currentTime + .1; SOUND.step = 0; schedule(); SOUND.timer = setInterval(schedule, 80); }
 function musicStop(){ if (!SOUND.playing) return; SOUND.playing = false; clearInterval(SOUND.timer);
-  const c = SOUND.ctx, m = SOUND.master, e = SOUND.echo; m.gain.cancelScheduledValues(c.currentTime); m.gain.setValueAtTime(m.gain.value, c.currentTime); m.gain.linearRampToValueAtTime(0, c.currentTime + .3);
-  setTimeout(() => { m.disconnect(); e && e.forEach(x => x.disconnect()); }, 2000); }
+  const c = SOUND.ctx, m = SOUND.master, l = SOUND.lead; m.gain.cancelScheduledValues(c.currentTime); m.gain.setValueAtTime(m.gain.value, c.currentTime); m.gain.linearRampToValueAtTime(0, c.currentTime + .2);
+  setTimeout(() => { m.disconnect(); l.disconnect(); }, 400); }
 /* Little tap sounds for buttons. They follow the same on/off button as the music. */
 const SFX = {
   tap: [['G5', 0, .12], ['C6', .05, .18]],
@@ -50,7 +48,7 @@ const SFX = {
 };
 function sfx(name){ if (!SOUND.on) return; const c = audioCtx(); if (!c) return;
   if (!SOUND.fx){ SOUND.fx = c.createGain(); SOUND.fx.gain.value = .5; SOUND.fx.connect(c.destination); }
-  const t = c.currentTime + .01; (SFX[name] || SFX.tap).forEach(([n, at, d]) => tone(NOTE(n), t + at, d, 'sine', .16, SOUND.fx)); }
+  const t = c.currentTime + .01; (SFX[name] || SFX.tap).forEach(([n, at, d]) => tone(NOTE(n), t + at, d, 'triangle', .2, SOUND.fx)); }
 /* Which tap sound each button makes. */
 function sfxFor(act){ const a = act.split(':')[0];
   if (a === 'sound') return null;
