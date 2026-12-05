@@ -123,6 +123,18 @@ ACT.tile = i => {
   }
 };
 
+/* tile hint text: how to find the partner of the glowing tile */
+function tileTip(b, t){
+  const T = b.T, v = t.v, lab = String(t.label).replace(/<[^>]+>/g, '');
+  if (T === 10) return `Find the partner of the glowing ${v}. Show ${v} fingers. How many more fingers make 10?`;
+  if (T === 20) return v < 10 ? `Find the partner of the glowing ${v}. First make 10: ${v} + ? = 10. Then add 10 more.` : v === 10 ? 'Find the partner of the glowing 10. 10 and what make 20?' : `Find the partner of the glowing ${v}. ${v} is 10 and ${v - 10}. What makes 10 with ${v - 10}?`;
+  if (T === 100) return v % 10 === 0 ? `Find the partner of the glowing ${v}. That is ${v / 10} ten${v === 10 ? "" : "s"}. How many more tens make 10 tens?` : `Find the partner of the glowing ${v}. The ones must make 10: ${v % 10} + ? = 10. Then the tens must make 9 tens.`;
+  if (T === 1000) return v % 100 === 0 ? `Find the partner of the glowing ${v}. That is ${v / 100} hundred${v === 100 ? "" : "s"}. How many more hundreds make 10 hundreds?` : `Find the partner of the glowing ${v}. ${v % 100} + ? = 100. Then the hundreds must make 9 hundreds.`;
+  if (lab.includes('×')) return `Find the answer to the glowing ${lab}. Count in ${lab.split('×')[1].trim()}s, ${lab.split('×')[0].trim()} times.`;
+  if (/class="fr"|fbar/.test(t.label)) return 'Look at the glowing tile. The bottom number is how many equal parts. The top number is how many are coloured.';
+  if (/^\d+$/.test(lab)) return `Find the picture that goes with the glowing ${lab}. Count the things one by one.`;
+  return 'Find the partner of the glowing tile.';
+}
 /* hints: 3 presses per level, never automatic */
 ACT.hint = () => {
   if (!RUN || RUN.busy) return;
@@ -135,8 +147,9 @@ function showHint(free){
   if (RUN.type === 'tile'){
     const b = RUN.board; const live = b.tiles.map((t, i) => [t, i]).filter(([t]) => !t.gone);
     let pair = null; for (const [a, i] of live){ for (const [c, j] of live){ if (i < j && b.match(a, c)){ pair = [i, j]; break; } } if (pair) break; }
-    if (pair){ pair.forEach(k => stage.querySelector('#t' + k).classList.add('glow')); }
-    txt = b.T ? `The glowing tiles add up to ${b.T}. Can you see why?` : `The glowing tiles are a pair!`;
+    // light up ONE tile only and teach how to find its partner (never show the pair)
+    let one = null; for (const [a, i] of live){ if (live.some(([c, j]) => j !== i && b.match(a, c))){ const sc = x => /×|class="fr"/.test(x.label) ? 2 : x.pic || /fbar/.test(x.label) ? 0 : 1; if (!one || sc(a) > sc(one[0])) one = [a, i]; } }
+    if (one){ stage.querySelector('#t' + one[1]).classList.add('glow'); txt = tileTip(b, one[0]); } else txt = 'Look carefully at every tile.';
   } else {
     const q = RUN.q; txt = q.h[Math.min(RUN.hintStep, q.h.length - 1)];
     if (RUN.hintStep >= 1 && !usePad() && !q.kind){ // also take away a wrong rocket
@@ -146,7 +159,7 @@ function showHint(free){
     RUN.hintStep++;
   }
   if (free) txt = `<b style="color:#ff4f9a">${ZH() ? '我们看看提示吧！' : "Let's use a hint!"}</b> ` + txt;
-  const d = document.createElement('div'); d.className = 'hint'; d.style.top = (RUN.type === 'tile' ? 518 : usePad() ? 510 : 512) + 'px';
+  const d = document.createElement('div'); d.className = 'hint' + (RUN.type === 'tile' ? ' side' : ''); d.style.top = (RUN.type === 'tile' ? 518 : usePad() ? 510 : 512) + 'px';
   d.innerHTML = `${isprite('bulb', 4)}<div>${txt}</div>`; stage.querySelector('.scr').appendChild(d);
 }
 

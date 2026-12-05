@@ -41,31 +41,31 @@ function columnSubHints(a, b){
 }
 function qAdd(a, b, n = 4){
   const ans = a + b; let h;
-  if (a + b <= 10){ const big = Math.max(a, b), sm = Math.min(a, b); h = [`Start with the bigger number, ${big}, and count on ${sm}.`, `Put ${big} in your head. Now count ${sm} more on your fingers: ${Array.from({length: Math.min(sm, 3)}, (_, i) => big + i + 1).join(', ')}${sm > 3 ? ' …' : ''}`, `Which number did you stop at?`]; }
+  if (a + b <= 10){ const big = Math.max(a, b), sm = Math.min(a, b); h = [`Start with the bigger number, ${big}, and count on ${sm}.`, `Put ${big} in your head. ` + (sm > 1 ? `Now count ${sm} more on your fingers: ${big + 1}, …` : `What number comes just after ${big}?`), `Which number did you stop at?`]; }
   else if (a < 10 && b < 10){ const big = Math.max(a, b), sm = Math.min(a, b), need = 10 - big;
     h = [`Make 10 first! ${big} needs ${need} more to make 10.`, `Split ${sm} into ${need} and ${sm - need}. ${big} + ${need} = 10.`, `Now 10 + ${sm - need} = ?`]; }
   else if (a >= 100 || b >= 100 || (O(a) + O(b) > 9 && b >= 10)) h = columnAddHints(a, b);
   else if (b < 10 && O(a) + b > 9){ const need = 10 - O(a); h = [`Make the next ten first. ${a} needs ${need} more to make ${a + need}.`, `Split ${b} into ${need} and ${b - need}. ${a} + ${need} = ${a + need}.`, `Now ${a + need} + ${b - need} = ?`]; }
-  else if (b < 10) h = [`Only the ones change. Add the ones: ${O(a)} + ${b}.`, `${O(a)} + ${b} = ${O(a) + b}. The tens stay the same: ${tens(a)}.`, `${tens(a)} + ${O(a) + b} = ?`];
-  else h = [`Add the tens first, then the ones.`, `Tens: ${T(a)} tens + ${T(b)} tens = ${T(a) + T(b)} tens. Ones: ${O(a)} + ${O(b)} = ${O(a) + O(b)}.`, `${(T(a) + T(b)) * 10} + ${O(a) + O(b)} = ?`];
+  else if (b < 10) h = [`Only the ones change. Add the ones: ${O(a)} + ${b}.`, `The tens stay the same: ${tens(a)}.`, `Put the ${T(a)} tens and your new ones digit together.`];
+  else h = [`Add the tens first, then the ones.`, `Tens: ${T(a)} tens + ${T(b)} tens = ? tens.`, (O(a) + O(b) ? `Ones: ${O(a)} + ${O(b)} = ?. ` : 'There are no ones to add. ') + 'Then put the tens and ones together.'];
   const carryMiss = (O(a) + O(b) > 9) ? ans - 10 : ans + 10;
   return {t: `${a} + ${b} = ${QB}`, a: ans, ch: choices(ans, n, [carryMiss]), h};
 }
 function qSub(a, b, n = 4){
   const ans = a - b; let h;
-  if (a <= 10) h = [`Start at ${a} and count back ${b}.`, `Say ${a}, then count back: ${Array.from({length: Math.min(b, 3)}, (_, i) => a - i - 1).join(', ')}${b > 3 ? ' …' : ''}`, `Or think: ${b} + what makes ${a}?`];
+  if (a <= 10) h = [`Start at ${a} and count back ${b}.`, (b > 1 ? `Say ${a}, then count back ${b} on your fingers: ${a - 1}, …` : `Say ${a}. What number comes just before it?`), `Or think: ${b} + what makes ${a}?`];
   else if (a <= 20 && b < 10 && O(a) < b) h = [`Take away to 10 first. ${a} ${MINUS} ${O(a)} = 10.`, `You took away ${O(a)}. You still need to take away ${b - O(a)} more.`, `10 ${MINUS} ${b - O(a)} = ?`];
   else if (a >= 100 || (b >= 10 && O(a) < O(b))) h = columnSubHints(a, b);
-  else if (b < 10 && O(a) >= b) h = [`Only the ones change. Take away the ones: ${O(a)} ${MINUS} ${b}.`, `${O(a)} ${MINUS} ${b} = ${O(a) - b}. The tens stay the same: ${tens(a)}.`, `${tens(a)} + ${O(a) - b} = ?`];
+  else if (b < 10 && O(a) >= b) h = [`Only the ones change. Take away the ones: ${O(a)} ${MINUS} ${b}.`, `The tens stay the same: ${tens(a)}.`, `Put the ${T(a)} tens and your new ones digit together.`];
   else if (b < 10){ h = [`Take away to the ten first: ${a} ${MINUS} ${O(a)} = ${tens(a)}.`, `You took away ${O(a)}. Take away ${b - O(a)} more.`, `${tens(a)} ${MINUS} ${b - O(a)} = ?`]; }
-  else h = [`Take away the tens first, then the ones.`, `Tens: ${a} ${MINUS} ${tens(b)} = ${a - tens(b)}.`, `Now ${a - tens(b)} ${MINUS} ${O(b)} = ?`];
+  else h = O(b) ? [`Take away the tens first, then the ones.`, `Tens: ${a} ${MINUS} ${tens(b)} = ${a - tens(b)}.`, `Now ${a - tens(b)} ${MINUS} ${O(b)} = ?`] : [`Only the tens change. The ones stay the same.`, `Tens: ${T(a)} tens ${MINUS} ${T(b)} tens = ? tens.`, `Keep the ${O(a)} ones.`];
   const wrong1 = tens(a) - tens(b) + Math.abs(O(a) - O(b));
   return {t: `${a} ${MINUS} ${b} = ${QB}`, a: ans, ch: choices(ans, n, [wrong1, ans + 10]), h};
 }
 function qMissAdd(a, c, n = 4){ const ans = c - a; return {t: `${a} + ${QB} = ${c}`, a: ans, ch: choices(ans, n), h: [`Adding and taking away are a family. The missing part is ${c} ${MINUS} ${a}.`, `Count on from ${a} to ${c}. ${c - a > 10 ? `Jump in tens first: ${a} → ${a + tens(c - a)}.` : ''}`, `Check: ${a} + your answer should make ${c}.`]}; }
 function qMissSub(b, c, n = 4){ const ans = c + b; return {t: `${QB} ${MINUS} ${b} = ${c}`, a: ans, ch: choices(ans, n), h: [`The missing number is the whole. Taking away ${b} left ${c}.`, `To find the whole, put the parts back together: ${c} + ${b}.`, `Check: your answer ${MINUS} ${b} should be ${c}.`]}; }
-function qMul(a, b, n = 4){ const ans = a * b; const seq = Array.from({length: Math.min(a, 4)}, (_, i) => b * (i + 1)).join(', ');
-  return {t: `${a} ${TIMES} ${b} = ${QB}`, a: ans, ch: choices(ans, n, [ans + b, ans - b, a + b]), h: [`${a} ${TIMES} ${b} means ${a} groups of ${b}.`, `Count in ${b}s, ${a} times: ${seq}${a > 4 ? ' …' : ''}`, a > 1 ? `Or: ${a - 1} ${TIMES} ${b} = ${(a - 1) * b}. Add one more ${b}.` : `One group of ${b} is ${b}.`]}; }
+function qMul(a, b, n = 4){ const ans = a * b; const seq = Array.from({length: Math.min(a - 1, 2)}, (_, i) => b * (i + 1)).join(', ');
+  return {t: `${a} ${TIMES} ${b} = ${QB}`, a: ans, ch: choices(ans, n, [ans + b, ans - b, a + b]), h: [`${a} ${TIMES} ${b} means ${a} groups of ${b}.`, (a > 1 ? `Count in ${b}s, ${a} times: ${seq}, … Keep a finger up for each count.` : `${a} group of ${b}. How many is that?`), a > 1 ? `Or: ${a - 1} ${TIMES} ${b} = ${(a - 1) * b}. Add one more ${b}.` : `One group of ${b} is ${b}.`]}; }
 function qDiv(a, b, n = 4){ const ans = a / b; return {t: `${a} ${DIV} ${b} = ${QB}`, a: ans, ch: choices(ans, n, [ans + 1, ans - 1, b]), h: [`${a} ${DIV} ${b} means: share ${a} into ${b} equal groups. How many in each group?`, `Use the ${b} times table: which number ${TIMES} ${b} = ${a}?`, `Count in ${b}s until you reach ${a}. Count how many jumps.`]}; }
 function qBond(t, n = 4){ const a = rnd(1, t - 1); return {t: `${a} + ${QB} = ${t}`, a: t - a, ch: choices(t - a, n), h: [`Number bond: ${a} and something make ${t}.`, t === 10 ? `Use your fingers: show 10, fold down ${a}. How many are up?` : `Count on from ${a} up to ${t}.`, `${t} ${MINUS} ${a} = ?`]}; }
 function qThree(){ const a = rnd(2, 9), b = rnd(2, 9), c = rnd(2, 9); const ans = a + b + c; const pair = a + c === 10 ? [a, c, b] : a + b === 10 ? [a, b, c] : b + c === 10 ? [b, c, a] : [a, b, c];
@@ -73,9 +73,9 @@ function qThree(){ const a = rnd(2, 9), b = rnd(2, 9), c = rnd(2, 9); const ans 
 function qPlace(max){
   if (max > 100){ const v = rnd(101, 999); const k = pick(['hundreds', 'tens', 'ones']); const ans = k === 'hundreds' ? H(v) : k === 'tens' ? T(v) : O(v);
     return {t: `What is the digit in the <b>${k}</b> place in ${v}?`, a: ans, ch: shuffle([...new Set([H(v), T(v), O(v), (ans + 1) % 10])]).slice(0, 3).concat([ans]).filter((x, i, arr) => arr.indexOf(x) === i), mcq: true,
-      h: [`A 3-digit number has hundreds, tens and ones, from left to right.`, `${v} = ${H(v) * 100} + ${T(v) * 10} + ${O(v)}.`, `The ${k} digit is the ${k === 'hundreds' ? 'first' : k === 'tens' ? 'middle' : 'last'} one.`]}; }
+      h: [`A 3-digit number has hundreds, tens and ones, from left to right.`, 'Point to each digit and say its place: hundreds, tens, ones.', `The ${k} digit is the ${k === 'hundreds' ? 'first' : k === 'tens' ? 'middle' : 'last'} one.`]}; }
   const v = rnd(21, 99); const askT = Math.random() < .5; const ans = askT ? T(v) : O(v);
-  return {t: `How many ${askT ? 'tens' : 'ones'} are in ${v}?`, a: ans, ch: choices(ans, 4, [askT ? O(v) : T(v)]), h: [`In a 2-digit number, the left digit is tens and the right digit is ones.`, `${v} = ${tens(v)} + ${O(v)}.`, askT ? `${tens(v)} is ${T(v)} groups of ten.` : `The ones digit is the last one.`]}; }
+  return {t: `How many ${askT ? 'tens' : 'ones'} are in ${v}?`, a: ans, ch: choices(ans, 4, [askT ? O(v) : T(v)]), h: [`In a 2-digit number, the left digit is tens and the right digit is ones.`, 'Point to each digit and say its place: tens, ones.', askT ? 'The tens digit is the first one.' : 'The ones digit is the last one.']}; }
 function qCompare(max){ let a = rnd(max > 100 ? 101 : 10, max), b = rnd(max > 100 ? 101 : 10, max); if (a === b) b++; const big = Math.max(a, b), smallQ = Math.random() < .4;
   const H1 = max > 100 ? `Compare the hundreds first: ${H(a)} hundreds and ${H(b)} hundreds.` : `Compare the tens first: ${T(a)} tens and ${T(b)} tens.`;
   return {t: `Which number is ${smallQ ? 'smaller' : 'greater'}?`, a: smallQ ? Math.min(a, b) : big, ch: shuffle([a, b]), mcq: true, h: [`Line up the digits and start from the left.`, H1, `If those are the same, move one place to the right and compare again.`]}; }
@@ -88,7 +88,7 @@ const NUMWORD = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 
 const TENW = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
 const inWords = v => v < 20 ? NUMWORD[v] : TENW[T(v)] + (O(v) ? '-' + NUMWORD[O(v)] : '');
 function qWords(){ const v = rnd(21, 99); const sw = T(v) * 10 + 0 + (O(v) ? 0 : 0); const swap = O(v) && O(v) !== T(v) ? O(v) * 10 + T(v) : v + 10;
-  return {t: `Which number is <b>${inWords(v)}</b>?`, a: v, ch: shuffle([...new Set([v, swap, v + 1, v - 1])]).slice(0, 4), mcq: true, h: [`Read the tens word first: ${TENW[T(v)]} means ${T(v)} tens.`, `${TENW[T(v)]} = ${tens(v)}.${O(v) ? ` Then ${NUMWORD[O(v)]} = ${O(v)} ones.` : ''}`, `${tens(v)} + ${O(v)} = ?`]}; }
+  return {t: `Which number is <b>${inWords(v)}</b>?`, a: v, ch: shuffle([...new Set([v, swap, v + 1, v - 1])]).slice(0, 4), mcq: true, h: [`Read the tens word first: ${TENW[T(v)]} means ${T(v)} tens.`, O(v) ? `Then read the ones word: ${NUMWORD[O(v)]}.` : 'There is no ones word, so the ones digit is 0.', 'Find the number with that tens digit and that ones digit.']}; }
 function qSeq(max){ const step = max > 100 ? pick([10, 100, 5]) : pick([2, 5, 10]); const down = Math.random() < .3; const start = down ? rnd(step * 5, max) : rnd(1, max - step * 5); const seq = Array.from({length: 5}, (_, i) => start + (down ? -1 : 1) * step * i); const k = rnd(2, 4); const ans = seq[k];
   return {t: `What is the missing number?<div class="seq">${seq.map((v, i) => i === k ? QB : v).join(', ')}</div>`, a: ans, ch: choices(ans, 4, [ans + 1, ans - 1, ans + step * 2]), mcq: true,
     h: [`Find the rule: how much does it change each time?`, `${seq[0]} → ${seq[1]}: it goes ${down ? 'down' : 'up'} by ${step} each time.`, `${seq[k - 1]} ${down ? MINUS : '+'} ${step} = ?`]}; }
