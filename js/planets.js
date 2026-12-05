@@ -406,7 +406,7 @@ PLANETS.lexi = {name: 'PLANET LEXI', cols: ['#fff0f8', '#ff6fb0', '#a8236a'], ri
 /* ================= PLANET CHINESE (simplified, with pinyin). Everything the child reads here is in Chinese, like a real 华文 lesson. ================= */
 const zh = (c, p) => `<ruby class="zh">${c}<rt>${p}</rt></ruby>`;
 /* a Chinese line with its pinyin underneath (for instructions and hints) */
-const zl = (c, p) => `<span class="zl">${c}<small>${p}</small></span>`;
+const zl = (c, p) => `<span class="zl">${c}</span>`; // instructions: Chinese only (pinyin only on answer options and the sentences being read)
 const ZNUM = [['一', 'yī'], ['二', 'èr'], ['三', 'sān'], ['四', 'sì'], ['五', 'wǔ'], ['六', 'liù'], ['七', 'qī'], ['八', 'bā'], ['九', 'jiǔ'], ['十', 'shí']];
 function znum(n){ if (n <= 10) return ZNUM[n - 1]; if (n < 20) return ['十' + ZNUM[n - 11][0], 'shí' + ZNUM[n - 11][1]]; return ['二十', 'èrshí']; }
 function qZCount(max){ const n = rnd(1, max), it = pick(LIFT_ITEMS); const opts = {}; [...new Set([n, Math.max(1, n - 1), Math.min(10, n + 1), rnd(1, max)])].slice(0, 3).forEach(v => opts[v] = zh(...znum(v))); if (!opts[n]) opts[n] = zh(...znum(n));
