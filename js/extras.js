@@ -61,34 +61,36 @@ function bigTools(id, sizes){
 
 /* ---------- Draw ---------- */
 const PROMPTS = ['What did the astronaut see?', 'Draw your pet in space', 'Design a new planet', 'Draw what you ate today', 'Draw your family on the plane', 'Invent a new rocket', 'Draw anything you like!'];
-let DRAW = {prompt: 0, gid: null, img: null};
+let DRAW = {prompt: -1, title: '', gid: null, img: null};
+const dTitle = () => (DRAW.title || '').trim() || 'My drawing';
 ACT.draw = () => drawScreen();
 function drawScreen(){
   const p = me();
   show('draw', `<div class="top">${back('home')}<div class="title" style="font-size:22px">DRAW</div><div style="flex:1"></div>
      <div class="btn small blue" data-act="dnew">+ New page</div><div class="btn small green" data-act="dsave">Save</div><div class="btn small purple" data-act="gallery:0">My gallery (${p.gallery.length})</div></div>
    <div class="card dark" style="position:absolute;left:20px;top:86px;width:236px;padding:12px;display:flex;flex-direction:column;gap:7px">
-     <div style="font-weight:700;color:#ffe66d;font-size:17px">Pick something to draw</div>
+     <div style="font-weight:700;color:#ffe66d;font-size:17px">Need an idea?</div>
      ${PROMPTS.map((t, i) => `<div class="prm ${DRAW.prompt === i ? 'on' : ''}" data-act="prm:${i}">${t}</div>`).join('')}
 </div>
    <div class="paperc" style="left:270px;top:86px;width:568px">
-     <div style="font-weight:700;color:#ff4f6d;font-size:20px;padding:4px 4px 8px">${PROMPTS[DRAW.prompt]}</div>${padHtml2('dpad', 140, 100, 3.8)}</div>
+     <input class="din dtitle" id="dtitle" value="${esc(DRAW.title || '')}" maxlength="40" placeholder="Tap to name your drawing" style="font-weight:700;color:#ff4f6d;font-size:20px;margin:0 4px 8px;width:calc(100% - 8px)">${padHtml2('dpad', 140, 100, 3.8)}</div>
    <div style="position:absolute;left:852px;top:86px;width:96px;display:flex;flex-direction:column;gap:10px">${toolsHtml('dpad', INKS.map((_, i) => i), 2)}${bigTools('dpad', [1, 2, 4])}</div>`, 12);
+  const ti = document.getElementById('dtitle'); if (ti) ti.addEventListener('input', () => { DRAW.title = ti.value; });
   padMount('dpad', DRAW.img, st => { DRAW.img = st.cv.toDataURL(); DRAW.dirty = true; }); padTools('dpad');
 }
-ACT.prm = i => { DRAW.prompt = +i; drawScreen(); };
+ACT.prm = i => { const old = DRAW.prompt; DRAW.prompt = +i; if (!DRAW.title || DRAW.title === PROMPTS[old]) DRAW.title = PROMPTS[+i]; drawScreen(); };
 ACT.dnew = () => {
   if (DRAW.dirty && PADS.dpad && PADS.dpad.marks) return modal(`<div style="display:flex;flex-direction:column;align-items:center;gap:14px;color:#2a1440;width:460px;text-align:center"><div style="font-weight:700;font-size:24px">Save this one first?</div><div style="font-size:18px">You haven't saved this drawing yet.</div>
     <div style="display:flex;gap:10px"><div class="btn small grey" data-act="close">Keep drawing</div><div class="btn small" data-act="dnew2:0">Throw it away</div><div class="btn small green" data-act="dnew2:1">Save, then new</div></div></div>`);
   ACT.dnew2('0');
 };
-ACT.dnew2 = keep => { closeModal(); if (keep === '1') ACT.dsave(true); DRAW = {prompt: DRAW.prompt, gid: null, img: null, last: null}; drawScreen(); toast('Here is a fresh new page!', 1500); };
+ACT.dnew2 = keep => { closeModal(); if (keep === '1') ACT.dsave(true); DRAW = {prompt: -1, title: '', gid: null, img: null, last: null}; drawScreen(); toast('Here is a fresh new page!', 1500); };
 /* every Save adds a new picture to the gallery (pressing Save again without changing anything does not make a copy) */
 ACT.dsave = quiet => {
   const p = me(), st = PADS.dpad; if (!st || !st.marks) return toast('Draw something first!');
   const img = st.cv.toDataURL(); let msg = 'Saved to your gallery!';
-  if (DRAW.last === img) return toast('Already saved!', 1200);
-  { DRAW.gid = uid(); DRAW.last = img; p.gallery.unshift({id: DRAW.gid, prompt: PROMPTS[DRAW.prompt], img, at: Date.now()});
+  if (DRAW.last === img + '|' + dTitle()) return toast('Already saved!', 1200);
+  { DRAW.gid = uid(); DRAW.last = img + '|' + dTitle(); p.gallery.unshift({id: DRAW.gid, prompt: dTitle(), img, at: Date.now()});
     if (p.gallery.length > 60){ const gone = p.gallery.pop(); p.gone.push(gone.id); }
     if (!p.paid.includes('draw:' + todayStr())){ p.paid.push('draw:' + todayStr()); addCoins(p, 10); msg += ` +10 ${coinS(2.4)}`; } }
   DRAW.dirty = false; save(); if (quiet === true) return; drawScreen(); popText(pick(PRAISE), 300); toast(msg, 1800);
@@ -99,17 +101,17 @@ function galleryScreen(){
   const p = me(), per = 8, n = p.gallery.length, pages = Math.max(1, Math.ceil(n / per)); GPAGE = Math.min(GPAGE, pages - 1);
   const items = p.gallery.slice(GPAGE * per, GPAGE * per + per);
   show('gallery', `<div class="top">${back('draw')}<div class="title" style="font-size:22px">MY GALLERY</div></div>
-   ${n ? `<div style="position:absolute;left:40px;top:92px;display:grid;grid-template-columns:repeat(4,206px);gap:18px">${items.map(g => `<div class="gthumb" data-act="gview:${g.id}"><img src="${g.img}"><span>${g.prompt}</span></div>`).join('')}</div>`
+   ${n ? `<div style="position:absolute;left:40px;top:92px;display:grid;grid-template-columns:repeat(4,206px);gap:18px">${items.map(g => `<div class="gthumb" data-act="gview:${g.id}"><img src="${g.img}"><span>${esc(g.prompt)}</span></div>`).join('')}</div>`
        : `<div class="center" style="top:250px;font-size:26px;font-weight:700">No drawings yet. Draw something and tap Save!</div>`}
    ${pages > 1 ? `<div style="position:absolute;bottom:20px;left:0;right:0;display:flex;justify-content:center;gap:20px;align-items:center">
      <div class="round blue" data-act="gallery:${Math.max(0, GPAGE - 1)}">‹</div><b style="font-size:20px">${GPAGE + 1} / ${pages}</b><div class="round blue" data-act="gallery:${Math.min(pages - 1, GPAGE + 1)}">›</div></div>` : ''}`, 14);
 }
 let GDEL = null;
 ACT.gview = id => { const g = me().gallery.find(x => x.id === id); if (!g) return; GDEL = null;
-  modal(`<div style="display:flex;flex-direction:column;align-items:center;gap:12px"><div style="font-weight:700;font-size:22px;color:#ff4f6d">${g.prompt}</div>
+  modal(`<div style="display:flex;flex-direction:column;align-items:center;gap:12px"><div style="font-weight:700;font-size:22px;color:#ff4f6d">${esc(g.prompt)}</div>
     <img src="${g.img}" style="width:560px;height:400px;image-rendering:pixelated;border-radius:12px;border:4px solid #2a1440">
     <div style="display:flex;gap:12px"><div class="btn grey small" data-act="close">Close</div><div class="btn blue small" data-act="gedit:${id}">Keep drawing</div><div class="btn small" data-act="gdel:${id}">Delete</div></div></div>`); };
-ACT.gedit = id => { const g = me().gallery.find(x => x.id === id); closeModal(); const pi = PROMPTS.indexOf(g.prompt); DRAW = {prompt: pi < 0 ? 6 : pi, gid: id, img: g.img}; drawScreen(); };
+ACT.gedit = id => { const g = me().gallery.find(x => x.id === id); closeModal(); DRAW = {prompt: PROMPTS.indexOf(g.prompt), title: g.prompt, gid: id, img: g.img}; drawScreen(); };
 ACT.gdel = id => { if (GDEL !== id){ GDEL = id; return toast('Tap Delete again to throw this drawing away.', 1800); }
   const p = me(); p.gallery = p.gallery.filter(x => x.id !== id); p.gone.push(id); if (DRAW.gid === id) DRAW.gid = null; save(); closeModal(); galleryScreen(); };
 
