@@ -20,7 +20,16 @@ function startLevel(id){
    <div id="lv"></div>`, 20 + (parseInt(String(id).replace('L', '')) || 7));
   renderTop(); renderBody();
 }
-function freshQ(){ let q, k = 0; do { q = PLANETS[RUN.planet].q(RUN.type === 'endless' ? contentKey(me(), rnd(30, 50)) : RUN.key); k++; } while ((RUN.seen.has(q.t + (q.pic || '').length) || (q.kind && RUN.type === 'boss')) && k < 14); RUN.seen.add(q.t + (q.pic || '').length); return q; }
+/* No repeats: never the same question twice in a level, and avoid questions this child saw recently (kept on this device). */
+function qKey(q){ const strip = s => String(s == null ? '' : s).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(); let hsh = 0; const p = (q.pic || '') + (q.opts ? Object.values(q.opts).join('') : '') + (q.list || '') + (q.word || ''); const pp = p.replace(/data-i="\d+"/g, ''); for (let i = 0; i < pp.length; i++) hsh = (hsh * 31 + pp.charCodeAt(i)) | 0;
+  return strip(q.t) + '|' + strip(q.al || q.a) + '|' + hsh; }
+function qHist(){ try { return JSON.parse(localStorage.getItem('starhop-qh-' + DB.current)) || []; } catch (e) { return []; } }
+function qHistAdd(k){ const h = qHist(); h.push(k); try { localStorage.setItem('starhop-qh-' + DB.current, JSON.stringify(h.slice(-400))); } catch (e) {} }
+function freshQ(){ const hist = new Set(qHist()); let best = null;
+  for (let k = 0; k < 120; k++){ const q = PLANETS[RUN.planet].q(RUN.type === 'endless' ? contentKey(me(), rnd(30, 50)) : RUN.key); if (q.kind && RUN.type === 'boss') continue; const key = qKey(q);
+    if (RUN.seen.has(key)) continue; if (!best) best = [q, key]; if (!hist.has(key)){ best = [q, key]; break; } }
+  if (!best){ const q = PLANETS[RUN.planet].q(RUN.key); best = [q, qKey(q)]; }
+  RUN.seen.add(best[1]); qHistAdd(best[1]); return best[0]; }
 function usePad(){ if (RUN.q.kind || RUN.q.mcq) return false; if (RUN.type === 'pad') return true; if (RUN.type === 'boss' || RUN.type === 'endless' || RUN.type === 'quiz') return RUN.i % 2 === 1; return false; }
 
 function renderTop(){

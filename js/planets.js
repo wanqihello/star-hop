@@ -50,7 +50,7 @@ const STORIES = [
   ['{N} is playing at the park after school. {He} checks the clock.', 16, 17, 'After school is in the afternoon, so it is pm.'],
   ['{N} sits down to have dinner with {his} family. {He} looks at the clock.', 18, 19, 'Dinner is in the evening, so it is pm.'],
   ['{N} puts on {his} pyjamas and gets ready for bed.', 19, 20, 'Bedtime is in the evening, so it is pm.'],
-  ['{N} is at school. It is snack time in the middle of the morning.', 10, 11, 'The middle of the morning is am.'],
+  ['{N} is at school. It is snack time in the middle of the morning.', 10, 10, 'The middle of the morning is am.'],
 ];
 function story(step){ const [txt, a, b, why] = pick(STORIES); const [N, He, his] = pick(KIDS);
   const h = rnd(a, b), m = step >= 60 ? 0 : step * rnd(0, 60 / step - 1);
@@ -71,7 +71,7 @@ function qSetStory(step){
   const {txt, h, m, why} = story(step); const words = Math.random() < .5 && m % 5 === 0 && m !== 0;
   const say = words ? `It is ${minsTo(h, m)}.` : `It is ${dTime(h, m)}.`;
   return {kind: 'clockset', t: `${txt} ${say} Show this time on the clock.`, a: h12(h) + ':' + m, th: h12(h), tm: m, step, al: dTime(h, m),
-    h: ['Move the long pink hand first, then the short blue hand.', m === 0 ? `For o'clock, the long hand points to 12.` : `${m} minutes past: the long hand points to ${m / 5}.`, `The short hand goes ${m ? 'just past' : 'to'} ${h12(h)}.`]};
+    h: ['Move the long pink hand first, then the short blue hand.', m === 0 ? `For o'clock, the long hand points to 12.` : m % 5 ? `${m} minutes past: the long hand is ${m % 5} small mark${m % 5 > 1 ? 's' : ''} after the ${Math.floor(m / 5) || 12}.` : `${m} minutes past: the long hand points to ${m / 5}.`, `The short hand goes ${m ? 'just past' : 'to'} ${h12(h)}.`]};
 }
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -81,20 +81,20 @@ function randTime(step){ return [rnd(1, 12), step >= 60 ? 0 : step * rnd(0, 60 /
 function timeChoices(h, m, step, n = 3){
   const key = (a, b) => a + ':' + b; const s = new Map([[key(h, m), [h, m]]]);
   const cands = shuffle([[h, (m + step) % 60], [h, (m + 60 - step) % 60], [(h % 12) + 1, m], [h === 1 ? 12 : h - 1, m], [m / 5 || 12, h * 5 % 60], [h, (m + 30) % 60]]);
-  for (const [a, b] of cands){ if (s.size >= n) break; if (a >= 1 && a <= 12 && (step >= 60 ? b === 0 : b % step === 0) && !s.has(key(a, b))) s.set(key(a, b), [a, b]); }
+  for (const [a, b] of cands){ if (s.size >= n) break; if (Number.isInteger(a) && a >= 1 && a <= 12 && (step >= 60 ? b === 0 : b % step === 0) && !s.has(key(a, b))) s.set(key(a, b), [a, b]); }
   while (s.size < n){ const [a, b] = randTime(step); s.set(key(a, b), [a, b]); }
   return shuffle([...s.values()]);
 }
 function qReadClock(step, n = 3){
   const [h, m] = randTime(step); const ch = timeChoices(h, m, step, n);
   return {t: 'What time is it?', pic: clockPh(h, m, 2.4), a: timeWords(h, m), ch: ch.map(([a, b]) => timeWords(a, b)), mcq: true,
-    h: ['The short blue hand shows the hour. The long pink hand shows the minutes.', m === 0 ? `The long hand points to 12, so it's something o'clock.` : `Count the minutes in 5s round from 12 to the long hand.`, `The short hand is near ${((h - 1) % 12) + 1}.`]};
+    h: ['The short blue hand shows the hour. The long pink hand shows the minutes.', m === 0 ? `The long hand points to 12, so it's something o'clock.` : `Count the minutes in 5s round from 12 to the long hand.`, m === 0 ? `The short hand points to the hour.` : `The short hand has just gone past the hour. Which number did it pass?`]};
 }
 function qPickClock(step){
   const [h, m] = randTime(step); const ch = timeChoices(h, m, step, 3); const o = {};
   ch.forEach(([a, b]) => { o[a + ':' + b] = clockPh(a, b, 1.9); });
   return {t: `Which clock shows ${step <= 5 ? `${h}.${String(m).padStart(2, '0')}` : timeWords(h, m)}?`, picCh: true, a: h + ':' + m, ch: Object.keys(o), opts: o, mcq: true, al: step <= 5 ? `${h}.${String(m).padStart(2, '0')}` : timeWords(h, m),
-    h: ['Look at the long pink hand first.', m === 0 ? `For o'clock, the long hand points straight up to 12.` : m === 30 ? 'For half past, the long hand points straight down to 6.' : `The long hand points to ${m / 5}.`, `The short hand is near ${h}.`]};
+    h: ['Look at the long pink hand first.', m === 0 ? `For o'clock, the long hand points straight up to 12.` : m === 30 ? 'For half past, the long hand points straight down to 6.' : m % 5 ? `The long hand is ${m % 5} small mark${m % 5 > 1 ? 's' : ''} after the ${Math.floor(m / 5) || 12}.` : `The long hand points to ${m / 5}.`, m ? `The short hand is just past ${h}.` : `The short hand points to ${h}.`]};
 }
 function qDigital(step){
   const [h, m] = randTime(step); const ch = timeChoices(h, m, step, 4);
@@ -104,7 +104,7 @@ function qDigital(step){
 function qSetClock(step){
   const [h, m] = randTime(step);
   return {kind: 'clockset', t: `Set the clock to <b>${timeWords(h, m)}</b>`, a: h + ':' + m, th: h, tm: m, step, al: timeWords(h, m),
-    h: ['Use the buttons to move the hands.', m === 0 ? `For o'clock, the long hand points to 12.` : `The long hand should point to ${m / 5 === 0 ? 12 : m / 5}.`, `The short hand goes to ${h}${m ? ' (or just past it)' : ''}.`]};
+    h: ['Use the buttons to move the hands.', m === 0 ? `For o'clock, the long hand points to 12.` : (m % 5 ? `The long hand should be ${m % 5} small mark${m % 5 > 1 ? 's' : ''} after the ${Math.floor(m / 5) || 12}.` : `The long hand should point to ${m / 5}.`), `The short hand goes to ${h}${m ? ' (or just past it)' : ''}.`]};
 }
 function qDays(){
   const k = rnd(0, 2);
@@ -117,7 +117,7 @@ function qMonths(){
   if (k === 0) return {t: `Which month comes after ${MONTHS[i]}?`, a: MONTHS[(i + 1) % 12], ch: shuffle([MONTHS[(i + 1) % 12], MONTHS[(i + 11) % 12], MONTHS[(i + 2) % 12]]), mcq: true, h: ['Say the months in order from January.', 'January, February, March, April, May, June …', `Find ${MONTHS[i]} and say the next one.`]};
   if (k === 1) return {t: `${MONTHS[i]} is month number …`, a: i + 1, ch: choices(i + 1, 3), mcq: true, h: ['The year starts with January. That is month number 1.', 'Count the months on your fingers, starting with January.', `Say them in order and stop at ${MONTHS[i]}. How many fingers?`]};
   if (k === 2) return {t: 'How many months are there in a year?', a: 12, ch: [10, 12, 7], mcq: true, h: ['January to December.', 'Count them in order.', 'It is the same as the numbers on a clock!']};
-  return {t: `How many days are there in ${MONTHS[i]}?`, a: MDAYS[i], ch: shuffle([28, 30, 31]).filter((v, j, a) => a.indexOf(v) === j), mcq: true, h: ['Most months have 30 or 31 days.', 'February is the shortest month.', 'Try the knuckle trick: knuckle months have 31 days.']};
+  return {t: `How many days are there in ${MONTHS[i]}${i === 1 ? ' in most years' : ''}?`, a: MDAYS[i], ch: shuffle([28, 30, 31]).filter((v, j, a) => a.indexOf(v) === j), mcq: true, h: ['Most months have 30 or 31 days.', 'February is the shortest month.', 'Try the knuckle trick: knuckle months have 31 days.']};
 }
 function qAmPm(){
   const ev = pick([['eat breakfast', 7, 'am'], ['go to school', 7, 'am'], ['eat lunch', 12, 'pm'], ['have dinner', 6, 'pm'], ['go to bed', 8, 'pm'], ['wake up', 6, 'am'], ['have tea-time snacks', 4, 'pm'], ['brush my teeth before school', 7, 'am']]);
@@ -125,7 +125,7 @@ function qAmPm(){
 }
 function addMins(h, m, d){ let t = (h % 12) * 60 + m + d; t = ((t % 720) + 720) % 720; return [Math.floor(t / 60) || 12, t % 60]; }
 function qDuration(level){
-  if (level === 3){ const h = rnd(1, 9), d = rnd(1, 3); return {t: `A film starts at ${h} pm and ends at ${h + d} pm. How many hours long is it?`, a: d, ch: choices(d, 3).filter(v => v > 0), mcq: true, h: ['Count on from the start time.', `${h} o'clock … ${h + 1} o'clock …`, 'Count how many jumps of one hour.']}; }
+  if (level === 3){ const h = rnd(1, 8), d = rnd(1, 3); return {t: `A film starts at ${h} pm and ends at ${h + d} pm. How many hours long is it?`, a: d, ch: choices(d, 3).filter(v => v > 0), mcq: true, h: ['Count on from the start time.', `${h} o'clock … ${h + 1} o'clock …`, 'Count how many jumps of one hour.']}; }
   const h = rnd(13, 17), m = 5 * rnd(0, 11); const d = pick([10, 15, 20, 25, 30, 40, 45]); const at = x => { const t = h * 60 + m + x; return dTime(Math.floor(t / 60) % 24, t % 60); };
   if (Math.random() < .5) return {t: `A swimming lesson starts at ${dTime(h, m)} and ends at ${at(d)}. How many minutes long is it?`, a: d, ch: shuffle([d, d + 5, d - 5, d + 10]), mcq: true, h: ['Count on from the start time in 5s.', `From ${dTime(h, m)} count on 5 minutes at a time.`, `It is less than an hour.`]};
   return {t: `It is ${dTime(h, m)}. What time will it be in ${d} minutes?`, a: at(d), ch: shuffle([at(d), at(d + 5), at(d - 5), at(d + 60)]).filter((v, i, a) => a.indexOf(v) === i), mcq: true, h: [`Count on ${d} minutes.`, 'Remember there are 60 minutes in an hour.', `Start at ${dTime(h, m)} and jump on in 5s.`]};
@@ -134,15 +134,15 @@ function qConvert(){
   const k = rnd(0, 3);
   if (k === 0){ const n = rnd(1, 3); return {t: `${n} h = ${QB} min`, a: n * 60, ch: choices(n * 60, 3, [n * 100, n * 30]), h: [n > 1 ? '1 hour (h) = 60 minutes (min).' : 'In 1 hour, the long minute hand goes all the way round the clock once.', n > 1 ? `${n} h is ${n} lots of 60 min.` : 'Think of the long hand going all the way round the clock once.', n > 1 ? `60 + 60${n > 2 ? ' + 60' : ''} = ?` : 'Count round the clock in 5s: 5, 10, 15, … all the way back to 12.']}; }
   if (k === 1){ const hh = rnd(1, 2), m = 5 * rnd(1, 11); const ans = hh * 60 + m; return {t: `${hh} h ${m} min = ${QB} min`, a: ans, ch: choices(ans, 4, [hh * 100 + m, hh + m, ans - 60]), h: ['Change the hours into minutes first. 1 h = 60 min.', `${hh} h = ${hh * 60} min.`, `${hh * 60} min + ${m} min = ?`]}; }
-  if (k === 2){ const hh = rnd(1, 2), m = 5 * rnd(1, 11), tot = hh * 60 + m; const opts = [`${hh} h ${m} min`, `${hh + 1} h ${m} min`, `${Math.floor(tot / 100)} h ${tot % 100} min`].filter((v, i, x) => x.indexOf(v) === i);
-    return {t: `${tot} min = ${QB}`, a: opts[0], ch: shuffle(opts), mcq: true, h: ['Take away 60 min for every hour.', `${tot} ${MINUS} 60 = ${tot - 60}${hh > 1 ? `, and ${tot - 60} ${MINUS} 60 = ${tot - 120}` : ''}.`, `You took away 60 min ${hh} time${hh > 1 ? 's' : ''}, so that is ${hh} h and the minutes left over.`]}; }
+  if (k === 2){ const hh = rnd(1, 2), m = 5 * rnd(1, 11), tot = hh * 60 + m; const opts = [`${hh} h ${m} min`, `${hh + 1} h ${m} min`, `${hh} h ${(m + 40) % 60 || 5} min`].filter((v, i, x) => x.indexOf(v) === i);
+    return {t: `${tot} min = ${QB}`, a: opts[0], ch: shuffle(opts), mcq: true, h: ['1 h = 60 min. Take away 60 min for every hour.', `How many times can you take 60 away from ${tot}?`, 'That is the hours. The minutes left over come after the hours.']}; }
   return {t: `Half an hour = ${QB} min`, a: 30, ch: [30, 50, 15], mcq: true, h: ['A whole hour is 60 minutes.', 'Half means 2 equal parts.', '60 split into 2 equal parts is …']};
 }
 /* P1: duration of one hour or half an hour */
 function qHalfHour(){ const [N, He] = pick(KIDS); const h = rnd(13, 17), m = pick([0, 30]); const half = Math.random() < .5; const d = half ? 30 : 60; const t = h * 60 + m + d; const end = dTime(Math.floor(t / 60), t % 60);
   return {t: `${N}'s ${pick(['piano lesson', 'swimming class', 'art class', 'football practice'])} starts at ${dTime(h, m)}. It lasts ${half ? 'half an hour' : '1 hour'}. What time does it end?`, a: end,
     ch: shuffle([end, dTime(Math.floor((t + 30) / 60), (t + 30) % 60), dTime(Math.floor((t - 30) / 60) , (t - 30) % 60)].filter((v, i, x) => x.indexOf(v) === i)), mcq: true,
-    h: [half ? 'Half an hour is 30 minutes.' : '1 hour later, the long hand goes all the way round once.', half ? `Count on 30 minutes from ${dTime(h, m)}.` : `The hour goes up by 1. The minutes stay the same.`, half ? (m === 30 ? '30 minutes after half past is the next o\'clock.' : '30 minutes after o\'clock is half past.') : `${h12(h)} becomes ${h12(h + 1)}.`]}; }
+    h: [half ? 'Half an hour is 30 minutes.' : '1 hour later, the long hand goes all the way round once.', half ? `Count on 30 minutes from ${dTime(h, m)}.` : `The hour goes up by 1. The minutes stay the same.`, half ? (m === 30 ? '30 minutes after half past is the next o\'clock.' : '30 minutes after o\'clock is half past.') : `The minutes stay the same. What hour comes after ${h12(h)}?`]}; }
 /* P3: start, end or duration, given the other two */
 function qFindTime(){ const h = rnd(9, 16), m = 5 * rnd(0, 11), d = pick([25, 35, 40, 45, 50, 75, 90]); const s0 = h * 60 + m, e0 = s0 + d; const S = dTime(h, m), E = dTime(Math.floor(e0 / 60), e0 % 60);
   const dur = x => x >= 60 ? `${Math.floor(x / 60)} h${x % 60 ? ' ' + (x % 60) + ' min' : ''}` : `${x} min`;
@@ -152,17 +152,17 @@ function qFindTime(){ const h = rnd(9, 16), m = 5 * rnd(0, 11), d = pick([25, 35
     h: ['Start time = end time, counted back by how long it lasted.', d >= 60 ? `Go back 1 hour first: ${dTime(Math.floor(e0 / 60) - 1, e0 % 60)}. Then go back ${d - 60} min more.` : `Count back ${d} min from ${E}.`, 'Check: from your answer, count on. Do you reach the end time?']};
 }
 function qDayNight(){
-  const it = pick([['sleep in bed', 'night'], ['see the moon and stars', 'night'], ['have breakfast', 'morning'], ['play at the park', 'day'], ['see the sun', 'day'], ['put on pyjamas', 'night']]);
-  const o = {day: `<div class="dn" style="background:#7fd4ff">${isprite('star', 5).replace(/#ffe14d/g, '#ffe14d')}<span>Day</span></div>`, night: `<div class="dn" style="background:#2a1460">${isprite('moon', 5)}<span>Night</span></div>`};
+  const it = pick([['sleep in bed', 'night'], ['see the moon and stars', 'night'], ['have breakfast', 'morning'], ['play at the park', 'day'], ['see the sun', 'day'], ['put on pyjamas', 'night'], ['go to school', 'day'], ['eat lunch', 'day'], ['listen to a bedtime story', 'night'], ['see a rainbow', 'day'], ['swim at the beach', 'day'], ['brush our teeth before bed', 'night'], ['turn on the night light', 'night'], ['see our shadow in the sunshine', 'day'], ['watch fireworks in the dark sky', 'night'], ['wear sunglasses', 'day'], ['have a picnic in the park', 'day'], ['say goodnight', 'night'], ['wear a sun hat', 'day'], ['close the curtains for bed', 'night']]);
+  const o = {day: `<div class="dn" style="background:#7fd4ff">${isprite('sun', 4.4)}<span>Day</span></div>`, night: `<div class="dn" style="background:#2a1460"><div style="display:flex;align-items:flex-start;gap:4px">${isprite('moon', 5)}${isprite('star', 2.4)}</div><span>Night</span></div>`};
   const a = it[1] === 'morning' ? 'day' : it[1];
-  return {t: `When do we ${it[0]}?`, picCh: true, a, ch: ['day', 'night'], opts: o, mcq: true, al: a, h: ['Think about when it is dark outside.', 'The moon comes out at night.', 'The sun is out in the day.']};
+  return {t: `When do we ${it[0]}?`, picCh: true, a, ch: ['day', 'night'], opts: o, mcq: true, al: a, h: ['Think about when it is dark outside.', 'At night the sky is dark. We can see the moon and stars.', 'In the day the sun is up and the sky is bright.']};
 }
 
 PLANETS.tick = {name: 'PLANET TICK-TOCK', cols: ['#dff7ff', '#3fb6ff', '#1f4fa8'], ring: '#ffe66d',
   type: id => { const n = +id; return n % 10 === 0 ? 'boss' : 'quiz'; },
   q: key => {
     const st = stageOf(key);
-    if (st === 0){ const n = +key.slice(1); return n <= 5 ? pick([qDayNight, () => qReadClock(60)])() : pick([() => qReadClock(60), () => qPickClock(60), () => qSetClock(60), qDayNight])(); }
+    if (st === 0){ const n = +key.slice(1); return n <= 5 ? pick([qDayNight, () => qReadClock(60), () => qPickClock(60)])() : pick([() => qReadClock(60), () => qPickClock(60), () => qSetClock(60), qDayNight])(); }
     const n = +key;
     /* MOE syllabus: P1 time to 5 min, am/pm, one hour / half hour. P2 to the minute, h and min. P3 start/end/duration. */
     if (st === 1) return n <= 4 ? pick([() => qReadClock(60), () => qPickClock(60), () => qSetClock(60)])() : pick([() => qReadClock(30), () => qPickClock(30), () => qSetClock(30), qDays])();
@@ -216,7 +216,12 @@ function moneyPh(v, s){
 }
 const FOOD = {apple: 'apple', banana: 'banana', carrot: 'carrot', grapes: 'bunch of grapes', strawberry: 'box of strawberries', milk: 'bottle of milk', juice: 'carton of juice', bread: 'loaf of bread', cheese: 'piece of cheese', egg: 'egg', cookie: 'biscuit', icecream: 'ice cream', donut: 'donut', cupcake: 'cupcake'};
 const a_an = w => (/^[aeiou]/.test(w) ? 'an ' : 'a ') + w;
-function priceFor(st){ return st <= 1 ? 100 * rnd(1, 6) : st === 2 ? 10 * rnd(3, 30) : st === 3 ? 5 * rnd(10, 120) : 5 * rnd(40, 300); }
+/* realistic Singapore prices in cents, so the shopping makes sense */
+const FOOD_PRICE = {apple: [60, 150], banana: [30, 90], carrot: [40, 120], grapes: [400, 900], strawberry: [450, 900], milk: [250, 650], juice: [150, 450], bread: [200, 450], cheese: [350, 900], egg: [20, 50], cookie: [50, 250], icecream: [150, 450], donut: [120, 300], cupcake: [150, 450]};
+function priceFor(st, item){ const [lo, hi] = FOOD_PRICE[item] || [100, 600]; const v = rnd(lo, hi);
+  return st <= 1 ? Math.max(1, Math.round(v / 100)) * 100 : st === 2 ? Math.max(1, Math.round(v / 10)) * 10 : Math.max(1, Math.round(v / 5)) * 5; }
+/* at the youngest stage only use foods that cost whole dollars sensibly */
+const foodsFor = st => Object.keys(FOOD).filter(k => st > 1 || FOOD_PRICE[k][1] >= 150);
 function makeChangeSet(total, denoms){ const out = []; let r = total; for (const d of denoms.slice().sort((a, b) => b - a)){ while (r >= d && out.length < 9){ out.push(d); r -= d; } } return out; }
 function moneyRow(vals, s){ return `<div class="picrow" style="gap:10px">${vals.map(v => moneyPh(v, s)).join('')}</div>`; }
 function mChoices(a, st){ const step = st <= 1 ? 100 : st === 2 ? 10 : 5; const s = new Set([a]); const c = shuffle([a + step, a - step, a + 2 * step, a + 10 * step, a - 10 * step, a + 100].filter(v => v > 0)); for (const v of c){ if (s.size >= 4) break; s.add(v); } return shuffle([...s]).map(fmt); }
@@ -238,36 +243,46 @@ function qToCents(){ const v = 5 * rnd(21, 199); const toC = Math.random() < .5;
   const opts = [fmt(v), `$${D}.${String(C).padStart(2, '0').split('').reverse().join('')}`, `$${(v / 10).toFixed(2)}`].filter((x, i, a) => a.indexOf(x) === i);
   return {t: `${v} cents = ${QB}`, a: fmt(v), ch: shuffle(opts), mcq: true, h: ['100 cents make $1.', C ? `${v} cents = ${D * 100} cents + ${C} cents.` : `How many lots of 100 cents are in ${v} cents?`, C ? `Change ${D * 100} cents into dollars. Write the cents after the dot.` : 'Each 100 cents is one dollar.']}; }
 function qTotal(st){
-  const [i1, i2] = shuffle(Object.keys(FOOD)).slice(0, 2); const p1 = priceFor(st), p2 = priceFor(st); const tot = p1 + p2;
+  const [i1, i2] = shuffle(foodsFor(st)).slice(0, 2); const p1 = priceFor(st, i1), p2 = priceFor(st, i2); const tot = p1 + p2;
   return {t: `How much do ${a_an(FOOD[i1])} and ${a_an(FOOD[i2])} cost altogether?`, pic: `<div class="picrow" style="gap:30px">${tagged(i1, p1)}${tagged(i2, p2)}</div>`, a: fmt(tot), ch: mChoices(tot, st), mcq: true,
     h: ['Altogether means add them up.', st >= 2 ? `Add the dollars first: $${Math.floor(p1 / 100)} + $${Math.floor(p2 / 100)}. Then add the cents: ${p1 % 100}c + ${p2 % 100}c.` : `${fmt(p1)} + ${fmt(p2)} = ?`, st >= 2 ? 'If the cents make 100 or more, that is one more dollar.' : 'Count on from the bigger price.']};
 }
 function tagged(item, price, px = 4){ return `<div class="tagged">${isprite(item, px)}<span class="tag">${fmt(price)}</span></div>`; }
 function qChangeQ(st){
-  const it = pick(Object.keys(FOOD)); const pay = st <= 2 ? pick([500, 1000]) : pick([500, 1000, 5000]); let price = priceFor(st); while (price >= pay) price = priceFor(st);
+  const it = pick(foodsFor(st)); const price = priceFor(st, it); const pay = pick((st <= 2 ? [500, 1000] : [200, 500, 1000, 5000]).filter(x => x > price));
   const ch = pay - price;
   return {t: `You buy ${a_an(FOOD[it])} for ${fmt(price)} and pay with ${fmt(pay)}. How much change do you get?`, pic: `<div class="picrow" style="gap:30px">${tagged(it, price, 3.4)}${moneyPh(pay, 3)}</div>`, a: fmt(ch), ch: mChoices(ch, st), mcq: true,
     h: ['Change is the money you get back. Change = money paid − price.', price % 100 ? `Count on from ${fmt(price)} to the next dollar, ${fmt(Math.ceil(price / 100) * 100)}. Jump in 5c and 10c steps.` : 'The price is whole dollars, so just count on in dollars.', Math.ceil(price / 100) * 100 < pay ? `Then count on from ${fmt(Math.ceil(price / 100) * 100)} up to ${fmt(pay)}. Add the two parts.` : 'How many cents did you count on? That is your change.']};
 }
 function qCostsMore(st){
-  let [i1, i2] = shuffle(Object.keys(FOOD)).slice(0, 2); let p1 = priceFor(st), p2 = priceFor(st); while (p1 === p2) p2 = priceFor(st);
+  let [i1, i2] = shuffle(foodsFor(st)).slice(0, 2); let p1 = priceFor(st, i1), p2 = priceFor(st, i2); for (let g = 0; p1 === p2 && g < 50; g++) p2 = priceFor(st, i2); if (p1 === p2) p2 += st <= 1 ? 100 : 10;
   const o = {[i1]: tagged(i1, p1, 5), [i2]: tagged(i2, p2, 5)}; const a = p1 > p2 ? i1 : i2;
   return {t: 'Which costs more?', picCh: true, a, ch: [i1, i2], opts: o, mcq: true, al: `the ${FOOD[a]}`, h: ['Look at the price tags.', st >= 2 ? 'Compare the dollars first, then the cents.' : 'Which number is bigger?', 'The price with more dollars costs more. If the dollars are the same, the one with more cents costs more.']};
 }
 function qEnough(st){
-  const have = st <= 2 ? 100 * rnd(5, 10) : 100 * rnd(8, 20); const [i1, i2] = shuffle(Object.keys(FOOD)).slice(0, 2); const p1 = priceFor(st), p2 = priceFor(st); const ok = p1 + p2 <= have;
+  const have = st <= 2 ? 100 * rnd(3, 10) : 100 * rnd(5, 15); const [i1, i2] = shuffle(foodsFor(st)).slice(0, 2); const p1 = priceFor(st, i1), p2 = priceFor(st, i2); const ok = p1 + p2 <= have;
   return {t: `You have ${fmt(have)}. Do you have enough money to buy ${a_an(FOOD[i1])} and ${a_an(FOOD[i2])}?`, pic: `<div class="picrow" style="gap:30px">${tagged(i1, p1, 3.4)}${tagged(i2, p2, 3.4)}</div>`, a: ok ? 'Yes' : 'No', ch: ['Yes', 'No'], mcq: true,
-    h: ['First add up the two prices.', `${fmt(p1)} + ${fmt(p2)} = ${fmt(p1 + p2)}.`, `Is ${fmt(p1 + p2)} more than ${fmt(have)}?`]};
+    h: ['First add up the two prices.', 'Add the dollars first, then the cents.', `Is your total more than ${fmt(have)}? If it is more, you do not have enough.`]};
 }
-function qMultiBuy(){ const it = pick(Object.keys(FOOD)); const pr = 10 * rnd(2, 9), n = rnd(2, 5); const tot = pr * n;
+function qMultiBuy(){ const it = pick(['apple', 'banana', 'egg', 'carrot', 'cookie']); const pr = 10 * rnd(Math.max(2, Math.ceil(FOOD_PRICE[it][0] / 10)), Math.min(9, Math.floor(FOOD_PRICE[it][1] / 10))), n = rnd(2, 5); const tot = pr * n;
   return {t: `Each ${FOOD[it]} costs ${fmt(pr)}. How much do ${n} cost?`, pic: picRow(it, n, 3.6), a: fmt(tot), ch: mChoices(tot, 2), mcq: true, h: [`Equal groups: ${n} lots of ${fmt(pr)}. We can add or multiply.`, `${n} × ${pr}c = ?`, (n > 2 ? `Count in ${pr}s, ${n} times: ${pr}c, ${pr * 2}c, …` : `Add ${fmt(pr)} and ${fmt(pr)}.`)]}; }
-function qTapCoin(){ const o = {}; const vals = shuffle([100, 10, 500]); vals.forEach(v => o[v] = `<div style="padding:8px">${moneyPh(v, 4)}</div>`);
-  return {t: 'Tap the gold coin!', picCh: true, a: '100', ch: vals.map(String), opts: o, mcq: true, al: 'the gold $1 coin', h: ['Gold is a shiny yellow colour.', 'It is round.', 'It says $1 on it.']}; }
+function qTapCoin(){ const o = {}; const kind = pick(['gold', 'note', 'coin']); let a, others;
+  if (kind === 'gold'){ a = 100; others = shuffle([5, 10, 20, 50, 200, 500]).slice(0, 2); }
+  else if (kind === 'note'){ a = pick([200, 500, 1000]); others = shuffle([5, 10, 20, 50, 100]).slice(0, 2); }
+  else { a = pick([10, 20, 50, 100]); others = shuffle([200, 500, 1000]).slice(0, 2); }
+  const vals = shuffle([a, ...others]); vals.forEach(v => o[v] = `<div style="padding:8px">${moneyPh(v, v > 100 ? 2.6 : 4)}</div>`);
+  const t = {gold: 'Tap the gold coin!', note: 'Tap the note!', coin: 'Tap the coin!'}[kind];
+  const h = {gold: ['Gold is a shiny yellow colour.', 'Coins are round and hard.', 'Look for the round yellow one.'], note: ['A note is money made of paper. It is flat and has corners.', 'Coins are round. Notes are rectangles.', 'Look for the one with corners.'], coin: ['A coin is round and hard.', 'Notes are paper rectangles. Coins are round.', 'Look for the round one.']}[kind];
+  return {t, picCh: true, a: String(a), ch: vals.map(String), opts: o, mcq: true, al: fmt(a), h}; }
+function qMoreCoins(){ let x = rnd(1, 5), y = rnd(1, 5); while (y === x) y = rnd(1, 5); const names = ['Mei Ling', 'Arjun', 'Aisha', 'Jun Jie', 'Priya', 'Hafiz']; const [p1, p2] = shuffle(names).slice(0, 2);
+  const o = {[p1]: `<div style="padding:6px;text-align:center"><div style="font-weight:700;font-size:20px;margin-bottom:6px">${p1}</div>${moneyRow(Array(x).fill(100), 2.4)}</div>`, [p2]: `<div style="padding:6px;text-align:center"><div style="font-weight:700;font-size:20px;margin-bottom:6px">${p2}</div>${moneyRow(Array(y).fill(100), 2.4)}</div>`};
+  const a = x > y ? p1 : p2;
+  return {t: 'Who has more dollars?', picCh: true, a, ch: [p1, p2], opts: o, mcq: true, al: a, h: ['Each gold coin is one dollar.', 'Count the coins for each child.', 'More coins means more dollars.']}; }
 function qCountDollars(){ const n = rnd(1, 5); return {t: 'How many dollars?', pic: moneyRow(Array(n).fill(100), 3.4), a: '$' + n, ch: shuffle([...new Set([n, n + 1, Math.max(1, n - 1)])]).map(v => '$' + v), mcq: true, h: ['Each gold coin is one dollar.', 'Count the coins.', 'Touch each coin as you count.']}; }
 
 function qShop(st){
-  const n = st <= 1 ? 2 : st === 2 ? 2 : 3; const keys = shuffle(Object.keys(FOOD)); const list = keys.slice(0, n); const shelf = shuffle(keys.slice(0, 6));
-  const prices = {}; shelf.forEach(k => prices[k] = priceFor(Math.max(1, st)));
+  const n = st <= 1 ? 2 : st === 2 ? 2 : 3; const keys = shuffle(foodsFor(Math.max(1, st))); const list = keys.slice(0, n); const shelf = shuffle(keys.slice(0, 6));
+  const prices = {}; shelf.forEach(k => prices[k] = priceFor(Math.max(1, st), k));
   const total = list.reduce((a, k) => a + prices[k], 0);
   return {kind: 'shop', t: 'Shopping trip', list, shelf, prices, total, st, a: fmt(total), al: fmt(total),
     h: ['Find each thing on your list and tap it.', 'Add up the prices. Add the dollars first, then the cents.', 'To pay, start with the biggest note or coin that is not too much, then add smaller ones until you reach the total.']};
@@ -303,7 +318,7 @@ PLANETS.jingle = {name: 'PLANET JINGLE', cols: ['#e8ffe0', '#5fd88a', '#1f7a4a']
   type: id => { const n = +id; return n % 10 === 0 ? 'boss' : 'quiz'; },
   q: key => {
     const st = stageOf(key);
-    if (st === 0){ const n = +key.slice(1); return n <= 6 ? pick([qTapCoin, qCountDollars])() : pick([qTapCoin, qCountDollars, () => qCostsMore(1)])(); }
+    if (st === 0){ const n = +key.slice(1); return n <= 6 ? pick([qTapCoin, qCountDollars, qMoreCoins])() : pick([qTapCoin, qCountDollars, qMoreCoins, () => qCostsMore(1)])(); }
     const n = +key;
     /* MOE: P1 cents up to $1 and dollars up to $100. P2 dollars and cents, decimal notation, comparing. P3 adding, subtracting, change. */
     if (st === 1) return pick([() => qShop(1), () => qCountMoney(1), qCountCents, () => qTotal(1), () => qCostsMore(1)])();
@@ -315,7 +330,7 @@ PLANETS.jingle = {name: 'PLANET JINGLE', cols: ['#e8ffe0', '#5fd88a', '#1f7a4a']
 /* ================= PLANET LEXI: Word Burst and spelling ================= */
 const PICWORDS = {cat: 'cat', egg: 'egg', bow: 'bow', bone: 'bone', milk: 'milk', moon: 'moon', star: 'star', ball: 'ball', dino: 'dino', gift: 'gift', bulb: 'bulb',
   apple: 'apple', bread: 'bread', juice: 'juice', donut: 'donut', grapes: 'grapes', cheese: 'cheese', rocket: 'rocket', carrot: 'carrot', banana: 'banana', cookie: 'cookie', basket: 'basket', rainbow: 'rainbow', cupcake: 'cupcake'};
-const CLOZE3 = [['because', 'I wore my coat ____ it was cold.'], ['friend', 'Mia is my best ____.'], ['school', 'We go to ____ on Monday.'], ['people', 'There were lots of ____ at the park.'], ['would', '____ you like some juice?'], ['could', 'I ____ not find my shoe.'], ['said', '"Hello," ____ the teacher.'], ['again', 'Can we play that game ____?'], ['after', 'We brush our teeth ____ breakfast.'], ['every', 'I read a book ____ night.'], ['little', 'The ____ kitten was very small.'], ['their', 'The children put on ____ hats.'], ['there', 'Look over ____!'], ['where', '____ is my pencil?'], ['which', '____ cake do you want?'], ['house', 'We live in a big ____.'], ['water', 'Fish swim in the ____.'], ['brother', 'My ____ is two years older than me.'], ['sister', 'My baby ____ is learning to walk.'], ['mother', 'My ____ cooks dinner.'], ['teacher', 'Our ____ reads us a story.'], ['morning', 'I eat breakfast in the ____.'], ['night', 'The moon comes out at ____.'], ['light', 'Turn on the ____, it is dark.'], ['write', 'I can ____ my name.'], ['white', 'Snow is ____.'], ['animal', 'A dog is an ____.'], ['garden', 'Flowers grow in the ____.'], ['happy', 'I feel ____ on my birthday.'], ['purple', 'Mix red and blue to make ____.']];
+const CLOZE3 = [['because', 'I wore my coat ____ it was cold.'], ['friend', 'Mia is my best ____.'], ['school', 'We go to ____ on Monday.'], ['people', 'There were lots of ____ at the park.'], ['would', '____ you like some juice?'], ['could', 'I ____ not find my shoe.'], ['said', '"Hello," ____ the teacher.'], ['again', 'Can we play that game ____?'], ['after', 'We brush our teeth ____ breakfast.'], ['every', 'I read a book ____ night.'], ['little', 'The ____ kitten was very small.'], ['their', 'The children put on ____ hats.'], ['there', 'Look over ____!'], ['where', '____ is my pencil?'], ['which', '____ cake do you want?'], ['house', 'We live in a big ____.'], ['water', 'Fish swim in the ____.'], ['brother', 'My ____ is two years older than me.'], ['sister', 'My baby ____ is learning to walk.'], ['mother', 'My ____ cooks dinner.'], ['teacher', 'Our ____ reads us a story.'], ['morning', 'I eat breakfast in the ____.'], ['night', 'The stars come out at ____.'], ['light', 'Turn on the ____, it is dark.'], ['write', 'I can ____ my name.'], ['white', 'Snow is ____.'], ['animal', 'A dog is an ____.'], ['garden', 'Flowers grow in the ____.'], ['happy', 'I feel ____ on my birthday.'], ['purple', 'Mix red and blue to make ____.']];
 const CLOZE4 = [['Wednesday', 'The day after Tuesday is ____.'], ['February', 'The second month of the year is ____.'], ['beautiful', 'The rainbow looked ____.'], ['different', 'A cat and a dog are ____ animals.'], ['important', 'It is ____ to wash your hands.'], ['favourite', 'Blue is my ____ colour.'], ['colour', 'What ____ is the sky?'], ['through', 'The ball went ____ the window.'], ['thought', 'I ____ about my holiday.'], ['enough', 'Do we have ____ chairs for everyone?'], ['believe', 'I can\'t ____ it is snowing!'], ['together', 'We played the game ____.'], ['answer', 'Put up your hand to ____ the question.'], ['library', 'We borrow books from the ____.'], ['breakfast', 'I eat cereal for ____.'], ['remember', 'Did you ____ your lunch box?'], ['surprise', 'The party was a big ____.'], ['weather', 'The ____ is sunny today.'], ['kitchen', 'We cook food in the ____.'], ['umbrella', 'Take an ____ in case it rains.']];
 const ALPHA = 'abcdefghijklmnopqrstuvwxyz';
 const BL = '<span class="blank">___</span>';
@@ -329,17 +344,20 @@ function qBurstPic(size, maxLen = 99, minLen = 0){ const ks = Object.keys(PICWOR
   return burstQ(PICWORDS[k], `<div style="display:flex;align-items:center;gap:18px">${isprite(k, 6)}<span>Spell this word!</span></div>`, size); }
 function qBurstCloze(list, size){ const [w, s] = pick(list); const q = burstQ(w, s.replace('____', clozeBoxes(w, [])), size); q.tpl = s; q.fill = w; return q; }
 const clozeBoxes = (w, typed) => `<span class="blank bxs">${w.split('').map((c, i) => `<i class="bx">${typed[i] || '&nbsp;'}</i>`).join('')}</span>`;
-function qFirstSound(){ const ks = shuffle(Object.keys(PICWORDS)); const k = ks[0]; const a = PICWORDS[k][0]; const others = shuffle(ALPHA.split('').filter(c => c !== a && 'aeiouxqzy'.indexOf(c) < 0)).slice(0, 2);
+/* phonics: skip words that start with a two-letter sound (ch, sh, th), and never offer a letter that makes the same sound */
+const PHON_OK = k => !/^(ch|sh|th|wh|ph)/.test(PICWORDS[k]);
+const SAME_SOUND = {c: 'kqs', k: 'cq', g: 'j', j: 'g', s: 'cz', z: 's', f: 'v', v: 'f'};
+function qFirstSound(){ const ks = shuffle(Object.keys(PICWORDS).filter(PHON_OK)); const k = ks[0]; const a = PICWORDS[k][0]; const others = shuffle(ALPHA.split('').filter(c => c !== a && 'aeiouxqzy'.indexOf(c) < 0 && (SAME_SOUND[a] || '').indexOf(c) < 0)).slice(0, 2);
   return {t: `What sound does it start with?`, pic: isprite(k, 6), a, ch: shuffle([a, ...others]), mcq: true, h: [`Say the word slowly: ${PICWORDS[k]}.`, `Listen to the very first sound.`, 'Say only that first sound. Which letter makes it?']}; }
 function qLetterTap(){ const a = pick('ABCDEFGHIJKLMNOPRSTW'.split('')); const ch = shuffle([a, ...shuffle('ABCDEFGHIJKLMNOPRSTW'.split('').filter(c => c !== a)).slice(0, 2)]);
   return {t: `Tap the letter <b style="font-size:1.3em">${a}</b>`, a, ch, mcq: true, h: ['Look at the shape of the letter.', `${a} looks like this: ${a}${a.toLowerCase()}.`, 'Ask a grown-up to say it with you.']}; }
-function qPicStarts(){ const ks = shuffle(Object.keys(PICWORDS)); const k = ks[0]; const a = PICWORDS[k][0]; const others = ks.filter(x => PICWORDS[x][0] !== a).slice(0, 1); const o = {}; shuffle([k, ...others]).forEach(x => o[x] = `<div style="padding:6px">${isprite(x, 5)}</div>`);
+function qPicStarts(){ const ks = shuffle(Object.keys(PICWORDS).filter(PHON_OK)); const k = ks[0]; const a = PICWORDS[k][0]; const others = ks.filter(x => PICWORDS[x][0] !== a).slice(0, 1); const o = {}; shuffle([k, ...others]).forEach(x => o[x] = `<div style="padding:6px">${isprite(x, 5)}</div>`);
   return {t: `Which one starts with <b>${a}</b>?`, picCh: true, a: k, ch: Object.keys(o), opts: o, mcq: true, al: PICWORDS[k], h: ['Say each word out loud.', `Listen for the "${a}" sound at the start.`, `${a}… ${a}…`]}; }
 function qNextLetter(){ const i = rnd(0, 23); const a = ALPHA[i + 1]; return {t: `Which letter comes after <b>${ALPHA[i]}</b>?<div class="seq">${i ? ALPHA[i - 1] + ', ' : ''}${ALPHA[i]}, ${BL}</div>`, a, ch: shuffle([a, ALPHA[i + 2], ALPHA[Math.max(0, i - 1)] === ALPHA[i] ? 'z' : ALPHA[Math.max(0, i - 1)]].filter((v, j, x) => x.indexOf(v) === j)), mcq: true, h: ['Sing the alphabet song.', `… ${ALPHA[Math.max(0, i - 1)]}, ${ALPHA[i]}, ?`, 'Keep singing from that letter.']}; }
 const RHYMES = [['cat', 'hat', ['dog', 'cup']], ['sun', 'run', ['bed', 'map']], ['dog', 'log', ['pen', 'cat']], ['bee', 'tree', ['car', 'shoe']], ['cake', 'lake', ['fish', 'book']], ['star', 'car', ['moon', 'bell']], ['moon', 'spoon', ['star', 'ship']], ['fox', 'box', ['pig', 'hen']], ['bell', 'shell', ['ball', 'nut']], ['mouse', 'house', ['cheese', 'bird']], ['night', 'light', ['day', 'sun']], ['frog', 'log', ['fish', 'cat']]];
 function qRhyme(){ const [w, a, o] = pick(RHYMES); return {t: `${ins(`Which word rhymes with <b>${w}</b>?`)}<b>${w}</b> rhymes with ${BL}.`, a, ch: shuffle([a, ...o]), mcq: true, h: [(w === 'cat' || a === 'hat' ? 'Rhyming words sound the same at the end, like dog and log.' : 'Rhyming words sound the same at the end, like cat and hat.'), `Take away the first sound of "${w}". You are left with "-${rime(w)}".`, `Which word also ends with "-${rime(w)}"?`]}; }
 const rime = w => { const i = w.search(/[aeiou]/); return w.slice(i < 0 ? 0 : i); };
-const MISSPELL = {because: ['becuase', 'becos'], friend: ['freind', 'frend'], said: ['sed', 'siad'], school: ['scool', 'skool'], people: ['peeple', 'peopel'], would: ['wud', 'woud'], again: ['agen', 'agian'], their: ['thier', 'ther'], beautiful: ['beatiful', 'beautifull'], different: ['diffrent', 'diferent'], Wednesday: ['Wensday', 'Wednsday'], February: ['Febuary', 'Febrary'], favourite: ['favrite', 'favorit'], colour: ['culler', 'colur'], through: ['thru', 'throgh'], enough: ['enuff', 'enogh'], believe: ['beleive', 'belive'], library: ['libary', 'liberry'], surprise: ['suprise', 'surprize'], answer: ['anser', 'answur']};
+const MISSPELL = {because: ['becuase', 'becos'], friend: ['freind', 'frend'], said: ['sed', 'siad'], school: ['scool', 'skool'], people: ['peeple', 'peopel'], would: ['wud', 'woud'], again: ['agen', 'agian'], their: ['thier', 'ther'], beautiful: ['beatiful', 'beautifull'], different: ['diffrent', 'diferent'], Wednesday: ['Wensday', 'Wednsday'], February: ['Febuary', 'Febrary'], favourite: ['favrite', 'favorit'], colour: ['culler', 'colur'], through: ['thru', 'throgh'], enough: ['enuff', 'enogh'], believe: ['beleive', 'belive'], library: ['libary', 'liberry'], surprise: ['suprise', 'serprise'], answer: ['anser', 'answur']};
 const SPELLTIP = {because: 'be-cause: Big Elephants Can Always Understand Small Elephants.', friend: 'A friend is a friend to the END: f-r-i-END.', said: '"said" sounds like "sed" but is spelt with "ai".', school: '"school" starts with s-c-h, like "scheme".', people: 'peo-ple: there is an "o" hiding after "pe".', would: 'would sounds like "wood" but ends like "could" and "should".', again: 'a + gain = again.', their: '"their" has "the" at the start, then "ir".', beautiful: 'beau-ti-ful: "beau" is b-e-a-u.', different: 'dif-fer-ent: double f, then "er".', Wednesday: 'Say it in parts: Wed-nes-day.', February: 'Feb-ru-ar-y: there is an "r" after "Feb".', favourite: 'fa-vour-ite: it has "our", like "colour".', colour: 'col-our: it ends in "our".', through: 'through ends with the same four letters as "rough" and "tough".', enough: 'enough sounds like "e-nuff", but the "uff" sound is spelt "ough".', believe: 'Never beLIEve a LIE: "lie" is inside believe.', library: 'li-brar-y: there are two r\'s.', surprise: 'sur-prise: it starts with "sur".', answer: 'answer has a silent "w": ans-w-er.'};
 function qSpelling(){ const [w, bad] = pick(Object.entries(MISSPELL)); return {t: 'Which word is spelt correctly?', a: w, ch: shuffle([w, ...bad]), mcq: true, h: ['Say each word in your head and look at it letter by letter.', SPELLTIP[w] || `It starts with "${w.slice(0, 2)}".`, 'Look for the letters that are often missed or swapped. Which word has them all?']}; }
 const PLURALS = [['cat', 'cats', 's'], ['dog', 'dogs', 's'], ['book', 'books', 's'], ['box', 'boxes', 'es'], ['bus', 'buses', 'es'], ['dish', 'dishes', 'es'], ['watch', 'watches', 'es'], ['fox', 'foxes', 'es'],
@@ -353,27 +371,27 @@ function pluralHints(w, p, r){
   return [`${w} is a special word. It does not add -s. The word changes inside.`, `Think of a song or story: one ${w}, two … ?`, `It starts with "${p.slice(0, 2)}".`];
 }
 function qPluralOf(...rules){ return qPlural(PLURALS.filter(x => rules.includes(x[2]))); }
-function qPlural(list = PLURALS){ const [s, p, r] = pick(list); const wrong = [s + 's', s + 'es', s.replace(/y$/, 'ys'), s.replace(/f$/, 'fs')].filter(v => v !== p); return {t: `One ${s}, two ${BL}.`, a: p, ch: shuffle([p, ...[...new Set(wrong)].slice(0, 2)]), mcq: true, h: pluralHints(s, p, r)}; }
-const OPPOS = [['hot', 'cold', 'Soup is hot. Ice is …'], ['big', 'small', 'An elephant is big. An ant is …'], ['up', 'down', 'A rocket goes up. Rain falls …'], ['fast', 'slow', 'A cheetah is fast. A snail is …'], ['happy', 'sad', 'You smile when you are happy. You cry when you are …'], ['day', 'night', 'The sun shines in the day. The moon shines at …'],
+function qPlural(list = PLURALS){ const [s, p, r] = pick(list); const wrong = [s + 's', s + 'es', s.replace(/y$/, 'ys'), s.replace(/f$/, 'fs')].filter(v => v !== p && !(s === 'fish' && v === 'fishes')); return {t: `One ${s}, two ${BL}.`, a: p, ch: shuffle([p, ...[...new Set(wrong)].slice(0, 2)]), mcq: true, h: pluralHints(s, p, r)}; }
+const OPPOS = [['hot', 'cold', 'Soup is hot. Ice is …'], ['big', 'small', 'An elephant is big. An ant is …'], ['up', 'down', 'A rocket goes up. Rain falls …'], ['fast', 'slow', 'A cheetah is fast. A snail is …'], ['happy', 'sad', 'You smile when you are happy. You cry when you are …'], ['day', 'night', 'The sun shines in the day. The stars twinkle at …'],
   ['open', 'closed', 'The shop is open in the day. At night the shop is …'], ['full', 'empty', 'A full cup has lots of water. A cup with nothing in it is …'], ['old', 'new', 'Grandpa\'s shoes are old. Shoes from the shop today are …'], ['wet', 'dry', 'After swimming you are wet. After a towel you are …'], ['loud', 'quiet', 'A drum is loud. A whisper is …'], ['early', 'late', 'If you come before the bell, you are early. After the bell, you are …'], ['tall', 'short', 'A giraffe is tall. A puppy is …'], ['heavy', 'light', 'A rock is heavy. A feather is …']];
-function qOpposite(){ const [w, a, clue] = pick(OPPOS); const others = shuffle(OPPOS.filter(x => x[0] !== w && x[1] !== a)).slice(0, 2).map(x => x[1]); return {t: `The opposite of <b>${w}</b> is ${BL}.`, a, ch: shuffle([a, ...others]), mcq: true, h: [(['up', 'down'].includes(w) ? 'Opposite means completely different, like big and small.' : 'Opposite means completely different, like up and down.'), clue, `Try each word: "${w}" and "…". Which one is the very different one?`]}; }
+function qOpposite(){ const [w, a, clue] = pick(OPPOS); const CLASH = {big: ['short'], tall: ['small'], small: ['short'], short: ['small'], light: ['dark'], old: ['young'], early: ['slow'], fast: ['late'], slow: ['early'], late: ['fast']}; const others = shuffle(OPPOS.filter(x => x[0] !== w && x[1] !== a && !(CLASH[w] || []).includes(x[1]) && !(CLASH[a] || []).includes(x[1]))).slice(0, 2).map(x => x[1]); return {t: `The opposite of <b>${w}</b> is ${BL}.`, a, ch: shuffle([a, ...others]), mcq: true, h: [(['up', 'down'].includes(w) ? 'Opposite means completely different, like big and small.' : 'Opposite means completely different, like up and down.'), clue, `Try each word: "${w}" and "…". Which one is the very different one?`]}; }
 const PAST = [['jump', 'jumped', 'ed'], ['play', 'played', 'ed'], ['walk', 'walked', 'ed'], ['cook', 'cooked', 'ed'], ['bake', 'baked', 'd'], ['dance', 'danced', 'd'], ['smile', 'smiled', 'd'],
   ['run', 'ran', 'x'], ['swim', 'swam', 'x'], ['eat', 'ate', 'x'], ['go', 'went', 'x'], ['see', 'saw', 'x'], ['sing', 'sang', 'x'], ['write', 'wrote', 'x'], ['sleep', 'slept', 'x'], ['make', 'made', 'x'], ['take', 'took', 'x'], ['drink', 'drank', 'x']];
 function pastHints(w, a, r){
   if (r === 'ed') return ['Yesterday means it already happened, so we use the past tense.', `Most action words add -ed for the past: ${w === 'jump' ? 'play → played' : 'jump → jumped'}.`, `${w} + ed = ?`];
   if (r === 'd') return ['Yesterday means it already happened, so we use the past tense.', `${w} already ends in "e", so we only add -d.`, `${w} + d = ?`];
   if (w === 'go') return ['Yesterday means it already happened.', '"go" is a special word. Its past tense is a completely new word.', 'Today I go to school. Yesterday I w… to school.'];
-  return ['Yesterday means it already happened.', `"${w}" is a special word. It does not add -ed. The sound in the middle changes.`, `It starts with "${a.slice(0, 2)}". Say: yesterday I ${a.slice(0, 2)}…`];
+  return ['Yesterday means it already happened.', `"${w}" is a special word. It does not add -ed. It changes in its own way.`, `It starts with "${a.slice(0, 2)}". Say: yesterday I ${a.slice(0, 2)}…`];
 }
 function qPast(){ const [w, a, r] = pick(PAST); const e = w.endsWith('e'); const wrong = shuffle([e ? w + 'd' : w + 'ed', w + 's', e ? w.slice(0, -1) + 'ing' : w + 'ing'].filter(v => v !== a)).slice(0, 2); return {t: `Today I ${w}. Yesterday I ${BL}.`, a, ch: shuffle([a, ...wrong]), mcq: true, h: pastHints(w, a, r)}; }
 const HOMO = [['There', 'is a cat on the wall.', ['Their', 'They\'re'], '"There" tells us where something is.'], ['two', 'I have ___ hands.', ['to', 'too'], '"two" is the number 2.'], ['to', 'We went ___ the park.', ['two', 'too'], '"to" shows where we are going.'],
-  ['their', 'The children ate ___ lunch.', ['there', 'they\'re'], '"their" means it belongs to them.'], ['too', 'I want to come ___!', ['to', 'two'], '"too" means "also".'], ['see', 'I can ___ the sea.', ['sea', 'sees'], '"see" is what you do with your eyes.'], ['right', 'Write with your ___ hand.', ['write', 'rite'], '"right" is the opposite of left.'], ['sea', 'Fish swim in the ___.', ['see', 'she'], '"sea" is a lot of salty water.'], ['hear', 'I can ___ the birds.', ['here', 'hair'], '"hear" is what you do with your ear. Look: h-EAR!']];
+  ['their', 'The children ate ___ lunch.', ['there', 'they\'re'], '"their" means it belongs to them.'], ['too', 'I want to come ___!', ['to', 'two'], '"too" means "also".'], ['see', 'I can ___ the sea.', ['sea', 'sees'], '"see" is what you do with your eyes.'], ['right', 'Write with your ___ hand.', ['write', 'rite'], '"right" is the opposite of left.'], ['sea', 'Fish swim in the ___.', ['see', 'sees'], '"sea" is a lot of salty water.'], ['hear', 'I can ___ the birds singing.', ['here'], '"hear" is what you do with your ear. Look: h-EAR!']];
 function qHomophone(){ const [a, s, o, tip] = pick(HOMO); const t = s.includes('___') ? s.replace('___', BL) : `${BL} ${s}`; return {t: 'Which word fits?<br>' + t, a, ch: shuffle([a, ...o]), mcq: true, h: ['These words sound the same but have different meanings and spellings.', 'Read the sentence. What does the missing word need to mean?', [a, ...o].map(x => `"${x}" ${HOMO_MEAN[x.toLowerCase()] || ''}`).sort().join('; ') + '.']}; }
 const HOMO_MEAN = {there: 'means a place', their: 'means it belongs to them', "they're": 'means they are', two: 'is the number 2', to: 'means going towards', too: 'means also', see: 'is what you do with your eyes', sea: 'is the big salty water', sees: 'is for he or she: she sees', right: 'is the opposite of left', write: 'is what you do with a pencil', rite: 'is a special ceremony', she: 'means a girl or woman', hear: 'is what you do with your ears', here: 'means this place', hair: 'grows on your head'};
-const PREP = [['in', 'The cat is ___ the box.', 'inside it'], ['on', 'The book is ___ the table.', 'touching the top of it'], ['under', 'The ball is ___ the chair.', 'below it'], ['behind', 'The dog is hiding ___ the tree.', 'at the back of it'], ['between', 'Mum sits ___ Dad and me.', 'in the middle of two things'], ['next to', 'I sit ___ my friend.', 'right beside them']];
-function qPrep(){ const [a, s, mean] = pick(PREP); const o = shuffle(PREP.filter(x => x[0] !== a)).slice(0, 2).map(x => x[0]); return {t: s.replace('___', BL), a, ch: shuffle([a, ...o]), mcq: true, h: ['Position words tell us where something is.', 'Picture it in your head. Where is it?', `The word we need means "${mean}".`]}; }
-const CONJ = [['and', 'I like apples ___ bananas.', 'adds another thing'], ['but', 'I wanted to play, ___ it was raining.', 'shows something different or unexpected'], ['because', 'I wore my jacket ___ it was cold.', 'gives a reason (why?)'], ['so', 'It was raining, ___ we stayed inside.', 'tells what happened next as a result'], ['or', 'Do you want milk ___ juice?', 'gives a choice']];
-function qConj(){ const [a, s, mean] = pick(CONJ); const o = shuffle(CONJ.filter(x => x[0] !== a)).slice(0, 2).map(x => x[0]); return {t: 'Which joining word fits?<br>' + s.replace('___', BL), a, ch: shuffle([a, ...o]), mcq: true, h: ['Joining words (conjunctions) join two ideas into one sentence.', 'Read both parts of the sentence. How are they linked?', `We need a word that ${mean}.`]}; }
+const PREP = [['in', 'Put the milk ___ the fridge to keep it cold.', 'inside it', ['under', 'between']], ['on', 'I wear my hat ___ my head.', 'touching the top of it', ['under', 'between']], ['under', 'We stay dry ___ the umbrella when it rains.', 'below it', ['on', 'between']], ['behind', 'The sun went ___ a cloud, so we could not see it.', 'at the back of it', ['on', 'next to']], ['between', 'The letter B comes ___ A and C.', 'in the middle of two things', ['on', 'under']], ['next to', 'In class, I sit ___ my best friend.', 'right beside them', ['under', 'on']]];
+function qPrep(){ const [a, s, mean, o] = pick(PREP); return {t: s.replace('___', BL), a, ch: shuffle([a, ...o]), mcq: true, h: ['Position words tell us where something is.', 'Picture it in your head. Where is it?', `The word we need means "${mean}".`]}; }
+const CONJ = [['and', 'I like apples ___ bananas.', 'adds another thing', ['because', 'so']], ['but', 'I wanted to play outside, ___ it was raining.', 'shows something different or unexpected', ['or', 'so']], ['because', 'I wore my jacket ___ it was cold.', 'gives a reason (why?)', ['but', 'or']], ['so', 'It was raining, ___ we stayed inside.', 'tells what happened next as a result', ['but', 'or']], ['or', 'Do you want milk ___ juice?', 'gives a choice', ['but', 'so']]];
+function qConj(){ const [a, s, mean, o] = pick(CONJ); return {t: 'Which joining word fits?<br>' + s.replace('___', BL), a, ch: shuffle([a, ...o]), mcq: true, h: ['Joining words (conjunctions) join two ideas into one sentence.', 'Read both parts of the sentence. How are they linked?', `We need a word that ${mean}.`]}; }
 
 RENDER.burst = q => {
   if (!RUN.bs || RUN.bs.q !== q) RUN.bs = {q, used: []};
@@ -409,7 +427,7 @@ const zh = (c, p) => `<ruby class="zh">${c}<rt>${p}</rt></ruby>`;
 /* a Chinese line with its pinyin underneath (for instructions and hints) */
 const zl = (c, p) => `<span class="zl">${c}</span>`; // instructions: Chinese only (pinyin only on answer options and the sentences being read)
 const ZNUM = [['一', 'yī'], ['二', 'èr'], ['三', 'sān'], ['四', 'sì'], ['五', 'wǔ'], ['六', 'liù'], ['七', 'qī'], ['八', 'bā'], ['九', 'jiǔ'], ['十', 'shí']];
-function znum(n){ if (n <= 10) return ZNUM[n - 1]; if (n < 20) return ['十' + ZNUM[n - 11][0], 'shí' + ZNUM[n - 11][1]]; return ['二十', 'èrshí']; }
+function znum(n){ if (n <= 10) return ZNUM[n - 1]; if (n < 20) return ['十' + ZNUM[n - 11][0], 'shí' + (n === 12 ? "'" : '') + ZNUM[n - 11][1]]; return ['二十', 'èrshí']; }
 function qZCount(max){ const n = rnd(1, max), it = pick(LIFT_ITEMS); const opts = {}; [...new Set([n, Math.max(1, n - 1), Math.min(10, n + 1), rnd(1, max)])].slice(0, 3).forEach(v => opts[v] = zh(...znum(v))); if (!opts[n]) opts[n] = zh(...znum(n));
   return {t: zl('有几个？', 'Yǒu jǐ gè?'), pic: picRow(it, n, n > 6 ? 3 : 4), picCh: true, a: String(n), ch: shuffle(Object.keys(opts)), opts, mcq: true, al: znum(n)[0] + ' ' + znum(n)[1],
     h: [zl('用手指一个一个地数。', 'Yòng shǒuzhǐ yí gè yí gè de shǔ.'), zl('一、二、三、四、五……数到最后一个。', 'Yī, èr, sān, sì, wǔ … shǔ dào zuìhòu yí gè.'), zl(`你数到了 ${znum(n)[1]} 吗？`, `Nǐ shǔ dào le ${znum(n)[1]} ma?`)]}; }
@@ -430,22 +448,24 @@ const MW_TIP = {'只': ['小动物常用“只”。', 'Xiǎo dòngwù cháng y�
   '棵': ['树和草用“棵”。', 'Shù hé cǎo yòng "kē".'], '座': ['很大、不会动的东西，像山和桥，用“座”。', 'Hěn dà, bú huì dòng de dōngxi, xiàng shān hé qiáo, yòng "zuò".'], '片': ['薄薄的、一片一片的东西用“片”。', 'Báobáo de, yí piàn yí piàn de dōngxi yòng "piàn".'], '匹': ['马用“匹”。', 'Mǎ yòng "pǐ".']};
 function qLiang(hard){
   const list = hard ? LIANG_HARD : LIANG_EASY; const [mw, mpy, n, npy, pic] = pick(list);
-  const others = shuffle([...new Set(list.map(x => x[0]).filter(x => x !== mw))]).slice(0, 2); const opts = {}; shuffle([mw, ...others]).forEach(x => opts[x] = zh(x, MW_PY[x]));
+  /* never offer a second measure word that also works (个 goes with almost anything) */
+  const ALSO = {'苹果': ['颗'], '鸡蛋': ['颗', '只'], '蛋糕': ['块', '片', '个'], '饼干': ['片', '个'], '星星': ['个'], '香蕉': ['条', '个'], '花': ['支', '枝', '把', '束'], '纸': ['片', '块'], '裤子': ['件'], '牛': ['条', '只'], '鱼': ['只'], '叶子': ['张'], '树': ['株'], '笔': ['根', '把'], '水': ['把', '瓶']};
+  const others = shuffle([...new Set(list.map(x => x[0]).filter(x => x !== mw && x !== '个' && !(ALSO[n] || []).includes(x)))]).slice(0, 2); const opts = {}; shuffle([mw, ...others]).forEach(x => opts[x] = zh(x, MW_PY[x]));
   return {t: `${ins('选一选，填量词：')}${zh('一', 'yī')} <span class="blank">＿</span> ${zh(n, npy)}`, pic: pic ? (IT[pic] ? isprite(pic, 5) : sprite(pic, 6)) : '', picCh: true, a: mw, ch: Object.keys(opts), opts, mcq: true, al: `一${mw}${n} (yī ${mpy} ${npy})`,
     h: [zl('量词放在数字和东西的中间。', 'Liàngcí fàng zài shùzì hé dōngxi de zhōngjiān.'), zl(...MW_TIP[mw]), zl(`读一读：一＿${n}。哪个最顺口？`, `Dú yi dú: yī ＿ ${npy}. Nǎge zuì shùnkǒu?`)]};
 }
-const WRITE_EASY = [['一', 'yī', '一个'], ['二', 'èr', '二月'], ['三', 'sān', '三个'], ['人', 'rén', '大人'], ['大', 'dà', '大小'], ['小', 'xiǎo', '小鸟'], ['口', 'kǒu', '口水'], ['日', 'rì', '生日'], ['月', 'yuè', '月亮'], ['山', 'shān', '大山'], ['水', 'shuǐ', '喝水'], ['火', 'huǒ', '火车'], ['木', 'mù', '木头'], ['上', 'shàng', '上学'], ['下', 'xià', '下雨'], ['中', 'zhōng', '中间'], ['天', 'tiān', '天空'], ['手', 'shǒu', '小手']];
+const WRITE_EASY = [['一', 'yī', '一个'], ['二', 'èr', '二月'], ['三', 'sān', '三个'], ['人', 'rén', '大人'], ['大', 'dà', '大小'], ['小', 'xiǎo', '小鸟'], ['口', 'kǒu', '门口'], ['日', 'rì', '生日'], ['月', 'yuè', '月亮'], ['山', 'shān', '大山'], ['水', 'shuǐ', '喝水'], ['火', 'huǒ', '火车'], ['木', 'mù', '木头'], ['上', 'shàng', '上学'], ['下', 'xià', '下雨'], ['中', 'zhōng', '中间'], ['天', 'tiān', '天空'], ['手', 'shǒu', '小手']];
 const WRITE_HARD = [['朋', 'péng', '朋友'], ['春', 'chūn', '春天'], ['想', 'xiǎng', '想一想'], ['好', 'hǎo', '你好'], ['我', 'wǒ', '我们'], ['们', 'men', '你们'], ['家', 'jiā', '家人'], ['学', 'xué', '学校'], ['爱', 'ài', '爱心'], ['看', 'kàn', '看书'], ['书', 'shū', '书包'], ['花', 'huā', '花朵'], ['雨', 'yǔ', '下雨'], ['鸟', 'niǎo', '小鸟'], ['鱼', 'yú', '金鱼'], ['红', 'hóng', '红色'], ['星', 'xīng', '星星'], ['飞', 'fēi', '飞机']];
 function qWrite(hard, memory){ const [c, p, word] = pick(hard ? WRITE_HARD : WRITE_EASY); const wpy = word.split('').map(x => x === c ? p : '').join(' ');
   return {kind: 'write', t: memory ? `${ins('写一写：')}<b style="font-size:1.3em">${p}</b><br><span style="font-size:22px">${word.replace(c, '＿')}</span>` : `${ins('描一描：')}${zh(c, p)}<br><span style="font-size:22px">${word}</span>`, ch1: c, py: p, word, memory, a: c, al: `${c} (${p})`,
     h: [zl('先写上面，再写下面；先写左边，再写右边。', 'Xiān xiě shàngmiàn, zài xiě xiàmiàn; xiān xiě zuǒbiān, zài xiě yòubiān.'), zl('横平竖直，写在田字格的中间。', 'Héng píng shù zhí, xiě zài tiánzìgé de zhōngjiān.'), memory ? `${zl('偷偷看一眼：', 'Tōutōu kàn yì yǎn:')} <span class="zh" style="font-size:40px">${c}</span>` : zl('沿着灰色的字慢慢描。', 'Yánzhe huīsè de zì mànmàn miáo.')]}; }
 const TIANCHONG = [['我每天坐校车___学校。', 'Wǒ měitiān zuò xiàochē ___ xuéxiào.', '去', ['来', '吃'], ['校车带我们到学校，我们“去”还是“来”？', 'Xiàochē dài wǒmen dào xuéxiào, wǒmen "qù" háishì "lái"?']], ['妈妈在厨房___饭。', 'Māma zài chúfáng ___ fàn.', '做', ['看', '跑'], ['在厨房里，妈妈怎么样才有饭吃？', 'Zài chúfáng lǐ, māma zěnmeyàng cái yǒu fàn chī?']],
-  ['小鸟在天上___。', 'Xiǎo niǎo zài tiān shàng ___.', '飞', ['游', '走'], ['小鸟用翅膀在天上做什么？', 'Xiǎo niǎo yòng chìbǎng zài tiān shàng zuò shénme?']], ['小鱼在水里___。', 'Xiǎo yú zài shuǐ lǐ ___.', '游', ['飞', '跳'], ['鱼在水里做什么？看看字的左边：三点水。', 'Yú zài shuǐ lǐ zuò shénme? Kànkan zì de zuǒbiān: sān diǎn shuǐ.']],
+  ['小鸟在天上___。', 'Xiǎo niǎo zài tiān shàng ___.', '飞', ['游', '走'], ['小鸟用翅膀在天上做什么？', 'Xiǎo niǎo yòng chìbǎng zài tiān shàng zuò shénme?']], ['小鱼在水里___。', 'Xiǎo yú zài shuǐ lǐ ___.', '游', ['飞', '走'], ['鱼在水里做什么？看看字的左边：三点水。', 'Yú zài shuǐ lǐ zuò shénme? Kànkan zì de zuǒbiān: sān diǎn shuǐ.']],
   ['下雨了，我打开___。', 'Xià yǔ le, wǒ dǎkāi ___.', '伞', ['鞋', '笔'], ['下雨的时候，什么东西可以挡雨？', 'Xià yǔ de shíhou, shénme dōngxi kěyǐ dǎng yǔ?']], ['我和朋友一起___球。', 'Wǒ hé péngyou yìqǐ ___ qiú.', '踢', ['喝', '读'], ['我们用脚玩球。哪个字有“足”字旁？', 'Wǒmen yòng jiǎo wán qiú. Nǎge zì yǒu "zú" zì páng?']],
   ['哥哥在房间里___书。', 'Gēge zài fángjiān lǐ ___ shū.', '看', ['吃', '洗'], ['书是用眼睛来做什么的？', 'Shū shì yòng yǎnjing lái zuò shénme de?']], ['冬天很___，我们穿大衣。', 'Dōngtiān hěn ___, wǒmen chuān dàyī.', '冷', ['热', '高'], ['为什么要穿大衣？天气怎么样？', 'Wèishénme yào chuān dàyī? Tiānqì zěnmeyàng?']],
   ['我渴了，想___水。', 'Wǒ kě le, xiǎng ___ shuǐ.', '喝', ['吃', '写'], ['渴了要做什么？哪个字有“口”字旁？', 'Kě le yào zuò shénme? Nǎge zì yǒu "kǒu" zì páng?']], ['老师在白板上___字。', 'Lǎoshī zài báibǎn shàng ___ zì.', '写', ['唱', '洗'], ['老师用笔在白板上做什么？', 'Lǎoshī yòng bǐ zài báibǎn shàng zuò shénme?']],
-  ['天黑了，月___出来了。', 'Tiān hēi le, yuè___ chūlái le.', '亮', ['光', '白'], ['晚上天上的“月___”，是什么？', 'Wǎnshang tiān shàng de "yuè ___", shì shénme?']], ['我饿了，想___饭。', 'Wǒ è le, xiǎng ___ fàn.', '吃', ['喝', '穿'], ['饿了要做什么？饭是用来做什么的？', 'È le yào zuò shénme? Fàn shì yòng lái zuò shénme de?']]];
-const ZPY = {'去': 'qù', '来': 'lái', '吃': 'chī', '做': 'zuò', '看': 'kàn', '跑': 'pǎo', '飞': 'fēi', '游': 'yóu', '走': 'zǒu', '跳': 'tiào', '伞': 'sǎn', '鞋': 'xié', '笔': 'bǐ', '踢': 'tī', '喝': 'hē', '读': 'dú', '洗': 'xǐ', '冷': 'lěng', '热': 'rè', '高': 'gāo', '写': 'xiě', '唱': 'chàng', '亮': 'liàng', '光': 'guāng', '白': 'bái', '穿': 'chuān', '大': 'dà', '小': 'xiǎo', '多': 'duō', '少': 'shǎo', '上': 'shàng', '下': 'xià', '矮': 'ǎi', '长': 'cháng', '短': 'duǎn', '快': 'kuài', '慢': 'màn', '哭': 'kū', '笑': 'xiào', '黑': 'hēi', '出': 'chū', '进': 'jìn', '早': 'zǎo', '晚': 'wǎn', '远': 'yuǎn', '近': 'jìn', '开': 'kāi', '关': 'guān'};
+  ['天黑了，月___出来了。', 'Tiān hēi le, yuè___ chūlái le.', '亮', ['山', '白'], ['晚上天上的“月___”，是什么？', 'Wǎnshang tiān shàng de "yuè ___", shì shénme?']], ['我饿了，想___饭。', 'Wǒ è le, xiǎng ___ fàn.', '吃', ['喝', '穿'], ['饿了要做什么？饭是用来做什么的？', 'È le yào zuò shénme? Fàn shì yòng lái zuò shénme de?']]];
+const ZPY = {'去': 'qù', '来': 'lái', '吃': 'chī', '做': 'zuò', '看': 'kàn', '跑': 'pǎo', '飞': 'fēi', '游': 'yóu', '走': 'zǒu', '跳': 'tiào', '伞': 'sǎn', '鞋': 'xié', '笔': 'bǐ', '踢': 'tī', '喝': 'hē', '读': 'dú', '洗': 'xǐ', '冷': 'lěng', '热': 'rè', '高': 'gāo', '写': 'xiě', '唱': 'chàng', '亮': 'liàng', '光': 'guāng', '山': 'shān', '白': 'bái', '穿': 'chuān', '大': 'dà', '小': 'xiǎo', '多': 'duō', '少': 'shǎo', '上': 'shàng', '下': 'xià', '矮': 'ǎi', '长': 'cháng', '短': 'duǎn', '快': 'kuài', '慢': 'màn', '哭': 'kū', '笑': 'xiào', '黑': 'hēi', '出': 'chū', '进': 'jìn', '早': 'zǎo', '晚': 'wǎn', '远': 'yuǎn', '近': 'jìn', '开': 'kāi', '关': 'guān'};
 function qTian(){ const [s, py, a, o, tip] = pick(TIANCHONG); const opts = {}; shuffle([a, ...o]).forEach(x => opts[x] = zh(x, ZPY[x]));
   return {t: `${ins('选字填空：')}<span class="zh" style="font-size:34px">${s.replace('___', '<span class="blank">＿</span>')}</span><span class="py">${py}</span>`, picCh: true, a, ch: Object.keys(opts), opts, mcq: true, al: `${a} (${ZPY[a]})`, fillPy: ZPY[a],
     h: [zl('把每个字放进句子里，读一读。', 'Bǎ měi gè zì fàng jìn jùzi lǐ, dú yi dú.'), zl(...tip), zl(`答案的拼音是 ${ZPY[a]}。`, `Dá'àn de pīnyīn shì ${ZPY[a]}.`)]}; }
@@ -453,8 +473,8 @@ function qTian(){ const [s, py, a, o, tip] = pick(TIANCHONG); const opts = {}; s
 const FANYI = [['大', '小'], ['多', '少'], ['上', '下'], ['高', '矮'], ['长', '短'], ['快', '慢'], ['哭', '笑'], ['黑', '白'], ['出', '进'], ['早', '晚'], ['远', '近'], ['开', '关'], ['冷', '热'], ['来', '去']];
 function qFanyi(){ const [w, a] = shuffle(pick(FANYI)); const others = shuffle(FANYI.flat().filter(x => x !== w && x !== a)).slice(0, 2); const opts = {}; shuffle([a, ...others]).forEach(x => opts[x] = zh(x, ZPY[x]));
   return {t: `${ins('找反义词：')}<span style="font-size:44px">${zh(w, ZPY[w])}</span> ${zl('的反义词是', 'de fǎnyìcí shì')} <span class="blank">＿</span>`, picCh: true, a, ch: Object.keys(opts), opts, mcq: true, al: `${w} — ${a}`,
-    h: [zl('反义词的意思是完全相反的。', 'Fǎnyìcí de yìsi shì wánquán xiāngfǎn de.'), zl('比如：大和小，上和下。', 'Bǐrú: dà hé xiǎo, shàng hé xià.'), zl(`想一想：和“${w}”完全不一样的是哪个字？`, `Xiǎng yi xiǎng: hé "${ZPY[w]}" wánquán bù yíyàng de shì nǎge zì?`)]}; }
-const BIAODIAN = [['你叫什么名字', 'Nǐ jiào shénme míngzi', '？'], ['今天天气真好', 'Jīntiān tiānqì zhēn hǎo', '！'], ['我是一年级的学生', 'Wǒ shì yī niánjí de xuésheng', '。'], ['你喜欢吃苹果吗', 'Nǐ xǐhuan chī píngguǒ ma', '？'], ['哇，好漂亮的花啊', 'Wa, hǎo piàoliang de huā a', '！'], ['我家有三口人', 'Wǒ jiā yǒu sān kǒu rén', '。'], ['你今年几岁', 'Nǐ jīnnián jǐ suì', '？'], ['小心', 'Xiǎoxīn', '！'], ['妈妈买了苹果和香蕉', 'Māma mǎi le píngguǒ hé xiāngjiāo', '。'], ['这是谁的书包', 'Zhè shì shéi de shūbāo', '？'], ['太好了', 'Tài hǎo le', '！'], ['我每天早上七点起床', 'Wǒ měitiān zǎoshang qī diǎn qǐchuáng', '。']];
+    h: [zl('反义词的意思是完全相反的。', 'Fǎnyìcí de yìsi shì wánquán xiāngfǎn de.'), (['大', '小', '上', '下'].includes(w) ? zl('比如：快和慢，多和少。', 'Bǐrú: kuài hé màn, duō hé shǎo.') : zl('比如：大和小，上和下。', 'Bǐrú: dà hé xiǎo, shàng hé xià.')), zl(`想一想：和“${w}”完全不一样的是哪个字？`, `Xiǎng yi xiǎng: hé "${ZPY[w]}" wánquán bù yíyàng de shì nǎge zì?`)]}; }
+const BIAODIAN = [['你叫什么名字', 'Nǐ jiào shénme míngzi', '？'], ['哇，今天的天气真好啊', 'Wa, jīntiān de tiānqì zhēn hǎo a', '！'], ['我是一年级的学生', 'Wǒ shì yī niánjí de xuésheng', '。'], ['你喜欢吃苹果吗', 'Nǐ xǐhuan chī píngguǒ ma', '？'], ['哇，好漂亮的花啊', 'Wa, hǎo piàoliang de huā a', '！'], ['我家有三口人', 'Wǒ jiā yǒu sān kǒu rén', '。'], ['你今年几岁', 'Nǐ jīnnián jǐ suì', '？'], ['小心', 'Xiǎoxīn', '！'], ['妈妈买了苹果和香蕉', 'Māma mǎi le píngguǒ hé xiāngjiāo', '。'], ['这是谁的书包', 'Zhè shì shéi de shūbāo', '？'], ['哇，太好了', 'Wa, tài hǎo le', '！'], ['我每天早上七点起床', 'Wǒ měitiān zǎoshang qī diǎn qǐchuáng', '。']];
 function qBiao(){ const [s, py, a] = pick(BIAODIAN); const opts = {'。': '<span class="punc">。</span><small>句号<br>jùhào</small>', '？': '<span class="punc">？</span><small>问号<br>wènhào</small>', '！': '<span class="punc">！</span><small>感叹号<br>gǎntànhào</small>'};
   return {t: `${ins('选标点符号：')}<span class="zh" style="font-size:34px">${s}<span class="blank">＿</span></span><span class="py">${py}</span>`, picCh: true, a, ch: ['。', '？', '！'], opts, mcq: true, al: a, fill: a,
     h: [zl('读一读句子。它是在问问题，在说一件事，还是很惊讶、很高兴？', 'Dú yi dú jùzi. Tā shì zài wèn wèntí, zài shuō yí jiàn shì, háishì hěn jīngyà, hěn gāoxìng?'), zl('有“吗、什么、几、谁”的句子是问句，用问号？', 'Yǒu "ma, shénme, jǐ, shéi" de jùzi shì wènjù, yòng wènhào?'), zl('很惊讶、很高兴、要小心，用感叹号！说一件事，用句号。', 'Hěn jīngyà, hěn gāoxìng, yào xiǎoxīn, yòng gǎntànhào! Shuō yí jiàn shì, yòng jùhào.')]}; }
@@ -471,9 +491,10 @@ RENDER.write = q => {
   return `<div class="qcard" style="left:30px;top:90px;width:360px;min-height:150px"><div class="qt mid">${q.t}</div></div>
     <div style="position:absolute;left:30px;top:290px;width:360px;display:flex;flex-direction:column;gap:12px" id="wbtns">
       <div class="btn grey" data-act="wclear">${zl('擦掉', 'cā diào')}</div><div class="btn green" data-act="wdone">${zl('写好了', 'xiě hǎo le')}</div></div>
-    <div class="tzg" style="left:430px;top:88px">${q.memory ? '' : `<div class="ghost">${q.ch1}</div>`}<canvas id="wpad" width="440" height="440"></canvas></div>`;
+    <div class="tzg" style="left:430px;top:88px">${q.memory ? '' : `<div class="ghost" style="color:transparent">${q.ch1}</div><canvas id="wghost" width="440" height="440"></canvas>`}<canvas id="wpad" width="440" height="440"></canvas></div>`;
 };
 function wpadInit(){
+  const gc = stage.querySelector('#wghost'); if (gc && !gc.dataset.ok && RUN && RUN.q){ gc.dataset.ok = 1; const d = wTemplate(RUN.q.ch1, gc.width); const im = gc.getContext('2d').createImageData(gc.width, gc.width); for (let i = 0; i < d.length; i += 4) if (d[i + 3]){ im.data[i] = 42; im.data[i + 1] = 20; im.data[i + 2] = 64; im.data[i + 3] = d[i + 3] * .14; } gc.getContext('2d').putImageData(im, 0, 0); }
   const c = stage.querySelector('#wpad'); if (!c || c.dataset.ok) return; c.dataset.ok = 1; const x = c.getContext('2d'); x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = '#2a1440'; x.lineWidth = 18; let down = false, pts = 0;
   const pos = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * c.width / r.width, (e.clientY - r.top) * c.height / r.height]; };
   c.addEventListener('pointerdown', e => { down = true; c.setPointerCapture(e.pointerId); const [a, b] = pos(e); x.beginPath(); x.moveTo(a, b); x.lineTo(a + .1, b + .1); x.stroke(); });
@@ -481,13 +502,43 @@ function wpadInit(){
   c.addEventListener('pointerup', () => { down = false; });
 }
 ACT.wclear = () => { const c = stage.querySelector('#wpad'); if (c) c.getContext('2d').clearRect(0, 0, c.width, c.height); if (RUN) RUN.wpts = 0; };
+/* Checks the child's writing against the real character, so a scribble does not pass.
+   Both are turned into a 44 x 44 grid of cells. precision: how much of the ink is on the character.
+   recall: how much of the character is covered by ink. Tracing compares in place; writing from memory
+   is compared after fitting both into the same box, since it can be anywhere in the grid. */
+function wTemplate(ch, W, sc = 1, cx = W / 2, cy = W / 2){ const c = document.createElement('canvas'); c.width = c.height = W; const x = c.getContext('2d');
+  const g = stage.querySelector('.tzg .ghost'); const fam = (g && getComputedStyle(g).fontFamily) || '"PingFang SC","Noto Sans SC","WenQuanYi Zen Hei",sans-serif';
+  x.fillStyle = '#000'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.font = `${Math.round(330 * W / 428 * sc)}px ${fam}`;
+  const m = x.measureText(ch); const asc = m.actualBoundingBoxAscent || 0, desc = m.actualBoundingBoxDescent || 0;
+  x.fillText(ch, cx, cy + (asc - desc) / 2); return x.getImageData(0, 0, W, W).data; }
+function wGrid(data, W, N, min){ const cell = W / N, g = new Uint8Array(N * N), cnt = new Uint16Array(N * N);
+  for (let y = 0; y < W; y += 2) for (let x = 0; x < W; x += 2) if (data[(y * W + x) * 4 + 3] > 40) cnt[Math.floor(y / cell) * N + Math.floor(x / cell)]++;
+  const per = (cell / 2) * (cell / 2); for (let i = 0; i < N * N; i++) g[i] = cnt[i] >= per * min ? 1 : 0; return g; }
+function wBox(g, N){ let x0 = N, y0 = N, x1 = -1, y1 = -1; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (g[y * N + x]){ x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return x1 < 0 ? null : {x0, y0, x1, y1, w: x1 - x0 + 1, h: y1 - y0 + 1, cx: (x0 + x1 + 1) / 2, cy: (y0 + y1 + 1) / 2}; }
+function wFit(g, N){ let x0 = N, y0 = N, x1 = -1, y1 = -1; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (g[y * N + x]){ x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const out = new Uint8Array(N * N); if (x1 < 0) return out; const s = Math.max(x1 - x0 + 1, y1 - y0 + 1), ox = (s - (x1 - x0 + 1)) / 2, oy = (s - (y1 - y0 + 1)) / 2;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (g[y * N + x]) out[Math.min(N - 1, Math.floor((y - y0 + oy) * N / s)) * N + Math.min(N - 1, Math.floor((x - x0 + ox) * N / s))] = 1; return out; }
+function wDilate(g, N, r){ const out = new Uint8Array(N * N); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (g[y * N + x]) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++){ const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < N && Y < N) out[Y * N + X] = 1; } return out; }
+function wScore(q){ const c = stage.querySelector('#wpad'); if (!c) return {ok: true}; const W = c.width, N = 44;
+  const ink = wGrid(c.getContext('2d').getImageData(0, 0, W, W).data, W, N, .08); let tpl = wGrid(wTemplate(q.ch1, W), W, N, .15);
+  if (q.memory){ /* written from memory: it may be smaller or off-centre, so move and size the real character to match where the child wrote */
+    const bi = wBox(ink, N), bt = wBox(tpl, N);
+    if (bi && bt){ const cell = W / N, sc = Math.max(.35, Math.min(1.3, Math.max(bi.w, bi.h) / Math.max(bt.w, bt.h))); const tcx = W / 2 + (bi.cx - bt.cx * sc - N / 2 * (1 - sc)) * cell, tcy = W / 2 + (bi.cy - bt.cy * sc - N / 2 * (1 - sc)) * cell; tpl = wGrid(wTemplate(q.ch1, W, sc, tcx, tcy), W, N, .15); } }
+  const r = q.memory ? 2 : 1, td = wDilate(tpl, N, r), id = wDilate(ink, N, 2); let I = 0, Ion = 0, T = 0, Ton = 0;
+  /* allow the whole tracing to be a little off (one cell, about 10px) in any direction */
+  let bestOn = -1; for (const [sx, sy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]){ let on = 0; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++){ if (!ink[y * N + x]) continue; const X = x + sx, Y = y + sy; if (X >= 0 && Y >= 0 && X < N && Y < N && td[Y * N + X]) on++; } if (on > bestOn) bestOn = on; }
+  for (let i = 0; i < N * N; i++){ if (ink[i]) I++; if (tpl[i]){ T++; if (id[i]) Ton++; } } Ion = bestOn;
+  const precision = I ? Ion / I : 0, recall = T ? Ton / T : 1; /* too much ink for the character means scribbling */
+  const tooMuch = I > T * 2.6 + 20; return {precision, recall, ratio: T ? I / T : 0, ok: !tooMuch && precision >= (q.memory ? .78 : .84) && recall >= .75}; }
 ACT.wdone = () => { if (!RUN || RUN.busy) return; const q = RUN.q;
   if ((RUN.wpts || 0) < 8) return toast(zl('请先在田字格里写字！', 'Qǐng xiān zài tiánzìgé lǐ xiě zì!'), 1500);
+  const sc = wScore(q); RUN.wscore = sc;
+  if (!sc.ok){ toast(q.memory ? zl('看起来不太像哦。想一想字的样子，再写一次！', '') : zl('要沿着灰色的字描哦！再描一次。', ''), 2200); ACT.wclear(); return wrong(); }
   if (!q.memory){ RUN.wpts = 0; return right(); }
   modal(`<div style="display:flex;flex-direction:column;align-items:center;gap:12px">${zl('检查一下！', 'Jiǎnchá yíxià!')}<div style="display:flex;align-items:center;gap:20px"><div class="zh" style="font-size:110px;line-height:1.1">${q.ch1}</div><div style="font-size:22px">${q.py}<br>${q.word}</div></div>${zl('你写的一样吗？', 'Nǐ xiě de yíyàng ma?')}<div style="display:flex;gap:14px"><div class="btn grey" data-act="wagain">${zl('再写一次', 'zài xiě yí cì')}</div><div class="btn green" data-act="wgot">${zl('一样！', 'yíyàng!')}</div></div></div>`); };
 ACT.wgot = () => { closeModal(); RUN.wpts = 0; right(); };
 ACT.wagain = () => { closeModal(); ACT.wclear(); };
-SOLVE.write = q => { RUN.wpts = 20; if (q.memory){ ACT.wdone(); ACT.wgot(); } else ACT.wdone(); };
+SOLVE.write = q => { const c = stage.querySelector('#wpad'); if (c){ const x = c.getContext('2d'); const d = wTemplate(q.ch1, c.width); const img = x.createImageData(c.width, c.width); img.data.set(d); x.putImageData(img, 0, 0); } RUN.wpts = 20; if (q.memory){ ACT.wdone(); if (stage.querySelector('[data-act=wgot]') || document.querySelector('[data-act=wgot]')) ACT.wgot(); } else ACT.wdone(); };
 
 PLANETS.chinese = {name: 'PLANET CHINESE', cols: ['#fff3d6', '#ff5c5c', '#a81f2a'], ring: '#ffd23f', zh: true,
   type: id => { const n = +id; return n % 10 === 0 ? 'boss' : 'quiz'; },
@@ -546,14 +597,14 @@ function qCode(st){
   return {t: `<div style="font-size:22px;margin-bottom:6px">Crack the secret code!</div><div class="ckey">${key}</div><div class="code">${w.split('').map(c => `<div class="cbox">${isprite(map[c], 4.2)}</div>`).join('')}</div>`, a: w, ch: shuffle([w, ...decoys.slice(0, 2)]), mcq: true, codeQ: true,
     h: ['Use the key: find each picture in the key and write down its letter.', `The first picture is "${w[0]}".`, `The word starts "${w.slice(0, 2)}".`]};
 }
-const ICOL = {apple: 'red', strawberry: 'red', banana: 'yellow', cheese: 'yellow', star: 'yellow', carrot: 'orange', grapes: 'purple', milk: 'white', egg: 'white', dino: 'green', cupcake: 'pink', donut: 'pink', ball: 'red', rocket: 'white', moon: 'yellow', cat: 'yellow', juice: 'green', bread: 'brown', cookie: 'brown', bone: 'white', gift: 'pink', bulb: 'yellow', basket: 'pink', icecream: 'pink', rainbow: 'many colours', bow: 'pink'};
+const ICOL = {apple: 'red', strawberry: 'red', banana: 'yellow', cheese: 'yellow', star: 'yellow', carrot: 'orange', grapes: 'purple', milk: 'white', egg: 'white', dino: 'green', cupcake: 'pink', donut: 'pink', ball: 'many colours', rocket: 'white', moon: 'yellow', cat: 'yellow', juice: 'green', bread: 'brown', cookie: 'brown', bone: 'white', gift: 'pink', bulb: 'yellow', basket: 'pink', icecream: 'pink', rainbow: 'many colours', bow: 'pink'};
 function qISpy(st){
   const all = shuffle(Object.keys(ICOL)); let target, items, clue;
-  if (st === 0){ for (const t of all){ const col = ICOL[t]; const others = all.filter(k => k !== t && ICOL[k] !== col).slice(0, 7); if (others.length >= 7){ target = t; items = shuffle([t, ...others]); clue = `something <b>${col}</b>`; break; } } }
-  else { for (const t of all){ const l = t[0]; const others = all.filter(k => k !== t && k[0] !== l).slice(0, st >= 3 ? 11 : 9); if (others.length >= (st >= 3 ? 11 : 9)){ target = t; items = shuffle([t, ...others]); clue = `something beginning with <b>${l}</b>`; break; } } }
+  if (st === 0){ for (const t of all){ const col = ICOL[t]; const others = all.filter(k => k !== t && ICOL[k] !== col).slice(0, 7); if (others.length >= 7){ target = t; items = shuffle([t, ...others]); clue = col === 'many colours' ? 'something with <b>many colours</b>' : `something <b>${col}</b>`; break; } } }
+  else { for (const t of all){ const l = t[0]; const ALT = {bow: 'r', gift: 'p', juice: 'd', bulb: 'l', cookie: 'b', bread: 'l', basket: 'h', icecream: 'c', milk: 'b'}; const others = all.filter(k => k !== t && k[0] !== l && ALT[k] !== l).slice(0, st >= 3 ? 11 : 9); if (others.length >= (st >= 3 ? 11 : 9)){ target = t; items = shuffle([t, ...others]); clue = `something beginning with <b>${l}</b>`; break; } } }
   const pos = []; const cols = items.length > 8 ? 4 : 4; items.forEach((k, i) => pos.push([60 + (i % cols) * 220 + rnd(-30, 30), 250 + Math.floor(i / cols) * 105 + rnd(-10, 10)]));
   return {kind: 'ispy', t: `I spy with my little eye … ${clue}!`, items, pos, a: target, al: `the ${target === 'icecream' ? 'ice cream' : target === 'donut' ? 'doughnut' : target}`,
-    h: ['Look at every picture carefully.', st === 0 ? `Look for the ${ICOL[target]} one.` : `Say the name of each picture. Which starts with "${target[0]}"?`, `It is in the ${pos[items.indexOf(target)][0] < 480 ? 'left' : 'right'} half.`]};
+    h: ['Look at every picture carefully.', st === 0 ? (ICOL[target] === 'many colours' ? 'Look for the one with lots of different colours.' : `Look for the ${ICOL[target]} one.`) : `Say the name of each picture. Which starts with "${target[0]}"?`, `It is in the ${pos[items.indexOf(target)][0] < 480 ? 'left' : 'right'} half.`]};
 }
 RENDER.ispy = q => `<div class="qcard" style="left:130px;top:84px;width:700px;min-height:120px"><div class="qt mid">${q.t}</div></div>
   ${q.items.map((k, i) => `<div class="spy" id="spy${i}" data-act="spy:${i}" style="left:${q.pos[i][0]}px;top:${q.pos[i][1]}px">${isprite(k, 6)}</div>`).join('')}`;
@@ -565,7 +616,7 @@ const PCOLS = {r: '#ff4f6d', b: '#3fb6ff', y: '#ffd23f', g: '#6fdc5a', p: '#b57b
 function qPattern(st){
   if (st >= 2 && Math.random() < .55){ // number patterns
     const kinds = st === 2 ? [2, 5, 10, -1, -2] : st === 3 ? [3, 4, 5, 10, -5, -10, 25] : [3, 4, 6, 50, 100, -3, 'x2'];
-    const k = pick(kinds); let a0 = k === 'x2' ? rnd(1, 4) : k < 0 ? rnd(30, 60) : rnd(0, 20); const seq = [a0];
+    const k = pick(kinds); let a0 = k === 'x2' ? rnd(1, 4) : k < 0 ? rnd(-k * 4 + 1, -k * 4 + 40) : rnd(0, 20); const seq = [a0];
     for (let i = 0; i < 4; i++) seq.push(k === 'x2' ? seq[i] * 2 : seq[i] + k);
     const ans = seq.pop(); return {t: `What comes next?<div class="seq">${seq.join(', ')}, <span class="blank">?</span></div>`, a: ans, ch: choices(ans, 4, [ans + (k === 'x2' ? 2 : k), ans - 1]), mcq: true,
       h: ['Look at how each number changes.', k === 'x2' ? 'Each number is double the one before.' : `Find the difference between two numbers next to each other.`, k === 'x2' ? `${seq[3]} × 2 = ?` : `It goes ${k > 0 ? 'up' : 'down'} by ${Math.abs(k)} each time.`]};

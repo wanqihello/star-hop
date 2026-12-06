@@ -29,15 +29,15 @@ const H = n => Math.floor(n / 100), T = n => Math.floor(n % 100 / 10), O = n => 
 function columnAddHints(a, b){
   const o = O(a) + O(b), c1 = o > 9 ? 1 : 0, t = T(a) + T(b) + c1, c2 = t > 9 ? 1 : 0;
   const big = a >= 100 || b >= 100;
-  return [`Add in columns. Start with the ones: ${O(a)} + ${O(b)} = ${o}.${c1 ? ` That is more than 9, so write ${o % 10} and carry 1 ten.` : ''}`,
-    `Now the tens: ${T(a)} + ${T(b)}${c1 ? ' + 1 carried' : ''} = ${t} tens.${c2 ? ` Write ${t % 10} and carry 1 hundred.` : ''}`,
-    big ? `Last, the hundreds: ${H(a)} + ${H(b)}${c2 ? ' + 1 carried' : ''} = ${H(a) + H(b) + c2}. Put the digits together.` : `Put the tens and ones together.`];
+  return [`Add in columns. Start with the ones: ${O(a)} + ${O(b)}.${c1 ? ' That makes more than 9, so write the ones digit and carry 1 ten.' : ''}`,
+    `Now add the tens: ${T(a)} + ${T(b)}${c1 ? ' + the 1 you carried' : ''}.${c2 ? ' That makes 10 tens or more, so carry 1 hundred.' : ''}`,
+    big ? `Last, add the hundreds: ${H(a)} + ${H(b)}${c2 ? ' + the 1 you carried' : ''}. Then read your answer.` : `Put the tens and ones together.`];
 }
 function columnSubHints(a, b){
   const reg1 = O(a) < O(b), tA = T(a) - (reg1 ? 1 : 0), reg2 = tA < T(b);
-  return [`Subtract in columns, starting with the ones.${reg1 ? ` ${O(a)} is smaller than ${O(b)}, so change 1 ten into 10 ones: now ${O(a) + 10} ${MINUS} ${O(b)} = ${O(a) + 10 - O(b)}.` : ` ${O(a)} ${MINUS} ${O(b)} = ${O(a) - O(b)}.`}`,
-    `Now the tens: ${reg2 ? `${tA} is smaller than ${T(b)}, so change 1 hundred into 10 tens: ${tA + 10} ${MINUS} ${T(b)} = ${tA + 10 - T(b)}.` : `${tA} ${MINUS} ${T(b)} = ${tA - T(b)}.`}`,
-    a >= 100 ? `Last, the hundreds: ${H(a) - (reg2 ? 1 : 0)} ${MINUS} ${H(b)} = ${H(a) - (reg2 ? 1 : 0) - H(b)}. Put the digits together.` : `Put the tens and ones together. Check: add your answer to ${b}. Do you get ${a}?`];
+  return [`Subtract in columns, starting with the ones.${reg1 ? ` ${O(a)} is smaller than ${O(b)}, so first change 1 ten into 10 ones.` : ` ${O(a)} ${MINUS} ${O(b)}.`}`,
+    `Now the tens${reg1 ? ' (remember, you used 1 ten)' : ''}.${reg2 ? ` There are not enough tens, so change 1 hundred into 10 tens.` : ''}`,
+    a >= 100 ? `Last, the hundreds${reg2 ? ' (remember, you used 1 hundred)' : ''}. Check: add your answer to ${b}. Do you get ${a}?` : `Put the tens and ones together. Check: add your answer to ${b}. Do you get ${a}?`];
 }
 function qAdd(a, b, n = 4){
   const ans = a + b; let h;
@@ -121,10 +121,10 @@ function qFrac(){
       h: [`Both are cut into ${d} equal parts, so the pieces are the same size.`, 'Compare the top numbers: how many pieces do you have?', smallQ ? 'Fewer pieces of the same size is less. Pick the smaller top number.' : 'More pieces of the same size is more. Pick the bigger top number.']}; }
   const d = rnd(3, 12), p = rnd(1, d - 2), q = rnd(1, d - p - 0 > 1 ? d - p - 1 : 1); const opts = {}; [[p + q, d], [p + q, d + d], [p + q + 1, d]].forEach(([x, y]) => opts[`${x}/${y}`] = frac(x, y));
   return {t: `${frac(p, d)} + ${frac(q, d)} = ${QB}`, pic: fracBar(p, d) + fracBar(q, d, '#7fdcff'), a: `${p + q}/${d}`, ch: shuffle(Object.keys(opts)), mcq: true, fr: true,
-    h: [`The bottom numbers are the same, so the parts are the same size.`, `Keep the bottom number ${d}. Only add the top numbers.`, `${p} + ${q} = ${p + q}, so the answer is ? out of ${d}.`]};
+    h: [`The bottom numbers are the same, so the parts are the same size.`, `Keep the bottom number ${d}. Only add the top numbers.`, `Add the top numbers: ${p} + ${q}. Write that over ${d}.`]};
 }
 const SHAPEQ = [['triangle', 3, 3], ['square', 4, 4], ['rectangle', 4, 4], ['circle', 0, 0]];
-function qShapeSides(){ const [s, sides] = pick(SHAPEQ.slice(0, 3)); return {t: `How many sides does a <b>${s}</b> have?`, pic: shapeSvg(s === 'rectangle' ? 'square' : s, '#7fdcff', 6), a: sides, ch: shuffle([3, 4, 5]), mcq: true, h: ['A side is a straight line on the edge of the shape.', 'Put your finger on one side and go round, counting each straight line.', s === 'triangle' ? '"Tri" means three.' : 'Count: one, two, three … until you are back at the start.']}; }
+function qShapeSides(){ const [s, sides] = pick(SHAPEQ.slice(0, 3)); return {t: `How many sides does a <b>${s}</b> have?`, pic: shapeSvg(s, '#7fdcff', 6), a: sides, ch: shuffle([3, 4, 5]), mcq: true, h: ['A side is a straight line on the edge of the shape.', 'Put your finger on one side and go round, counting each straight line.', s === 'triangle' ? '"Tri" means three.' : 'Count: one, two, three … until you are back at the start.']}; }
 
 /* ---- Lift-off (age 3) picture questions ---- */
 const LIFT_ITEMS = ['apple', 'star', 'strawberry', 'cookie', 'cat', 'donut', 'ball', 'cupcake'];

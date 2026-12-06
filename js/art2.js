@@ -200,6 +200,7 @@ function groundCanvas(){
 /* Simple shapes for Lift-off (pixel grids) */
 function shapeGrid(kind, n = 11){
   const g = [];
+  if (kind === 'rectangle'){ const w = 16, h = 8; for (let y = 0; y < h; y++){ let r = ''; for (let x = 0; x < w; x++) r += (x === 0 || y === 0 || x === w - 1 || y === h - 1) ? 'k' : 'f'; g.push(r); } return g; }
   for (let y = 0; y < n; y++){ let r = ''; for (let x = 0; x < n; x++){
     const cx = x + .5 - n / 2, cy = y + .5 - n / 2; let inside = false, edge = false;
     if (kind === 'circle'){ const d = Math.hypot(cx, cy); inside = d <= n / 2; edge = d > n / 2 - 1.1; }
