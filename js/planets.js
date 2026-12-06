@@ -53,7 +53,7 @@ const STORIES = [
   ['{N} is at school. It is snack time in the middle of the morning.', 10, 10, 'The middle of the morning is am.'],
 ];
 function story(step){ const [txt, a, b, why] = pick(STORIES); const [N, He, his] = pick(KIDS);
-  const h = rnd(a, b), m = step >= 60 ? 0 : step * rnd(0, 60 / step - 1);
+  const h = rnd(a, b), m = step >= 60 ? 0 : step >= 30 ? step * rnd(0, 60 / step - 1) : step * rnd(1, 60 / step - 1);
   return {txt: txt.replace(/\{N\}/g, N).replace(/\{He\}/g, He).replace(/\{his\}/g, his), h, m, why}; }
 function storyChoices(h, m, step){
   const key = (a, b) => a + ':' + b; const s = new Map([[key(h, m), [h, m]]]);
@@ -77,7 +77,7 @@ const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const MDAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
-function randTime(step){ return [rnd(1, 12), step >= 60 ? 0 : step * rnd(0, 60 / step - 1)]; }
+function randTime(step){ return [rnd(1, 12), step >= 60 ? 0 : step >= 30 ? step * rnd(0, 60 / step - 1) : step * rnd(1, 60 / step - 1)]; }
 function timeChoices(h, m, step, n = 3){
   const key = (a, b) => a + ':' + b; const s = new Map([[key(h, m), [h, m]]]);
   const cands = shuffle([[h, (m + step) % 60], [h, (m + 60 - step) % 60], [(h % 12) + 1, m], [h === 1 ? 12 : h - 1, m], [m / 5 || 12, h * 5 % 60], [h, (m + 30) % 60]]);
@@ -125,7 +125,7 @@ function qAmPm(){
 }
 function addMins(h, m, d){ let t = (h % 12) * 60 + m + d; t = ((t % 720) + 720) % 720; return [Math.floor(t / 60) || 12, t % 60]; }
 function qDuration(level){
-  if (level === 3){ const h = rnd(1, 8), d = rnd(1, 3); return {t: `A film starts at ${h} pm and ends at ${h + d} pm. How many hours long is it?`, a: d, ch: choices(d, 3).filter(v => v > 0), mcq: true, h: ['Count on from the start time.', `${h} o'clock … ${h + 1} o'clock …`, 'Count how many jumps of one hour.']}; }
+  if (level === 3){ const h = rnd(1, 8), d = rnd(1, 3), m = 5 * rnd(1, 11); return {t: `A film starts at ${h}.${String(m).padStart(2, '0')} pm and ends at ${h + d}.${String(m).padStart(2, '0')} pm. How many hours long is it?`, a: d, ch: choices(d, 3).filter(v => v > 0), mcq: true, h: ['The minutes are the same at the start and the end, so it is a whole number of hours.', `Count on 1 hour at a time: ${h}.${String(m).padStart(2, '0')} pm → ${h + 1}.${String(m).padStart(2, '0')} pm is 1 hour …`, 'Count how many jumps of one hour you make.']}; }
   const h = rnd(13, 17), m = 5 * rnd(0, 11); const d = pick([10, 15, 20, 25, 30, 40, 45]); const at = x => { const t = h * 60 + m + x; return dTime(Math.floor(t / 60) % 24, t % 60); };
   if (Math.random() < .5) return {t: `A swimming lesson starts at ${dTime(h, m)} and ends at ${at(d)}. How many minutes long is it?`, a: d, ch: shuffle([d, d + 5, d - 5, d + 10]), mcq: true, h: ['Count on from the start time in 5s.', `From ${dTime(h, m)} count on 5 minutes at a time.`, `It is less than an hour.`]};
   return {t: `It is ${dTime(h, m)}. What time will it be in ${d} minutes?`, a: at(d), ch: shuffle([at(d), at(d + 5), at(d - 5), at(d + 60)]).filter((v, i, a) => a.indexOf(v) === i), mcq: true, h: [`Count on ${d} minutes.`, 'Remember there are 60 minutes in an hour.', `Start at ${dTime(h, m)} and jump on in 5s.`]};
@@ -139,10 +139,10 @@ function qConvert(){
   return {t: `Half an hour = ${QB} min`, a: 30, ch: [30, 50, 15], mcq: true, h: ['A whole hour is 60 minutes.', 'Half means 2 equal parts.', '60 split into 2 equal parts is …']};
 }
 /* P1: duration of one hour or half an hour */
-function qHalfHour(){ const [N, He] = pick(KIDS); const h = rnd(13, 17), m = pick([0, 30]); const half = Math.random() < .5; const d = half ? 30 : 60; const t = h * 60 + m + d; const end = dTime(Math.floor(t / 60), t % 60);
+function qHalfHour(){ const [N, He] = pick(KIDS); const h = rnd(13, 17), m = 5 * rnd(1, 11); const half = Math.random() < .5; const d = half ? 30 : 60; const t = h * 60 + m + d; const end = dTime(Math.floor(t / 60), t % 60);
   return {t: `${N}'s ${pick(['piano lesson', 'swimming class', 'art class', 'football practice'])} starts at ${dTime(h, m)}. It lasts ${half ? 'half an hour' : '1 hour'}. What time does it end?`, a: end,
     ch: shuffle([end, dTime(Math.floor((t + 30) / 60), (t + 30) % 60), dTime(Math.floor((t - 30) / 60) , (t - 30) % 60)].filter((v, i, x) => x.indexOf(v) === i)), mcq: true,
-    h: [half ? 'Half an hour is 30 minutes.' : '1 hour later, the long hand goes all the way round once.', half ? `Count on 30 minutes from ${dTime(h, m)}.` : `The hour goes up by 1. The minutes stay the same.`, half ? (m === 30 ? '30 minutes after half past is the next o\'clock.' : '30 minutes after o\'clock is half past.') : `The minutes stay the same. What hour comes after ${h12(h)}?`]}; }
+    h: [half ? 'Half an hour is 30 minutes.' : '1 hour later, the long hand goes all the way round once.', half ? `Count on 30 minutes from ${dTime(h, m)}.` : `The hour goes up by 1. The minutes stay the same.`, half ? (m >= 30 ? `${m} + 30 is more than 60, so it goes past the next o'clock. Take away 60 minutes.` : `Add 30 to the minutes: ${m} + 30.`) : `The minutes stay the same. What hour comes after ${h12(h)}?`]}; }
 /* P3: start, end or duration, given the other two */
 function qFindTime(){ const h = rnd(9, 16), m = 5 * rnd(0, 11), d = pick([25, 35, 40, 45, 50, 75, 90]); const s0 = h * 60 + m, e0 = s0 + d; const S = dTime(h, m), E = dTime(Math.floor(e0 / 60), e0 % 60);
   const dur = x => x >= 60 ? `${Math.floor(x / 60)} h${x % 60 ? ' ' + (x % 60) + ' min' : ''}` : `${x} min`;
@@ -165,9 +165,9 @@ PLANETS.tick = {name: 'PLANET TICK-TOCK', cols: ['#dff7ff', '#3fb6ff', '#1f4fa8'
     if (st === 0){ const n = +key.slice(1); return n <= 5 ? pick([qDayNight, () => qReadClock(60), () => qPickClock(60)])() : pick([() => qReadClock(60), () => qPickClock(60), () => qSetClock(60), qDayNight])(); }
     const n = +key;
     /* MOE syllabus: P1 time to 5 min, am/pm, one hour / half hour. P2 to the minute, h and min. P3 start/end/duration. */
-    if (st === 1) return n <= 4 ? pick([() => qReadClock(60), () => qPickClock(60), () => qSetClock(60)])() : pick([() => qReadClock(30), () => qPickClock(30), () => qSetClock(30), qDays])();
-    if (st === 2) return n <= 15 ? pick([() => qReadClock(15), () => qPickClock(15), () => qSetClock(15), () => qStoryClock(15), qMonths])() : pick([() => qStoryClock(5), () => qSetStory(5), () => qPickClock(5), qAmPm, qHalfHour])();
-    if (st === 3) return pick([() => qStoryClock(1), () => qSetStory(5), () => qPickClock(5), qHalfHour, () => qDuration(3), qConvert])();
+    if (st === 1) return n <= 2 ? pick([() => qReadClock(30), () => qPickClock(30), () => qSetClock(30), qDays])() : pick([() => qReadClock(15), () => qPickClock(15), () => qSetClock(15), () => qReadClock(5), () => qSetClock(5), qDays])();
+    if (st === 2) return n <= 15 ? pick([() => qReadClock(5), () => qPickClock(5), () => qSetClock(5), () => qStoryClock(5), () => qDigital(5), qMonths])() : pick([() => qStoryClock(5), () => qSetStory(5), () => qPickClock(1), () => qReadClock(1), qAmPm, qHalfHour])();
+    if (st === 3) return pick([() => qStoryClock(1), () => qSetStory(5), () => qPickClock(1), () => qDigital(1), qHalfHour, () => qDuration(3), () => qDuration(4), qConvert])();
     return pick([qFindTime, qFindTime, () => qDuration(4), qConvert, () => qStoryClock(1), () => qSetStory(5)])();
   }};
 

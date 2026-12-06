@@ -66,11 +66,11 @@ ACT.draw = () => drawScreen();
 function drawScreen(){
   const p = me();
   show('draw', `<div class="top">${back('home')}<div class="title" style="font-size:22px">DRAW</div><div style="flex:1"></div>
-     <div class="btn small green" data-act="dsave">Save</div><div class="btn small purple" data-act="gallery:0">My gallery (${p.gallery.length})</div></div>
+     <div class="btn small blue" data-act="dnew">+ New page</div><div class="btn small green" data-act="dsave">Save</div><div class="btn small purple" data-act="gallery:0">My gallery (${p.gallery.length})</div></div>
    <div class="card dark" style="position:absolute;left:20px;top:86px;width:236px;padding:12px;display:flex;flex-direction:column;gap:7px">
      <div style="font-weight:700;color:#ffe66d;font-size:17px">Pick something to draw</div>
      ${PROMPTS.map((t, i) => `<div class="prm ${DRAW.prompt === i ? 'on' : ''}" data-act="prm:${i}">${t}</div>`).join('')}
-     <div class="btn small blue" data-act="dnew" style="margin-top:4px">+ New drawing</div></div>
+</div>
    <div class="paperc" style="left:270px;top:86px;width:568px">
      <div style="font-weight:700;color:#ff4f6d;font-size:20px;padding:4px 4px 8px">${PROMPTS[DRAW.prompt]}</div>${padHtml2('dpad', 140, 100, 3.8)}</div>
    <div style="position:absolute;left:852px;top:86px;width:96px;display:flex;flex-direction:column;gap:10px">${toolsHtml('dpad', INKS.map((_, i) => i), 2)}${bigTools('dpad', [1, 2, 4])}</div>`, 12);
@@ -82,16 +82,16 @@ ACT.dnew = () => {
     <div style="display:flex;gap:10px"><div class="btn small grey" data-act="close">Keep drawing</div><div class="btn small" data-act="dnew2:0">Throw it away</div><div class="btn small green" data-act="dnew2:1">Save, then new</div></div></div>`);
   ACT.dnew2('0');
 };
-ACT.dnew2 = keep => { closeModal(); if (keep === '1') ACT.dsave(); DRAW = {prompt: DRAW.prompt, gid: null, img: null}; drawScreen(); toast('New page ready!', 1300); };
-ACT.dsave = () => {
+ACT.dnew2 = keep => { closeModal(); if (keep === '1') ACT.dsave(true); DRAW = {prompt: DRAW.prompt, gid: null, img: null, last: null}; drawScreen(); toast('Here is a fresh new page!', 1500); };
+/* every Save adds a new picture to the gallery (pressing Save again without changing anything does not make a copy) */
+ACT.dsave = quiet => {
   const p = me(), st = PADS.dpad; if (!st || !st.marks) return toast('Draw something first!');
   const img = st.cv.toDataURL(); let msg = 'Saved to your gallery!';
-  const old = DRAW.gid && p.gallery.find(g => g.id === DRAW.gid);
-  if (old){ old.img = img; old.at = Date.now(); }
-  else { DRAW.gid = uid(); p.gallery.unshift({id: DRAW.gid, prompt: PROMPTS[DRAW.prompt], img, at: Date.now()});
+  if (DRAW.last === img) return toast('Already saved!', 1200);
+  { DRAW.gid = uid(); DRAW.last = img; p.gallery.unshift({id: DRAW.gid, prompt: PROMPTS[DRAW.prompt], img, at: Date.now()});
     if (p.gallery.length > 60){ const gone = p.gallery.pop(); p.gone.push(gone.id); }
     if (!p.paid.includes('draw:' + todayStr())){ p.paid.push('draw:' + todayStr()); addCoins(p, 10); msg += ` +10 ${coinS(2.4)}`; } }
-  DRAW.dirty = false; save(); drawScreen(); popText(pick(PRAISE), 300); toast(msg, 1800);
+  DRAW.dirty = false; save(); if (quiet === true) return; drawScreen(); popText(pick(PRAISE), 300); toast(msg, 1800);
 };
 let GPAGE = 0;
 ACT.gallery = pg => { GPAGE = +pg || 0; galleryScreen(); };

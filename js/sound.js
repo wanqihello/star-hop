@@ -15,9 +15,17 @@ const CHORD = [['E4', 'G4', 'C5'], ['E4', 'A4', 'C5'], ['E4', 'G4', 'C5'], ['D4'
   ['F4', 'A4', 'C5'], ['F4', 'A4', 'D5'], ['D4', 'G4', 'B4'], ['E4', 'G4', 'C5'], ['E4', 'A4', 'C5'], ['E4', 'G4', 'C5'], ['D4', 'G4', 'B4'], ['E4', 'G4', 'C5']];
 const BEAT = 60 / 138 / 2; /* one eighth note: lively */
 function audioCtx(){
+  /* iPhone and iPad: play through the speaker even when the ring/silent switch is on silent */
+  try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) {}
   if (!SOUND.ctx){ const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; SOUND.ctx = new AC(); }
-  if (SOUND.ctx.state === 'suspended') SOUND.ctx.resume(); return SOUND.ctx;
+  if (SOUND.ctx.state !== 'running') SOUND.ctx.resume().catch(() => {}); return SOUND.ctx;
 }
+/* Safari pauses sound after a phone call, switching apps or locking the screen ("interrupted").
+   Every tap wakes it up again, and if the music should be playing but the clock is stuck, it restarts. */
+function soundWake(){ if (!SOUND.on) return; const c = audioCtx(); if (!c) return;
+  if (SOUND.ctx.state !== 'running'){ SOUND.ctx.resume().then(() => { if (MUSIC_SCREENS.includes(SCREEN)){ SOUND.playing && musicStop(true); musicStart(); } }).catch(() => {}); }
+  else if (MUSIC_SCREENS.includes(SCREEN) && !SOUND.playing) musicStart(); }
+['touchend', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, soundWake, {passive: true}));
 function tone(f, t, dur, type, vol, out){ const c = SOUND.ctx; const g = c.createGain();
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0005, t + dur);
   const o = c.createOscillator(); o.type = type; o.frequency.value = f; o.connect(g); o.start(t); o.stop(t + dur + .05);

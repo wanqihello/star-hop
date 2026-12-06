@@ -95,16 +95,73 @@ function qSeq(max){ const step = max > 100 ? pick([10, 100, 5]) : pick([2, 5, 10
 function qOddEven(){ const ask = Math.random() < .5 ? 'odd' : 'even'; const want = ask === 'even' ? 0 : 1;
   const a = 2 * rnd(6, 49) + want; const pool = new Set(); while (pool.size < 2){ const v = 2 * rnd(6, 49) + 1 - want; pool.add(v); }
   return {t: `Which number is <b>${ask}</b>?`, a, ch: shuffle([a, ...pool]), mcq: true, h: ['Only look at the ones digit.', 'Even numbers end in 0, 2, 4, 6 or 8. Odd numbers end in 1, 3, 5, 7 or 9.', `Find the number whose last digit is ${ask === 'even' ? '0, 2, 4, 6 or 8' : '1, 3, 5, 7 or 9'}.`]}; }
+/* Word problems. Many story styles for each operation, so children read and think instead of spotting one pattern.
+   Each template: (numbers) => [question, keyword hint]. The answer and the method hints come from qAdd/qSub/qMul/qDiv. */
+const WP = {
+  add: [
+    (a, b, n) => [`${n.nm} has ${a} ${n.t}. ${n.He} receives ${b} more. How many ${n.t} does ${n.he} have now?`, '"Receives more" means the number gets bigger, so we add.'],
+    (a, b, n) => [`There are ${a} red balloons and ${b} blue balloons at a party. How many balloons are there altogether?`, '"Altogether" means put the two groups together, so we add.'],
+    (a, b, n) => [`A bus has ${a} passengers. At the next stop, ${b} more people get on. How many passengers are on the bus now?`, 'People getting on makes more, so we add.'],
+    (a, b, n) => [`${n.nm} read ${a} pages on Monday and ${b} pages on Tuesday. How many pages did ${n.he} read in total?`, '"In total" means add the two days together.'],
+    (a, b, n) => [`A baker made ${a} buns in the morning and ${b} buns in the afternoon. How many buns did the baker make that day?`, 'Morning and afternoon together: we add.'],
+    (a, b, n) => [`${n.nm} has ${a} ${n.t}. ${n.o} has ${b} more ${n.t} than ${n.nm}. How many ${n.t} does ${n.o} have?`, `"${b} more than" means ${n.o} has the same as ${n.nm}, and ${b} extra. We add.`],
+    (a, b, n) => [`A school library had ${a} books. It bought ${b} new books. How many books does the library have now?`, 'Buying new books makes more, so we add.'],
+    (a, b, n) => [`${n.nm} walked ${a} m to the playground and then ${b} m to the shop. How far did ${n.he} walk altogether?`, 'Two parts of the walk together: we add.'],
+  ],
+  sub: [
+    (a, b, n) => [`${n.nm} had ${a} ${n.t}. ${n.He} gave ${b} of them to a friend. How many ${n.t} does ${n.he} have left?`, '"Gave away" and "left" mean the number gets smaller, so we subtract.'],
+    (a, b, n) => [`There were ${a} birds on a tree. ${b} birds flew away. How many birds are still on the tree?`, 'Some flew away, so there are fewer. We subtract.'],
+    (a, b, n) => [`A shop had ${a} umbrellas. It sold ${b} of them on a rainy day. How many umbrellas are left?`, '"Sold" and "left": the number gets smaller, so we subtract.'],
+    (a, b, n) => [`${a} children were in the school hall. ${b} children went back to class. How many children are still in the hall?`, 'Some children left, so we subtract.'],
+    (a, b, n) => [`A ribbon is ${a} cm long. ${n.nm} cuts off ${b} cm. How long is the ribbon now?`, 'Cutting some off makes it shorter, so we subtract.'],
+    (a, b, n) => [`${n.nm} needs ${a} stickers to fill a sticker book. ${n.He} has ${b} stickers. How many more stickers does ${n.he} need?`, '"How many more are needed": find the gap between what you have and what you need. We subtract.'],
+    (a, b, n) => [`A box had ${a} crayons. Some crayons were taken out. Now there are ${b} crayons in the box. How many crayons were taken out?`, 'We know the start and the end. The part taken out is the difference, so we subtract.'],
+  ],
+  diff: [
+    (a, b, n) => [`${n.nm} has ${a} ${n.t}. ${n.o} has ${b} ${n.t}. How many more ${n.t} does ${n.nm} have?`, '"How many more" means find the difference: subtract the smaller number from the bigger one.'],
+    (a, b, n) => [`${n.nm} scored ${a} points in a game. ${n.o} scored ${b} points. How many fewer points did ${n.o} score?`, '"How many fewer" also means find the difference, so we subtract.'],
+    (a, b, n) => [`A red ribbon is ${a} cm long. A blue ribbon is ${b} cm long. How much longer is the red ribbon?`, '"How much longer" means compare the two lengths: subtract.'],
+    (a, b, n) => [`${n.nm} has ${a} ${n.t}. ${n.He} has ${a - b} more ${n.t} than ${n.o}. How many ${n.t} does ${n.o} have?`, `${n.nm} has more. So ${n.o} has ${a - b} fewer: we subtract.`],
+    (a, b, n) => [`There are ${a} boys and ${b} girls in a choir. How many more boys than girls are there?`, 'Compare the boys and the girls: find the difference by subtracting.'],
+    (a, b, n) => [`Tower A is made of ${a} blocks. Tower B is made of ${b} blocks. What is the difference in the number of blocks?`, '"Difference" means subtract the smaller number from the bigger one.'],
+  ],
+  mul: [
+    (a, b, n) => [`There are ${a} bags. Each bag has ${b} ${n.t}. How many ${n.t} are there altogether?`, `Equal groups: ${a} groups of ${b}, so we multiply.`],
+    (a, b, n) => [`There are ${a} tables in a classroom. ${b} children sit at each table. How many children are there?`, `${a} tables with ${b} at each: equal groups, so we multiply.`],
+    (a, b, n) => [`${n.nm} buys ${a} packets of stickers. Each packet has ${b} stickers. How many stickers does ${n.he} buy?`, `${a} packets of ${b}: we multiply.`],
+    (a, b, n) => [`A car has 4 wheels. How many wheels do ${a} cars have?`, `Each car has 4 wheels. ${a} groups of 4: we multiply.`, 4],
+    (a, b, n) => [`Each box holds ${b} cupcakes. How many cupcakes are there in ${a} boxes?`, `${a} boxes, ${b} in each: we multiply.`],
+    (a, b, n) => [`${n.nm} saves $${b} every week. How much does ${n.he} save in ${a} weeks?`, `$${b} each week for ${a} weeks: equal groups, so we multiply.`, null, '$'],
+    (a, b, n) => [`There are ${a} rows of chairs. Each row has ${b} chairs. How many chairs are there?`, `${a} rows of ${b}: we multiply.`],
+  ],
+  div: [
+    (a, b, n) => [`${a} ${n.t} are shared equally among ${b} children. How many ${n.t} does each child get?`, '"Shared equally" means we divide.'],
+    (a, b, n) => [`${a} eggs are packed into trays of ${b}. How many trays are needed?`, `Put the eggs into groups of ${b}. How many groups? We divide.`],
+    (a, b, n) => [`Ms Tan puts ${a} children into ${b} equal teams. How many children are in each team?`, '"Equal teams" means share equally, so we divide.'],
+    (a, b, n) => [`A ribbon ${a} cm long is cut into pieces of ${b} cm each. How many pieces are there?`, `How many ${b} cm pieces fit into ${a} cm? We divide.`],
+    (a, b, n) => [`${n.nm} has ${a} beads. ${n.He} puts ${b} beads on each bracelet. How many bracelets can ${n.he} make?`, `Groups of ${b} beads: we divide.`],
+    (a, b, n) => [`${a} biscuits are put equally onto ${b} plates. How many biscuits are on each plate?`, '"Equally onto plates" means share, so we divide.'],
+  ],
+};
+function wpNames(){ const [nm, he, his] = pick(NAMES); const o = pick(NAMES.filter(x => x[0] !== nm))[0]; const th = pick(THINGS); return {nm, he, his, He: cap(he), o, t: th[0]}; }
 function qWord(kind){
-  const [nm, he, his] = pick(NAMES), th = pick(THINGS), He = cap(he), t = th[0];
-  if (kind === 'add'){ const a = rnd(18, 56), b = rnd(15, 38); const q = qAdd(a, b); q.t = `${nm} has ${a} ${t}. ${He} receives ${b} more. How many ${t} does ${he} have now?`; q.h = [`"Receives more" means the number gets bigger, so we add.`, `Write the number sentence: ${a} + ${b} = ?`, q.h[0]]; return q; }
-  if (kind === 'sub'){ const a = rnd(41, 95), b = rnd(12, a - 10); const q = qSub(a, b); q.t = `${nm} had ${a} ${t}. ${He} gave ${b} of them to a friend. How many ${t} does ${he} have left?`; q.h = [`"Gave away" and "left" mean the number gets smaller, so we subtract.`, `Write the number sentence: ${a} ${MINUS} ${b} = ?`, q.h[0]]; return q; }
-  if (kind === 'diff'){ const a = rnd(30, 90), b = rnd(10, a - 8); const q = qSub(a, b); q.t = `${nm} has ${a} ${t}. ${pick(NAMES.filter(x => x[0] !== nm))[0]} has ${b} ${t}. How many more ${t} does ${nm} have?`; q.h = [`"How many more" means find the difference, so we subtract the smaller number from the bigger one.`, `${a} ${MINUS} ${b} = ?`, q.h[0]]; return q; }
-  if (kind === 'mul'){ const a = rnd(2, 5), b = pick([2, 3, 4, 5, 10]); const q = qMul(a, b); q.t = `There are ${a} bags. Each bag has ${b} ${t}. How many ${t} are there altogether?`; q.h = [`Equal groups: ${a} bags with ${b} in each bag, so we multiply.`, `${a} ${TIMES} ${b} = ?`, q.h[1]]; return q; }
-  if (kind === 'div'){ const b = pick([2, 3, 4, 5]), ans = rnd(2, 8), a = b * ans; const q = qDiv(a, b); q.t = `${a} ${t} are shared equally among ${b} children. How many ${t} does each child get?`; q.h = [`"Shared equally" means we divide.`, `${a} ${DIV} ${b} = ?`, q.h[1]]; return q; }
-  const a = rnd(25, 60), b = rnd(12, 35), c = rnd(8, Math.min(a + b - 5, 40)); const ans = a + b - c;
-  return {t: `${nm} has ${a} ${t}. ${He} buys ${b} more and then gives ${c} to a friend. How many ${t} does ${he} have now?`, a: ans, ch: choices(ans, 4, [a + b, a + b + c, ans + 10]),
-    h: [`Two steps! Step 1: "buys more" means add. Step 2: "gives" means subtract.`, `Step 1: ${a} + ${b} = ${a + b}.`, `Step 2: ${a + b} ${MINUS} ${c} = ?`]};
+  const n = wpNames();
+  if (kind === 'add'){ const a = rnd(18, 56), b = rnd(15, 38); const q = qAdd(a, b); const [t, k] = pick(WP.add)(a, b, n); q.t = t; q.h = [k, `Write the number sentence: ${a} + ${b} = ?`, q.h[0]]; return q; }
+  if (kind === 'sub'){ const tpl = pick(WP.sub); const a = rnd(41, 95), b = rnd(12, a - 10);
+    const q = qSub(a, b); const [t, k] = tpl(a, b, n); q.t = t; q.h = [k, `Write the number sentence: ${a} ${MINUS} ${b} = ?`, q.h[0]]; return q; }
+  if (kind === 'diff'){ const tpl = pick(WP.diff); const a = rnd(30, 90), b = rnd(10, a - 8); const q = qSub(a, b); const [t, k] = tpl(a, b, n); q.t = t; q.h = [k, `${a} ${MINUS} ${b} = ?`, q.h[0]]; return q; }
+  if (kind === 'mul'){ const tpl = pick(WP.mul); const probe = tpl(1, 1, n); const a = rnd(2, 5), b = probe[2] || pick([2, 3, 4, 5, 10]); const q = qMul(a, b); const [t, k] = tpl(a, b, n); q.t = t; q.h = [k, `${a} ${TIMES} ${b} = ?`, q.h[1]];
+    if (probe[3] === '$'){ q.ch = q.ch.map(v => '$' + v); q.a = '$' + q.a; } return q; }
+  if (kind === 'div'){ const b = pick([2, 3, 4, 5]), ans = rnd(2, 8), a = b * ans; const q = qDiv(a, b); const [t, k] = pick(WP.div)(a, b, n); q.t = t; q.h = [k, `${a} ${DIV} ${b} = ?`, q.h[1]]; return q; }
+  /* two steps */
+  const a = rnd(25, 60), b = rnd(12, 35), c = rnd(8, Math.min(a + b - 5, 40)); const ans = a + b - c; let v = rnd(0, 3); if (v === 1 && c > a - 5) v = 0; /* the bus cannot lose more people than it has */
+  const T2 = [
+    [`${n.nm} has ${a} ${n.t}. ${n.He} buys ${b} more and then gives ${c} to a friend. How many ${n.t} does ${n.he} have now?`, 'Two steps! Step 1: "buys more" means add. Step 2: "gives" means subtract.', `Step 1: ${a} + ${b} = ?`, `Step 2: take away ${c} from your step 1 answer.`],
+    [`A bus had ${a} passengers. At a stop, ${c} people got off and ${b} people got on. How many passengers are on the bus now?`, 'Two steps! "Got off" means subtract. "Got on" means add.', `Step 1: ${a} ${MINUS} ${c} = ?`, `Step 2: add ${b} to your step 1 answer.`],
+    [`${n.nm} picked ${a} flowers and ${n.o} picked ${b} flowers. They gave ${c} flowers to their teacher. How many flowers do they have left?`, 'Two steps! First find how many they picked altogether, then take away the ones they gave.', `Step 1: ${a} + ${b} = ?`, `Step 2: take away ${c}.`],
+    [`There were ${a} apples in a basket. ${n.nm} added ${b} more apples. Then the children ate ${c} apples. How many apples are in the basket now?`, 'Two steps! "Added" means add. "Ate" means subtract.', `Step 1: ${a} + ${b} = ?`, `Step 2: take away ${c} from your step 1 answer.`],
+  ][v];
+  return {t: T2[0], a: ans, ch: choices(ans, 4, [a + b, a + b + c, ans + 10]), h: [T2[1], T2[2], T2[3]]};
 }
 /* P2 fractions: part of a whole, comparing unit and like fractions, adding like fractions within 1 (denominators up to 12) */
 function fracBar(n, d, col = '#ff8fd0'){ return `<div class="fbar">${Array.from({length: d}, (_, i) => `<i style="background:${i < n ? col : '#fff'}"></i>`).join('')}</div>`; }
