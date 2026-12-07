@@ -82,7 +82,7 @@ function renderBody(){
        <div class="boss" id="boss">${bossSvg(usePad() ? 4.4 : 7)}</div><div style="font-weight:700;font-size:16px">${RUN.total - RUN.i} to go!</div></div>`;
   }
   lv.innerHTML = h; fill(lv); if (q && q.kind === 'write') wpadInit();
-  const qc = lv.querySelector(':scope > .qcard'); if (qc) lv.querySelectorAll(':scope > .rk').forEach(r => { const need = qc.offsetTop + qc.offsetHeight + 4; if (r.offsetTop < need) r.style.top = Math.min(need, 600 - r.offsetHeight) + 'px'; });
+  const qc = lv.querySelector(':scope > .qcard'); if (qc) lv.querySelectorAll(':scope > .rk').forEach(r => { const need = qc.offsetTop + qc.offsetHeight + 4; if (r.offsetTop < need) r.style.top = Math.min(need, 600 - r.offsetHeight) + 'px'; else if (r.offsetTop + r.offsetHeight > 598) r.style.top = Math.max(need, 598 - r.offsetHeight) + 'px'; });
   if (stage.querySelector('#wk')){ const st = padMount('wk', null, null); if (st){ st.size = 2; st.col = '#2a1440'; } }
 }
 function optLabel(q, c){ const lab = q.opts ? q.opts[c] : q.fr ? (String(c).includes(' ') ? `<span style="font-size:1.05em">${String(c).split(' ')[0]}</span>${frac(...String(c).split(' ')[1].split('/'))}` : frac(...String(c).split('/'))) : q.fmt ? q.fmt(c) : c;
