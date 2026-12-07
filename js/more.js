@@ -318,7 +318,7 @@ function bOrder(){ const ns = shuffle(['Ali', 'Ben', 'Chloe', 'Devi', 'Ethan', '
 function bDay(){ const d = rnd(0, 6); const t = pick([[1, 'tomorrow'], [2, 'the day after tomorrow'], [-1, 'yesterday'], [-2, 'the day before yesterday']]); const q = pick([[1, 'tomorrow'], [-1, 'yesterday'], [2, 'the day after tomorrow'], [-2, 'the day before yesterday'], [0, 'today']].filter(x => x[0] !== t[0]));
   const today = ((d - t[0]) % 7 + 7) % 7; const a = DAYS[((today + q[0]) % 7 + 7) % 7];
   return {t: `If ${t[1]} is <b>${DAYS[d]}</b>, what day ${q[0] < 0 ? 'was' : q[0] === 0 ? 'is' : 'will be'} ${q[1]}?`, a, ch: uopts(a, [DAYS[(DAYS.indexOf(a) + 1) % 7], DAYS[(DAYS.indexOf(a) + 6) % 7], DAYS[d]]), mcq: true, h: ['First work out what day it is today.', `${cap(t[1])} is ${Math.abs(t[0])} day${Math.abs(t[0]) > 1 ? 's' : ''} ${t[0] > 0 ? 'after' : 'before'} today.`, `Then move from today to ${q[1]}.`]}; }
-const ANALOGY = [['Bird', 'nest', 'bee', 'hive', ['honey', 'flower']], ['Puppy', 'dog', 'kitten', 'cat', ['milk', 'mouse']], ['Hot', 'cold', 'day', 'night', ['sun', 'warm']], ['Fish', 'swim', 'bird', 'fly', ['feather', 'nest']], ['Pen', 'write', 'knife', 'cut', ['fork', 'sharp']], ['Glove', 'hand', 'sock', 'foot', ['shoe', 'leg']], ['Doctor', 'hospital', 'teacher', 'school', ['pupil', 'book']], ['Cow', 'milk', 'hen', 'eggs', ['farm', 'chick']], ['Eye', 'see', 'ear', 'hear', ['sound', 'nose']], ['Up', 'down', 'in', 'out', ['inside', 'on']], ['Lion', 'roar', 'dog', 'bark', ['bone', 'tail']], ['Car', 'road', 'train', 'track', ['station', 'wheel']], ['Seed', 'tree', 'egg', 'bird', ['nest', 'shell']], ['Water', 'drink', 'bread', 'eat', ['butter', 'bake']], ['Painter', 'brush', 'writer', 'pen', ['book', 'story']], ['Sheep', 'wool', 'cow', 'leather', ['grass', 'milk']], ['Kitten', 'cat', 'calf', 'cow', ['horse', 'milk']], ['Big', 'bigger', 'small', 'smaller', ['smallest', 'tiny']], ['Ice', 'cold', 'fire', 'hot', ['smoke', 'wood']], ['Week', 'days', 'year', 'months', ['weeks', 'time']], ['Finger', 'hand', 'toe', 'foot', ['nail', 'leg']], ['Pilot', 'plane', 'captain', 'ship', ['sea', 'sailor']], ['Library', 'books', 'museum', 'exhibits', ['tickets', 'guides']], ['Rain', 'umbrella', 'sun', 'sunglasses', ['hot', 'cloud']], ['Square', 'four', 'triangle', 'three', ['corners', 'five']], ['Morning', 'breakfast', 'evening', 'dinner', ['lunch', 'night']], ['Chef', 'kitchen', 'farmer', 'farm', ['tractor', 'cow']], ['Thirsty', 'drink', 'tired', 'sleep', ['bed', 'yawn']], ['Moon', 'night', 'sun', 'day', ['star', 'hot']], ['Feather', 'light', 'rock', 'heavy', ['hard', 'stone']], ['Lock', 'key', 'door', 'handle', ['house', 'open']], ['Tadpole', 'frog', 'caterpillar', 'butterfly', ['leaf', 'cocoon']], ['Wheel', 'round', 'box', 'square', ['cube', 'gift']], ['Singapore', 'country', 'Asia', 'continent', ['city', 'island']], ['Ear', 'music', 'nose', 'smell', ['flower', 'face']]];
+const ANALOGY = [['Teacher', 'teach', 'pupil', 'learn', ['school', 'book']], ['Shoe', 'foot', 'hat', 'head', ['hair', 'cap']], ['Bread', 'baker', 'house', 'builder', ['brick', 'roof']], ['Car', 'garage', 'plane', 'hangar', ['pilot', 'sky']], ['Cub', 'bear', 'foal', 'horse', ['farm', 'hay']], ['Night', 'dark', 'day', 'bright', ['sun', 'morning']], ['Scissors', 'cut', 'broom', 'sweep', ['floor', 'dust']], ['Cold', 'winter', 'hot', 'summer', ['sun', 'beach']], ['One', 'single', 'two', 'pair', ['double', 'three']], ['Pencil', 'lead', 'pen', 'ink', ['paper', 'cap']], ['Grass', 'green', 'sky', 'blue', ['cloud', 'high']], ['Hand', 'clap', 'foot', 'stamp', ['toe', 'shoe']], ['Spider', 'web', 'rabbit', 'burrow', ['carrot', 'hop']], ['Hungry', 'eat', 'cold', 'shiver', ['ice', 'snow']], ['Hour', 'minutes', 'minute', 'seconds', ['clock', 'hours']], ['Bird', 'nest', 'bee', 'hive', ['honey', 'flower']], ['Puppy', 'dog', 'kitten', 'cat', ['milk', 'mouse']], ['Hot', 'cold', 'day', 'night', ['sun', 'warm']], ['Fish', 'swim', 'bird', 'fly', ['feather', 'nest']], ['Pen', 'write', 'knife', 'cut', ['fork', 'sharp']], ['Glove', 'hand', 'sock', 'foot', ['shoe', 'leg']], ['Doctor', 'hospital', 'teacher', 'school', ['pupil', 'book']], ['Cow', 'milk', 'hen', 'eggs', ['farm', 'chick']], ['Eye', 'see', 'ear', 'hear', ['sound', 'nose']], ['Up', 'down', 'in', 'out', ['inside', 'on']], ['Lion', 'roar', 'dog', 'bark', ['bone', 'tail']], ['Car', 'road', 'train', 'track', ['station', 'wheel']], ['Seed', 'tree', 'egg', 'bird', ['nest', 'shell']], ['Water', 'drink', 'bread', 'eat', ['butter', 'bake']], ['Painter', 'brush', 'writer', 'pen', ['book', 'story']], ['Sheep', 'wool', 'cow', 'leather', ['grass', 'milk']], ['Kitten', 'cat', 'calf', 'cow', ['horse', 'milk']], ['Big', 'bigger', 'small', 'smaller', ['smallest', 'tiny']], ['Ice', 'cold', 'fire', 'hot', ['smoke', 'wood']], ['Week', 'days', 'year', 'months', ['weeks', 'time']], ['Finger', 'hand', 'toe', 'foot', ['nail', 'leg']], ['Pilot', 'plane', 'captain', 'ship', ['sea', 'sailor']], ['Library', 'books', 'museum', 'exhibits', ['tickets', 'guides']], ['Rain', 'umbrella', 'sun', 'sunglasses', ['hot', 'cloud']], ['Square', 'four', 'triangle', 'three', ['corners', 'five']], ['Morning', 'breakfast', 'evening', 'dinner', ['lunch', 'night']], ['Chef', 'kitchen', 'farmer', 'farm', ['tractor', 'cow']], ['Thirsty', 'drink', 'tired', 'sleep', ['bed', 'yawn']], ['Moon', 'night', 'sun', 'day', ['star', 'hot']], ['Feather', 'light', 'rock', 'heavy', ['hard', 'stone']], ['Lock', 'key', 'door', 'handle', ['house', 'open']], ['Tadpole', 'frog', 'caterpillar', 'butterfly', ['leaf', 'cocoon']], ['Wheel', 'round', 'box', 'square', ['cube', 'gift']], ['Singapore', 'country', 'Asia', 'continent', ['city', 'island']], ['Ear', 'music', 'nose', 'smell', ['flower', 'face']]];
 function bAnalogy(){ const [a, b, c, d, o] = pick(ANALOGY); return {t: `<b>${a}</b> is to <b>${b}</b> as <b>${c}</b> is to ${BL}.`, a: d, ch: uopts(d, o, 3), mcq: true, fill: d, h: [`How are "${a.toLowerCase()}" and "${b}" linked?`, `Say it as a sentence: "A ${a.toLowerCase()} … ${b}."`, `Now use the same sentence for "${c}".`]}; }
 function bMagic(){ const base = [[2, 7, 6], [9, 5, 1], [4, 3, 8]]; let g = base; const rot = m => m[0].map((_, i) => m.map(r => r[i]).reverse()); for (let i = rnd(0, 3); i > 0; i--) g = rot(g); if (Math.random() < .5) g = g.map(r => r.slice().reverse());
   const add = rnd(0, 20), mul = pick([1, 1, 2, 3]); g = g.map(r => r.map(v => v * mul + add)); const S = g[0].reduce((s, v) => s + v, 0); const y = rnd(0, 2), x = rnd(0, 2); const ans = g[y][x];
@@ -334,7 +334,7 @@ function bAge(){ const n = wpNames(); const a = rnd(5, 12), d = rnd(2, 9), y = r
 function bShake(){ const n = rnd(3, 9); return {t: `${n} friends meet. Each friend shakes hands once with every other friend. How many handshakes are there?`, a: n * (n - 1) / 2, ch: choices(n * (n - 1) / 2, 4, [n * (n - 1), n * n]), h: ['Try a small number first: 3 friends make 3 handshakes.', `The first friend shakes ${n - 1} hands. The next shakes ${n - 2} new hands …`, `Add ${n - 1} + ${n - 2} + … + 1.`]}; }
 const ODDCAT = {fruits: ['apple', 'mango', 'durian', 'papaya', 'banana', 'cherry', 'grape', 'pear'], animals: ['tiger', 'zebra', 'otter', 'camel', 'koala', 'panda', 'horse', 'goat'], instruments: ['piano', 'violin', 'drum', 'guitar', 'flute', 'trumpet', 'harp', 'cello'], planets: ['Mercury', 'Venus', 'Earth', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune'], shapes: ['circle', 'square', 'triangle', 'hexagon', 'oval', 'pentagon', 'rectangle', 'rhombus'], vehicles: ['bus', 'taxi', 'lorry', 'bicycle', 'tram', 'scooter', 'van', 'ambulance'], colours: ['crimson', 'violet', 'turquoise', 'scarlet', 'maroon', 'indigo', 'beige', 'navy'], birds: ['eagle', 'parrot', 'sparrow', 'penguin', 'owl', 'pigeon', 'crow', 'swan']};
 function bOdd(){ const ks = shuffle(Object.keys(ODDCAT).filter(k => !(k === 'colours'))); const main = ks[0], other = ks[1]; const ws = shuffle(ODDCAT[main]).slice(0, 3); const odd = pick(ODDCAT[other]);
-  return {t: 'Which word is the odd one out?', a: odd, ch: shuffle([...ws, odd]), mcq: true, h: ['Three of the words belong to the same group.', 'Say what each word is: is it a fruit, an animal, a vehicle …?', 'The odd one out is in a different group.']}; }
+  return {t: 'Which word is the odd one out?', a: odd, ch: shuffle([...ws, odd]), al: odd + '|' + ws.slice().sort().join(','), mcq: true, h: ['Three of the words belong to the same group.', 'Say what each word is: is it a fruit, an animal, a vehicle …?', 'The odd one out is in a different group.']}; }
 function bSudoku(){ let g = [[1, 2, 3, 4], [3, 4, 1, 2], [2, 1, 4, 3], [4, 3, 2, 1]]; const p = shuffle([1, 2, 3, 4]); g = g.map(r => r.map(v => p[v - 1])); if (Math.random() < .5) g = [g[1], g[0], g[3], g[2]]; if (Math.random() < .5) g = g.map(r => [r[1], r[0], r[3], r[2]]);
   const y = rnd(0, 3), x = rnd(0, 3); const hide = new Set([y + ',' + x]); while (hide.size < 5){ const a = rnd(0, 3), b = rnd(0, 3); if (a !== y && b !== x) hide.add(a + ',' + b); }
   const tbl = `<table class="msq sud">${g.map((r, i) => `<tr>${r.map((v, j) => `<td>${i === y && j === x ? '?' : hide.has(i + ',' + j) ? '' : v}</td>`).join('')}</tr>`).join('')}</table>`;
@@ -352,3 +352,100 @@ const HARD = {plus: PLUS_HARD, lexi: LEXI_HARD, tick: TICK_HARD, jingle: JINGLE_
 const hardQ = (pl, n) => { for (let i = 0; i < 30; i++){ const q = HARD[pl](n); if (q.kind || (q.ch && q.ch.length >= 2 && q.ch.some(c => String(c) === String(q.a)))) return q; } return HARD[pl](n); };
 for (const pl in HARD){ const o = PLANETS[pl].q; PLANETS[pl].q = key => (/^\d+$/.test(String(key)) && +key > 50) ? hardQ(pl, +key) : o(key); }
 { const ot = PLANETS.plus.tiles; PLANETS.plus.tiles = key => (/^\d+$/.test(String(key)) && +key > 50) ? PLUS_TILES(+key) : ot(key); }
+
+// ---- extra pools (r5-5) so Letter Lab topics stay fresh ----
+Object.assign(SPELL3, {accommodate:['accomodate','acommodate'], achieve:['acheive','achive'], argument:['arguement','argumant'], awkward:['akward','awkwerd'], bicycle:['bicycel','bycicle'], building:['bilding','buidling'], caught:['cought','caugt'], ceiling:['cieling','ceeling'], character:['charactor','caracter'], chocolate:['choclate','chocolat'], committee:['commitee','comittee'], competition:['compitition','competision'], conscience:['concience','consience'], curious:['curios','cureous'], decision:['desicion','decison'], delicious:['delicous','delishus'], describe:['discribe','descibe'], desperate:['desparate','desprate'], dictionary:['dictionery','dictonary'], disappoint:['dissapoint','disapoint'], education:['educasion','edukation'], eighth:['eigth','eightth'], equipment:['equiptment','equipmant'], especially:['espescially','especialy'], excellent:['excelent','exellent'], familiar:['familar','famillar'], foreign:['foriegn','forein'], forty:['fourty','fortey'], frighten:['frigten','frightan'], gorgeous:['gorgous','gorjeous'], grammar:['grammer','gramar'], guarantee:['garantee','guarentee'], harass:['harrass','harras'], hospital:['hospitel','hosptal'], important:['importent','importnat'], independent:['independant','indepenent'], interrupt:['interupt','intterupt'], jewellery:['jewelery','jewlery'], language:['langauge','languige'], leisure:['liesure','leasure'], lightning:['litening','litning'], marvellous:['marvelous','marvelus'], medicine:['medecine','medicin'], mischievous:['mischievious','mischevous'], naughty:['naughtey','nauty'], nuisance:['nusance','nuisence'], opportunity:['oppertunity','oportunity'], parallel:['paralel','parralel'], parliament:['parliment','parlament'], persuade:['persuaid','pursuade'], physical:['phisical','physicle'], possession:['posession','possesion'], prejudice:['predjudice','prejudise'], privilege:['priviledge','privelege'], pronunciation:['pronounciation','pronunsiation'], recommend:['reccomend','recomend'], relevant:['relevent','revelant'], rhyme:['ryhme','rime'], sacrifice:['sacrafice','sacrifise'], secretary:['secratary','secetary'], shoulder:['sholder','shoulda'], signature:['signiture','signatur'], sincerely:['sincerly','sincerelly'], soldier:['soldjer','soldeir'], stomach:['stomache','stomack'], sufficient:['suficient','sufficent'], suggest:['sugest','suggets'], system:['sytem','sistem'], temperature:['temprature','temperture'], thorough:['thurough','thorogh'], twelfth:['twelth','twelvth'], unusual:['unusal','unusuel'], variety:['variaty','varitey'], vehicle:['vehical','vehicel'], village:['vilage','villige'], weird:['wierd','weerd'], whether:['wether','whather'], yacht:['yatch','yaht'], favourite2:null});
+delete SPELL3.favourite2;
+Object.assign(MISSPELL, {
+  animal:['animul','aminal'], birthday:['brithday','birfday'], brother:['bruther','brothr'], busy:['bizzy','buzy'], come:['kum','kome'], could:['cuold','coud'], does:['dus','duz'], every:['evry','evrey'], father:['fathur','fathr'], first:['frist','furst'], flower:['flowr','flawer'], garden:['gardin','gardn'], girl:['gril','gurl'], house:['hous','howse'], know:['knoe','kno'], laugh:['laf','lagh'], little:['littel','litle'], many:['meny','mani'], money:['muny','monee'], mother:['muther','mothr'], night:['nite','nigth'], once:['wunce','onse'], other:['uther','othr'], pretty:['prety','pritty'], quiet:['qwiet','qiuet'], really:['realy','reely'], should:['shud','shoud'], sister:['sistor','sistr'], some:['sumn','somme'], sugar:['shugar','suger'], there:['thare','ther'], thought:['thougt','thort'], together:['togeter','togather'], told:['tould','toled'], water:['wotter','watre'], were:['wer','whre'], where:['whare','wair'], which:['wich','whitch'], write:['writte','wriet'], young:['yung','yong'], island:['iland','ilend'], straight:['strait','straigt'], eight:['aight','eigt'], climb:['climbe','clim'], listen:['lisen','lissen'], knee:['kne','kneey'], whale:['whayl','whail'], wrong:['rong','wroung']});
+PRON.push(
+ ['Mum and Dad bought a car. ___ car is blue.', 'Their', ['There', 'They']],
+ ['The dog wagged ___ tail.', 'its', ["it's", 'it']],
+ ['Ali and I are best friends. Our teacher sat ___ together.', 'us', ['we', 'our']],
+ ['Is this pencil ___? I found it on your desk.', 'yours', ["your's", 'you']],
+ ['Mei Ling hurt ___ when she fell.', 'herself', ['her', 'hers']],
+ ['The boys cleaned the room by ___.', 'themselves', ['theirselves', 'them']],
+ ['Grandma gave ___ a hug, and I smiled.', 'me', ['I', 'my']],
+ ['___ is knocking at the door? I cannot see.', 'Who', ['Whom', 'Whose']],
+ ['___ bag is this? It has no name.', 'Whose', ["Who's", 'Who']],
+ ['The cat ate ___ food and fell asleep.', 'its', ["it's", 'his']],
+ ['We made this cake ___.', 'ourselves', ['ourself', 'us']],
+ ['That umbrella is not mine. It is ___.', 'hers', ["her's", 'she']],
+ ['Raj and ___ will carry the box.', 'I', ['me', 'myself']],
+ ['Please give the books to Sam and ___.', 'me', ['I', 'myself']],
+ ['The twins lost ___ way in the mall.', 'their', ['there', 'theirs']],
+ ['I can do it ___, thank you!', 'myself', ['me', 'mine']],
+ ['The girl ___ won the race is my cousin.', 'who', ['which', 'whom']],
+ ['This is the bicycle ___ I got for my birthday.', 'which', ['who', 'whose']],
+ ['Our neighbours are kind. We often help ___.', 'them', ['they', 'their']],
+ ['Did ___ see the rainbow this morning, Ben?', 'you', ['your', 'yours']],
+ ['The house on the hill is ___.', 'ours', ["our's", 'our']],
+ ['The teacher ___ we met yesterday was friendly.', 'whom', ['whose', 'which']],
+ ['The children enjoyed ___ at the zoo.', 'themselves', ['them', 'their']],
+ ['My sister and ___ like to paint.', 'I', ['me', 'mine']]);
+TENSE.push(
+ ['Yesterday, we ___ to the beach.', 'went', ['go', 'have gone']],
+ ['Every morning, Dad ___ the newspaper.', 'reads', ['read', 'is reading']],
+ ['Listen! The baby ___.', 'is crying', ['cries', 'cried']],
+ ['I ___ my homework already.', 'have finished', ['finish', 'am finishing']],
+ ['Tomorrow, we ___ Grandpa.', 'will visit', ['visited', 'have visited']],
+ ['While I was reading, the phone ___.', 'rang', ['rings', 'has rung']],
+ ['She ___ her keys, so she cannot open the door.', 'has lost', ['loses', 'is losing']],
+ ['They ___ football when it started to rain.', 'were playing', ['are playing', 'play']],
+ ['The sun ___ in the east.', 'rises', ['rose', 'is rising']],
+ ['Last week, Ali ___ a new bicycle.', 'bought', ['buys', 'has bought']],
+ ['I ___ this book twice so far.', 'have read', ['read', 'am reading']],
+ ['At 8 pm tonight, we ___ dinner.', 'will be having', ['had', 'have had']],
+ ['He ___ to school by bus every day.', 'goes', ['went', 'is going']],
+ ['Before she left, she ___ the lights off.', 'had switched', ['switches', 'has switched']],
+ ['Look at those clouds! It ___ rain.', 'is going to', ['went to', 'has']],
+ ['We ___ in this flat for five years now.', 'have lived', ['live', 'lived']],
+ ['When I was five, I ___ swim.', 'could not', ['cannot', 'will not']],
+ ['The train ___ at 9 am every day.', 'leaves', ['left', 'has left']],
+ ['She ___ the piano when the guests arrived.', 'was playing', ['plays', 'is playing']],
+ ['By next year, I ___ ten years old.', 'will be', ['was', 'have been']],
+ ['Ouch! I ___ my finger.', 'have cut', ['cut', 'am cutting']],
+ ['Mum ___ dinner right now.', 'is cooking', ['cooks', 'cooked']],
+ ['He never ___ sushi before last Sunday.', 'had eaten', ['eats', 'has eaten']],
+ ['The shop ___ at 10 am on Sundays.', 'opens', ['opened', 'is opening']]);
+CONN.push(
+ ['I wanted to go out, ___ it was too late.', 'but', ['so', 'because']],
+ ['We brought umbrellas ___ it might rain.', 'in case', ['although', 'so']],
+ ['___ you finish your work, you may play.', 'Once', ['Although', 'Unless']],
+ ['You will be late ___ you hurry.', 'unless', ['because', 'and']],
+ ['He kept running ___ his legs hurt.', 'even though', ['so', 'because']],
+ ['Brush your teeth ___ you go to bed.', 'before', ['although', 'unless']],
+ ['I like apples ___ oranges.', 'and', ['but', 'so']],
+ ['Would you like milk ___ juice?', 'or', ['so', 'because']],
+ ['___ the bell rang, everyone ran out.', 'As soon as', ['Although', 'Unless']],
+ ['She studied hard. ___, she passed the test.', 'As a result', ['However', 'Instead']],
+ ['It was sunny. ___, it was very windy.', 'However', ['Therefore', 'Because']],
+ ['We waited ___ the bus came.', 'until', ['unless', 'so']],
+ ['He did not eat ___ he was not hungry.', 'because', ['although', 'or']],
+ ['___ it was late, the shop was still open.', 'Although', ['Because', 'So']],
+ ['Wash your hands ___ you eat.', 'before', ['unless', 'although']],
+ ['I will help you ___ you help me.', 'if', ['although', 'but']],
+ ['She sings ___ she dances.', 'while', ['unless', 'so']],
+ ['The road was wet, ___ we walked slowly.', 'so', ['but', 'although']],
+ ['___ having a cold, Ben went to school.', 'Despite', ['Because', 'Unless']],
+ ['Neither Tom ___ Ali came to the party.', 'nor', ['or', 'and']],
+ ['Either you tidy up ___ you cannot watch TV.', 'or', ['nor', 'so']],
+ ['We could not play outside ___ of the storm.', 'because', ['although', 'so']],
+ ['I had my lunch. ___, I did my homework.', 'Afterwards', ['However', 'Although']],
+ ['She is not only clever ___ also kind.', 'but', ['and', 'so']]);
+PUNCT.push(
+ ['What a lovely day it is!', ['What a lovely day it is.', 'what a lovely day it is!']],
+ ['I bought eggs, milk and bread.', ['I bought eggs milk and bread.', 'I bought, eggs milk and bread.']],
+ ['"Come here," said Mum.', ['"Come here" said Mum.', 'Come here, said Mum.']],
+ ["Sam's cat is black.", ['Sams cat is black.', "Sams' cat is black."]],
+ ['Can you help me, please?', ['Can you help me, please.', 'can you help me, please?']],
+ ['We visited Japan in December.', ['We visited japan in December.', 'We visited Japan in december.']],
+ ["I can't find my shoes.", ['I cant find my shoes.', "I ca'nt find my shoes."]],
+ ['On Monday, we have swimming.', ['On monday, we have swimming.', 'on Monday, we have swimming.']],
+ ['Mr Tan teaches us Maths.', ['mr Tan teaches us Maths.', 'Mr tan teaches us Maths.']],
+ ['"Where is my hat?" asked Ali.', ['"Where is my hat," asked Ali.', '"Where is my hat?" Asked Ali.']],
+ ["The children's toys are everywhere.", ["The childrens' toys are everywhere.", 'The childrens toys are everywhere.']],
+ ['Ouch! That hurts.', ['Ouch. that hurts.', 'ouch! That hurts.']],
+ ["It's raining, so take an umbrella.", ["Its raining, so take an umbrella.", "It's raining so, take an umbrella."]],
+ ['My friends, Mei and Raj, came over.', ['My friends Mei, and Raj came over.', 'my friends, Mei and Raj, came over.']],
+ ["We're going to the zoo on Saturday.", ["Were going to the zoo on Saturday.", "We're going to the zoo on saturday."]]);

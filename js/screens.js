@@ -115,7 +115,7 @@ function homeScreen(){
 }
 ACT.home = homeScreen;
 ACT.later = what => toast(`${what} is coming in the next update!`);
-ACT.go = pl => { if (PLANETS[pl]){ CUR_PL = pl; return mapScreen(); } const names = {lexi: 'Planet Lexi', tick: 'Planet Tick-Tock', jingle: 'Planet Jingle', chinese: 'Planet Chinese', brainy: 'Planet Brainy'}; toast(`${names[pl]} is being built. Coming soon!`); };
+ACT.go = pl => { if (pl === 'brainy' && typeof domeScreen === 'function') return domeScreen(); if (PLANETS[pl]){ CUR_PL = pl; return mapScreen(); } const names = {lexi: 'Planet Lexi', tick: 'Planet Tick-Tock', jingle: 'Planet Jingle', chinese: 'Planet Chinese', brainy: 'Planet Brainy'}; toast(`${names[pl]} is being built. Coming soon!`); };
 
 /* ---------- Explorer maker ---------- */
 let EXTAB = 'body';
@@ -172,6 +172,7 @@ function pagesFor(p){ const pages = CUR_PL === 'chinese' ? 5 : 10; return Array.
 function prevId(p, id){ const all = pagesFor(p).flat(); const i = all.indexOf(id); return i > 0 ? all[i - 1] : null; }
 function isOpen(p, id){
   if (p.unlockAll) return true;
+  if (p.open && (p.open[CUR_PL] || 0) >= +id) return true;
   const prev = prevId(p, id); if (!prev) return true;
   if (starsOf(p, CUR_PL, prev) > 0) return true;
   if ((p.tries[prev] || 0) >= 3) return true; // stuck 3 times: let them move on
@@ -207,7 +208,7 @@ function mapScreen(keepPage){
   const allDone50 = starsOf(p, CUR_PL, '50') > 0 || p.unlockAll; const PLN = PLANETS[CUR_PL];
   show('map', `
   ${ph(() => planetCanvas(60, PLN.cols, 6, {ring: PLN.ring}), 'position:absolute;left:300px;top:70px;opacity:.2')}
-  <div class="top">${back('home')}<div><div class="title" style="font-size:18px">${PLN.name}</div><div class="sub" style="margin-top:6px">${label}</div></div><div style="flex:1"></div><div class="pill">${starS()}${totalStars(p)}</div><div class="pill">${coinS()}${p.coins}</div></div>
+  <div class="top">${back(/^b(word|num|logic)$/.test(CUR_PL) ? 'go:brainy' : 'home')}<div><div class="title" style="font-size:18px">${PLN.name}</div><div class="sub" style="margin-top:6px">${label}</div></div><div style="flex:1"></div><div class="pill">${starS()}${totalStars(p)}</div><div class="pill">${coinS()}${p.coins}</div></div>
   ${trail}${nodes}
   <div style="position:absolute;left:20px;bottom:18px;display:flex;gap:12px;align-items:center;z-index:5">
    <div class="round blue ${MAPPAGE ? '' : 'off'}" data-act="${MAPPAGE ? 'page:-1' : 'none'}">‹</div>

@@ -257,3 +257,9 @@ ruby.zh rt{font-family:Fredoka,sans-serif;font-size:.42em;color:#ff4f9a;font-wei
 .tl.wd{font-family:Fredoka,sans-serif;font-weight:700;font-size:21px;line-height:1.12;text-align:center;padding:4px}
 .optcol.side{left:610px;width:320px;top:120px}.optcol.side .opt{justify-content:center;text-align:center;font-size:28px;min-height:76px}
 .bossmini.narrow{width:320px;gap:8px}.bossmini.narrow>div:first-child{display:none}
+.ltiles{display:flex;gap:8px;justify-content:center;margin:6px 0}
+.ltile{width:52px;height:56px;border-radius:12px;background:#ffd23f;border:4px solid #2a1440;font-family:Pix;font-size:22px;display:flex;align-items:center;justify-content:center;color:#2a0b6b;box-shadow:0 4px 0 rgba(0,0,0,.3)}
+.ltile.gap{background:#fff;border-style:dashed;color:#ff4f9a}
+.dcard{width:270px;height:390px;border-radius:26px;border:5px solid #2a1440;box-shadow:0 8px 0 rgba(0,0,0,.35);display:flex;flex-direction:column;align-items:center;gap:12px;padding:22px 18px;color:#2a0b6b;text-align:center}
+.dcard b{font-size:26px}.dcard span{font-size:17px;font-weight:500;line-height:1.35}
+.dbig{font-family:Pix;font-size:40px;height:90px;display:flex;align-items:center;gap:8px;text-shadow:3px 3px 0 #2a1440}

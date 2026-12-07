@@ -11,14 +11,14 @@ function startLevel(id){
   RUN = {planet: pl, id, type, i: 0, total: {boss: pl === 'plus' ? 15 : 12, mcq: 10, pad: 8, quiz: 8, endless: Infinity, tile: 0}[type], mistakes: 0, hints: 3, hintStep: 0, combo: 0, bestCombo: 0, qWrong: 0, correct: 0, v: '', busy: false, seen: new Set()};
   RUN.key = contentKey(me(), id);
   if (type === 'tile'){ RUN.board = PLANETS[pl].tiles(RUN.key); RUN.sel = null; RUN.left = RUN.board.tiles.length; RUN.total = RUN.left / 2; }
-  else RUN.q = freshQ();
+  else { RUN.topic = typeof TOPICS !== 'undefined' && TOPICS[pl] && type !== 'endless' ? topicFor(pl, RUN.key, type) : null; RUN.q = freshQ(); }
   const zhp = pl === 'chinese'; const name = id === 'endless' ? (zhp ? '无尽模式' : 'ENDLESS') : zhp ? `第 ${id} 关` : `LEVEL ${id}`;
   show('level', `<div class="top">
      <div class="round" data-act="quit">‹</div>
-     <div><div class="title" style="font-size:18px">${name}</div><div class="sub" style="margin-top:6px">${zhp ? {quiz: '练一练', boss: '大挑战', endless: '无尽模式'}[type] || '' : TYPE_NAMES[type]}</div></div>
+     <div><div class="title" style="font-size:18px">${name}</div><div class="sub" style="margin-top:6px">${RUN.topic && !RUN.topic.review ? RUN.topic.name : zhp ? {quiz: '练一练', boss: '大挑战', endless: '无尽模式'}[type] || '' : type === 'tile' ? RUN.board.goal.replace('!', '') : TYPE_NAMES[type]}</div></div>
      <div style="flex:1"></div><div id="lvtop" style="display:flex;gap:12px;align-items:center"></div></div>
    <div id="lv"></div>`, 20 + (parseInt(String(id).replace('L', '')) || 7));
-  renderTop(); renderBody();
+  renderTop(); renderBody(); if (typeof levelIntro === 'function') levelIntro();
 }
 /* No repeats: never the same question twice in a level, and avoid questions this child saw recently (kept on this device). */
 function qKey(q){ const strip = s => String(s == null ? '' : s).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(); let hsh = 0; const p = (q.pic || '') + (q.opts ? Object.values(q.opts).join('') : '') + (q.list || '') + (q.word || ''); const pp = p.replace(/data-i="\d+"/g, ''); for (let i = 0; i < pp.length; i++) hsh = (hsh * 31 + pp.charCodeAt(i)) | 0;
@@ -27,9 +27,9 @@ function qHash(k){ let a = 5381, b = 52711; for (let i = 0; i < k.length; i++){ 
 function qHist(){ try { return JSON.parse(localStorage.getItem('starhop-qh2-' + DB.current)) || []; } catch (e) { return []; } }
 function qHistAdd(k){ const h = qHist(); h.push(qHash(k)); try { localStorage.setItem('starhop-qh2-' + DB.current, JSON.stringify(h.slice(-4000))); } catch (e) {} }
 function freshQ(){ const hist = new Set(qHist()); let best = null;
-  for (let k = 0; k < 200; k++){ const q = PLANETS[RUN.planet].q(RUN.type === 'endless' ? contentKey(me(), rnd(30, 50)) : RUN.key); if (q.kind && RUN.type === 'boss') continue; const key = qKey(q);
+  for (let k = 0; k < 200; k++){ const q = RUN.topic ? genFrom(RUN.topic) : PLANETS[RUN.planet].q(RUN.type === 'endless' ? contentKey(me(), rnd(30, 50)) : RUN.key); if (q.kind && RUN.type === 'boss') continue; const key = qKey(q);
     if (RUN.seen.has(key)) continue; if (!best) best = [q, key]; if (!hist.has(qHash(key))){ best = [q, key]; break; } }
-  if (!best){ const q = PLANETS[RUN.planet].q(RUN.key); best = [q, qKey(q)]; }
+  if (!best){ const q = RUN.topic ? genFrom(RUN.topic) : PLANETS[RUN.planet].q(RUN.key); best = [q, qKey(q)]; }
   RUN.seen.add(best[1]); qHistAdd(best[1]); return best[0]; }
 function usePad(){ if (RUN.q.kind || RUN.q.mcq) return false; if (RUN.type === 'pad') return true; if (RUN.type === 'boss' || RUN.type === 'endless' || RUN.type === 'quiz') return RUN.i % 2 === 1; return false; }
 
@@ -68,10 +68,10 @@ function renderBody(){
       <div class="optcol" style="${bs ? 'left:24px;width:580px' : ''}">${q.ch.map((c, i) => `<div class="opt" id="r${i}" data-act="ans:${i}">${optLabel(q, c)}</div>`).join('')}</div>`;
   } else {
     const n = q.ch.length; const boss = RUN.type === 'boss'; const area = boss ? 640 : 960, off = boss ? 0 : 0;
-    const slot = area / n;
+    const slot = area / n, rw = Math.min(140, slot - 6);
     const tall = !!q.pic && !boss; h = `<div class="qcard" style="left:${boss ? 40 : 130}px;top:${tall ? 80 : 90}px;width:${boss ? 560 : 700}px;min-height:200px">${q.pic ? `<div style="margin-bottom:8px">${q.pic}</div>` : ''}<div class="qt ${qClass(q.t)}">${q.t}</div></div>
       ${q.ch.map((c, i) => { const lab = optLabel(q, c);
-        return `<div class="rk" id="r${i}" data-act="ans:${i}" style="left:${off + slot * i + slot / 2 - 70}px;width:140px;top:${q.opts ? 318 : tall ? 352 : q.pic && boss ? 374 : 330}px">${rocketSvg(q.opts ? 4.6 : 6.4)}<div class="lab ${q.opts ? 'pics' : ''}">${lab}</div></div>`; }).join('')}`;
+        return `<div class="rk" id="r${i}" data-act="ans:${i}" style="left:${off + slot * i + slot / 2 - rw / 2}px;width:${rw}px;top:${q.opts ? 318 : tall ? 352 : q.pic && boss ? 374 : 330}px">${rocketSvg(q.opts ? 4.6 : 6.4)}<div class="lab ${q.opts ? 'pics' : ''}">${lab}</div></div>`; }).join('')}`;
   }
   const sideL = q && !q.kind && q.pic && /class="(msq|ttab|tagbox|sidepic)/.test(q.pic) && !(q.work && !RUN.noWork) && !usePad();
   if (RUN.type === 'boss' && q && ((q.work && !RUN.noWork) || sideL)){
@@ -82,6 +82,7 @@ function renderBody(){
        <div class="boss" id="boss">${bossSvg(usePad() ? 4.4 : 7)}</div><div style="font-weight:700;font-size:16px">${RUN.total - RUN.i} to go!</div></div>`;
   }
   lv.innerHTML = h; fill(lv); if (q && q.kind === 'write') wpadInit();
+  const qc = lv.querySelector(':scope > .qcard'); if (qc) lv.querySelectorAll(':scope > .rk').forEach(r => { const need = qc.offsetTop + qc.offsetHeight + 4; if (r.offsetTop < need) r.style.top = Math.min(need, 600 - r.offsetHeight) + 'px'; });
   if (stage.querySelector('#wk')){ const st = padMount('wk', null, null); if (st){ st.size = 2; st.col = '#2a1440'; } }
 }
 function optLabel(q, c){ const lab = q.opts ? q.opts[c] : q.fr ? (String(c).includes(' ') ? `<span style="font-size:1.05em">${String(c).split(' ')[0]}</span>${frac(...String(c).split(' ')[1].split('/'))}` : frac(...String(c).split('/'))) : q.fmt ? q.fmt(c) : c;
