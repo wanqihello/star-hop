@@ -40,8 +40,10 @@ function me(){ return DB.profiles[DB.current]; }
 function owns(p, item){ return FREE.includes(item) || p.owned.includes(item) || p.tester || (DEFAULT_LOOK[p.id] || []).includes(item); }
 const DEFAULT_LOOK = {}; for (const [k, q] of Object.entries(defaultProfiles())) DEFAULT_LOOK[k] = Object.values(q.look);
 function totalStars(p){ let t = 0; for (const pl in p.stars) for (const k in p.stars[pl]) t += p.stars[pl][k]; return t; }
-/* Everyone sees levels 1 to 50. Behind the scenes each child's level maps to their own difficulty. */
+/* Everyone sees levels 1 to 50 (100 outside Lantern House). Behind the scenes each child's level maps to their own difficulty.
+   Levels 51 to 100 carry straight on from level 50, getting harder than their age (Singapore P3 to P5). */
 function contentKey(p, n){ n = +n;
   if (p.track === 'liftoff') return n <= 20 ? 'L' + n : String(n - 20);
+  if (n > 50) return String(n);
   const s = p.start || 1; return String(s + Math.floor((n - 1) * (51 - s) / 50)); }
 function starsOf(p, planet, id){ return ((p.stars[planet] || {})[id]) || 0; }

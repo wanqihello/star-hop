@@ -49,7 +49,7 @@ function qAdd(a, b, n = 4){
   else if (b < 10) h = [`Only the ones change. Add the ones: ${O(a)} + ${b}.`, `The tens stay the same: ${tens(a)}.`, `Put the ${T(a)} tens and your new ones digit together.`];
   else h = [`Add the tens first, then the ones.`, `Tens: ${T(a)} tens + ${T(b)} tens = ? tens.`, (O(a) + O(b) ? `Ones: ${O(a)} + ${O(b)} = ?. ` : 'There are no ones to add. ') + 'Then put the tens and ones together.'];
   const carryMiss = (O(a) + O(b) > 9) ? ans - 10 : ans + 10;
-  return {t: `${a} + ${b} = ${QB}`, a: ans, ch: choices(ans, n, [carryMiss]), h};
+  return {t: `${a} + ${b} = ${QB}`, a: ans, ch: choices(ans, n, [carryMiss]), h, work: true};
 }
 function qSub(a, b, n = 4){
   const ans = a - b; let h;
@@ -60,16 +60,16 @@ function qSub(a, b, n = 4){
   else if (b < 10){ h = [`Take away to the ten first: ${a} ${MINUS} ${O(a)} = ${tens(a)}.`, `You took away ${O(a)}. Take away ${b - O(a)} more.`, `${tens(a)} ${MINUS} ${b - O(a)} = ?`]; }
   else h = O(b) ? [`Take away the tens first, then the ones.`, `Tens: ${a} ${MINUS} ${tens(b)} = ${a - tens(b)}.`, `Now ${a - tens(b)} ${MINUS} ${O(b)} = ?`] : [`Only the tens change. The ones stay the same.`, `Tens: ${T(a)} tens ${MINUS} ${T(b)} tens = ? tens.`, `Keep the ${O(a)} ones.`];
   const wrong1 = tens(a) - tens(b) + Math.abs(O(a) - O(b));
-  return {t: `${a} ${MINUS} ${b} = ${QB}`, a: ans, ch: choices(ans, n, [wrong1, ans + 10]), h};
+  return {t: `${a} ${MINUS} ${b} = ${QB}`, a: ans, ch: choices(ans, n, [wrong1, ans + 10]), h, work: true};
 }
-function qMissAdd(a, c, n = 4){ const ans = c - a; return {t: `${a} + ${QB} = ${c}`, a: ans, ch: choices(ans, n), h: [`Adding and taking away are a family. The missing part is ${c} ${MINUS} ${a}.`, `Count on from ${a} to ${c}. ${c - a > 10 ? `Jump in tens first: ${a} → ${a + tens(c - a)}.` : ''}`, `Check: ${a} + your answer should make ${c}.`]}; }
-function qMissSub(b, c, n = 4){ const ans = c + b; return {t: `${QB} ${MINUS} ${b} = ${c}`, a: ans, ch: choices(ans, n), h: [`The missing number is the whole. Taking away ${b} left ${c}.`, `To find the whole, put the parts back together: ${c} + ${b}.`, `Check: your answer ${MINUS} ${b} should be ${c}.`]}; }
+function qMissAdd(a, c, n = 4){ const ans = c - a; return {work: true, t: `${a} + ${QB} = ${c}`, a: ans, ch: choices(ans, n), h: [`Adding and taking away are a family. The missing part is ${c} ${MINUS} ${a}.`, `Count on from ${a} to ${c}. ${c - a > 10 ? `Jump in tens first: ${a} → ${a + tens(c - a)}.` : ''}`, `Check: ${a} + your answer should make ${c}.`]}; }
+function qMissSub(b, c, n = 4){ const ans = c + b; return {work: true, t: `${QB} ${MINUS} ${b} = ${c}`, a: ans, ch: choices(ans, n), h: [`The missing number is the whole. Taking away ${b} left ${c}.`, `To find the whole, put the parts back together: ${c} + ${b}.`, `Check: your answer ${MINUS} ${b} should be ${c}.`]}; }
 function qMul(a, b, n = 4){ const ans = a * b; const seq = Array.from({length: Math.min(a - 1, 2)}, (_, i) => b * (i + 1)).join(', ');
-  return {t: `${a} ${TIMES} ${b} = ${QB}`, a: ans, ch: choices(ans, n, [ans + b, ans - b, a + b]), h: [`${a} ${TIMES} ${b} means ${a} groups of ${b}.`, (a > 1 ? `Count in ${b}s, ${a} times: ${seq}, … Keep a finger up for each count.` : `${a} group of ${b}. How many is that?`), a > 1 ? `Or: ${a - 1} ${TIMES} ${b} = ${(a - 1) * b}. Add one more ${b}.` : `One group of ${b} is ${b}.`]}; }
-function qDiv(a, b, n = 4){ const ans = a / b; return {t: `${a} ${DIV} ${b} = ${QB}`, a: ans, ch: choices(ans, n, [ans + 1, ans - 1, b]), h: [`${a} ${DIV} ${b} means: share ${a} into ${b} equal groups. How many in each group?`, `Use the ${b} times table: which number ${TIMES} ${b} = ${a}?`, `Count in ${b}s until you reach ${a}. Count how many jumps.`]}; }
+  return {work: true, t: `${a} ${TIMES} ${b} = ${QB}`, a: ans, ch: choices(ans, n, [ans + b, ans - b, a + b]), h: [`${a} ${TIMES} ${b} means ${a} groups of ${b}.`, (a > 1 ? `Count in ${b}s, ${a} times: ${seq}, … Keep a finger up for each count.` : `${a} group of ${b}. How many is that?`), a > 1 ? `Or: ${a - 1} ${TIMES} ${b} = ${(a - 1) * b}. Add one more ${b}.` : `One group of ${b} is ${b}.`]}; }
+function qDiv(a, b, n = 4){ const ans = a / b; return {work: true, t: `${a} ${DIV} ${b} = ${QB}`, a: ans, ch: choices(ans, n, [ans + 1, ans - 1, b]), h: [`${a} ${DIV} ${b} means: share ${a} into ${b} equal groups. How many in each group?`, `Use the ${b} times table: which number ${TIMES} ${b} = ${a}?`, `Count in ${b}s until you reach ${a}. Count how many jumps.`]}; }
 function qBond(t, n = 4){ const a = rnd(1, t - 1); return {t: `${a} + ${QB} = ${t}`, a: t - a, ch: choices(t - a, n), h: [`Number bond: ${a} and something make ${t}.`, t === 10 ? `Use your fingers: show 10, fold down ${a}. How many are up?` : `Count on from ${a} up to ${t}.`, `${t} ${MINUS} ${a} = ?`]}; }
 function qThree(){ const a = rnd(2, 9), b = rnd(2, 9), c = rnd(2, 9); const ans = a + b + c; const pair = a + c === 10 ? [a, c, b] : a + b === 10 ? [a, b, c] : b + c === 10 ? [b, c, a] : [a, b, c];
-  return {t: `${a} + ${b} + ${c} = ${QB}`, a: ans, ch: choices(ans, 4), h: [`Add two numbers first. Look for two that make 10!`, `${pair[0]} + ${pair[1]} = ${pair[0] + pair[1]}.`, `Now ${pair[0] + pair[1]} + ${pair[2]} = ?`]}; }
+  return {work: true, t: `${a} + ${b} + ${c} = ${QB}`, a: ans, ch: choices(ans, 4), h: [`Add two numbers first. Look for two that make 10!`, `${pair[0]} + ${pair[1]} = ${pair[0] + pair[1]}.`, `Now ${pair[0] + pair[1]} + ${pair[2]} = ?`]}; }
 function qPlace(max){
   if (max > 100){ const v = rnd(101, 999); const k = pick(['hundreds', 'tens', 'ones']); const ans = k === 'hundreds' ? H(v) : k === 'tens' ? T(v) : O(v);
     return {t: `What is the digit in the <b>${k}</b> place in ${v}?`, a: ans, ch: shuffle([...new Set([H(v), T(v), O(v), (ans + 1) % 10])]).slice(0, 3).concat([ans]).filter((x, i, arr) => arr.indexOf(x) === i), mcq: true,
@@ -161,7 +161,7 @@ function qWord(kind){
     [`${n.nm} picked ${a} flowers and ${n.o} picked ${b} flowers. They gave ${c} flowers to their teacher. How many flowers do they have left?`, 'Two steps! First find how many they picked altogether, then take away the ones they gave.', `Step 1: ${a} + ${b} = ?`, `Step 2: take away ${c}.`],
     [`There were ${a} apples in a basket. ${n.nm} added ${b} more apples. Then the children ate ${c} apples. How many apples are in the basket now?`, 'Two steps! "Added" means add. "Ate" means subtract.', `Step 1: ${a} + ${b} = ?`, `Step 2: take away ${c} from your step 1 answer.`],
   ][v];
-  return {t: T2[0], a: ans, ch: choices(ans, 4, [a + b, a + b + c, ans + 10]), h: [T2[1], T2[2], T2[3]]};
+  return {work: true, t: T2[0], a: ans, ch: choices(ans, 4, [a + b, a + b + c, ans + 10]), h: [T2[1], T2[2], T2[3]]};
 }
 /* P2 fractions: part of a whole, comparing unit and like fractions, adding like fractions within 1 (denominators up to 12) */
 function fracBar(n, d, col = '#ff8fd0'){ return `<div class="fbar">${Array.from({length: d}, (_, i) => `<i style="background:${i < n ? col : '#fff'}"></i>`).join('')}</div>`; }

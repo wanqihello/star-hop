@@ -168,7 +168,7 @@ ACT.look = (key, val) => {
 ACT.buy = (key, val, price) => { const p = me(); addCoins(p, -price); p.owned.push(val); p.look[key] = val; save(); closeModal(); explorerScreen(); popText('Yours now!', 200); };
 
 /* ---------- Planet Plus map ---------- */
-function pagesFor(p){ return [1, 11, 21, 31, 41].map(s => Array.from({length: 10}, (_, i) => String(s + i))); }
+function pagesFor(p){ const pages = CUR_PL === 'chinese' ? 5 : 10; return Array.from({length: pages}, (_, k) => Array.from({length: 10}, (_, i) => String(10 * k + 1 + i))); }
 function prevId(p, id){ const all = pagesFor(p).flat(); const i = all.indexOf(id); return i > 0 ? all[i - 1] : null; }
 function isOpen(p, id){
   if (p.unlockAll) return true;

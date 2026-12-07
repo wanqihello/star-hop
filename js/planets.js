@@ -244,14 +244,14 @@ function qToCents(){ const v = 5 * rnd(21, 199); const toC = Math.random() < .5;
   return {t: `${v} cents = ${QB}`, a: fmt(v), ch: shuffle(opts), mcq: true, h: ['100 cents make $1.', C ? `${v} cents = ${D * 100} cents + ${C} cents.` : `How many lots of 100 cents are in ${v} cents?`, C ? `Change ${D * 100} cents into dollars. Write the cents after the dot.` : 'Each 100 cents is one dollar.']}; }
 function qTotal(st){
   const [i1, i2] = shuffle(foodsFor(st)).slice(0, 2); const p1 = priceFor(st, i1), p2 = priceFor(st, i2); const tot = p1 + p2;
-  return {t: `How much do ${a_an(FOOD[i1])} and ${a_an(FOOD[i2])} cost altogether?`, pic: `<div class="picrow" style="gap:30px">${tagged(i1, p1)}${tagged(i2, p2)}</div>`, a: fmt(tot), ch: mChoices(tot, st), mcq: true,
+  return {work: true, t: `How much do ${a_an(FOOD[i1])} and ${a_an(FOOD[i2])} cost altogether?`, pic: `<div class="picrow" style="gap:30px">${tagged(i1, p1)}${tagged(i2, p2)}</div>`, a: fmt(tot), ch: mChoices(tot, st), mcq: true,
     h: ['Altogether means add them up.', st >= 2 ? `Add the dollars first: $${Math.floor(p1 / 100)} + $${Math.floor(p2 / 100)}. Then add the cents: ${p1 % 100}c + ${p2 % 100}c.` : `${fmt(p1)} + ${fmt(p2)} = ?`, st >= 2 ? 'If the cents make 100 or more, that is one more dollar.' : 'Count on from the bigger price.']};
 }
 function tagged(item, price, px = 4){ return `<div class="tagged">${isprite(item, px)}<span class="tag">${fmt(price)}</span></div>`; }
 function qChangeQ(st){
   const it = pick(foodsFor(st)); const price = priceFor(st, it); const pay = pick((st <= 2 ? [500, 1000] : [200, 500, 1000, 5000]).filter(x => x > price));
   const ch = pay - price;
-  return {t: `You buy ${a_an(FOOD[it])} for ${fmt(price)} and pay with ${fmt(pay)}. How much change do you get?`, pic: `<div class="picrow" style="gap:30px">${tagged(it, price, 3.4)}${moneyPh(pay, 3)}</div>`, a: fmt(ch), ch: mChoices(ch, st), mcq: true,
+  return {work: true, t: `You buy ${a_an(FOOD[it])} for ${fmt(price)} and pay with ${fmt(pay)}. How much change do you get?`, pic: `<div class="picrow" style="gap:30px">${tagged(it, price, 3.4)}${moneyPh(pay, 3)}</div>`, a: fmt(ch), ch: mChoices(ch, st), mcq: true,
     h: ['Change is the money you get back. Change = money paid − price.', price % 100 ? `Count on from ${fmt(price)} to the next dollar, ${fmt(Math.ceil(price / 100) * 100)}. Jump in 5c and 10c steps.` : 'The price is whole dollars, so just count on in dollars.', Math.ceil(price / 100) * 100 < pay ? `Then count on from ${fmt(Math.ceil(price / 100) * 100)} up to ${fmt(pay)}. Add the two parts.` : 'How many cents did you count on? That is your change.']};
 }
 function qCostsMore(st){
@@ -568,23 +568,58 @@ function qSearch(st){
     if (placed.length < count) continue;
     const fillers = 'abcdefghiklmnoprstuw'; for (const r of g) for (let i = 0; i < N; i++) if (r[i] === null) r[i] = pick(fillers.split(''));
     return {kind: 'search', t: 'Word search', g, placed, N, a: placed.map(p => p.w).join(', '), al: placed.map(p => p.w).join(', '),
-      h: ['Tap the first letter of a word, then its last letter.', st >= 4 ? 'Words go across, down, or diagonally.' : 'Words go across or down.', `Look for "${placed[0].w}". It starts with "${placed[0].w[0]}".`]};
+      h: ['Tap each letter of a word in order, or slide your finger across the word.', st >= 4 ? 'Words go across, down, or diagonally.' : 'Words go across or down.', `Look for "${placed[0].w}". It starts with "${placed[0].w[0]}".`]};
   }
   return qSearch(st);
 }
+/* Word search. Children can (1) tap each letter in turn, (2) tap the first letter then the last letter, or (3) slide a finger across the word.
+   A tap that does not carry on the line simply starts a new word there, so tapping never gets "stuck" on the first letter. */
 RENDER.search = q => {
-  if (!RUN.ws || RUN.ws.q !== q) RUN.ws = {q, found: [], sel: null};
-  const W = RUN.ws; const cs = q.N <= 6 ? 66 : q.N === 7 ? 60 : 54;
+  if (!RUN.ws || RUN.ws.q !== q) RUN.ws = {q, found: [], path: []};
+  const W = RUN.ws; const cs = q.N <= 6 ? 66 : q.N === 7 ? 60 : q.N === 8 ? 54 : q.N === 9 ? 48 : 44;
   const onCells = new Set(); W.found.forEach(p => { for (let i = 0; i < p.w.length; i++) onCells.add((p.y + p.dy * i) + ',' + (p.x + p.dx * i)); });
-  return `<div class="paper" style="left:30px;top:90px;width:250px;padding:16px"><div class="lbl">Find these words</div>${q.placed.map(p => `<div class="li ${W.found.includes(p) ? 'tick' : ''}"><span style="font-family:Pix;font-size:16px">${p.w}</span></div>`).join('')}</div>
-    <div class="wsgrid" style="left:${300 + (640 - q.N * (cs + 4)) / 2}px;top:90px;grid-template-columns:repeat(${q.N},${cs}px)">${q.g.map((r, y) => r.map((c, x) => `<div class="wsc ${onCells.has(y + ',' + x) ? 'on' : ''} ${W.sel && W.sel[0] === y && W.sel[1] === x ? 'sel' : ''}" style="height:${cs}px;font-size:${cs * .42}px" data-act="ws:${y}:${x}">${c}</div>`).join('')).join('')}</div>`;
+  const selCells = new Set(W.path.map(c => c.join(',')));
+  return `<div class="paper" style="left:30px;top:90px;width:250px;padding:16px"><div class="lbl">Find these words</div>${q.placed.map(p => `<div class="li ${W.found.includes(p) ? 'tick' : ''}"><span style="font-family:Pix;font-size:${q.placed.length > 6 ? 13 : 16}px">${p.w}</span></div>`).join('')}</div>
+    <div class="wsgrid" style="left:${300 + (640 - q.N * (cs + 4)) / 2}px;top:90px;grid-template-columns:repeat(${q.N},${cs}px)">${q.g.map((r, y) => r.map((c, x) => `<div class="wsc ${onCells.has(y + ',' + x) ? 'on' : ''} ${selCells.has(y + ',' + x) ? 'sel' : ''}" style="height:${cs}px;font-size:${cs * .42}px" data-ws="${y}:${x}" data-act="ws:${y}:${x}">${c}</div>`).join('')).join('')}</div>`;
 };
-ACT.ws = (y, x) => { if (!RUN || RUN.busy) return; y = +y; x = +x; const W = RUN.ws, q = RUN.q;
-  if (!W.sel){ W.sel = [y, x]; return renderBody(); }
-  const [y0, x0] = W.sel; W.sel = null; if (y0 === y && x0 === x) return renderBody();
-  const hit = q.placed.find(p => !W.found.includes(p) && ((p.y === y0 && p.x === x0 && p.y + p.dy * (p.w.length - 1) === y && p.x + p.dx * (p.w.length - 1) === x) || (p.y === y && p.x === x && p.y + p.dy * (p.w.length - 1) === y0 && p.x + p.dx * (p.w.length - 1) === x0)));
-  if (hit){ W.found.push(hit); renderBody(); if (W.found.length === q.placed.length) right(); else popText(pick(PRAISE), 120); }
-  else { renderBody(); const g = stage.querySelector('.wsgrid'); g.classList.add('bad'); RUN.mistakes++; RUN.combo = 0; renderTop(); } };
+/* the straight line of cells from a to b, or null if a and b are not in a straight line */
+function wsLine(a, b){ const dy = b[0] - a[0], dx = b[1] - a[1]; const n = Math.max(Math.abs(dy), Math.abs(dx));
+  if (n === 0) return [a]; if (dy && dx && Math.abs(dy) !== Math.abs(dx)) return null;
+  const sy = Math.sign(dy), sx = Math.sign(dx); return Array.from({length: n + 1}, (_, i) => [a[0] + sy * i, a[1] + sx * i]); }
+function wsMatch(q, W, path){ if (path.length < 2) return null; const s = path[0], e = path[path.length - 1];
+  return q.placed.find(p => !W.found.includes(p) && p.w.length === path.length && ((p.y === s[0] && p.x === s[1] && p.y + p.dy * (p.w.length - 1) === e[0] && p.x + p.dx * (p.w.length - 1) === e[1]) || (p.y === e[0] && p.x === e[1] && p.y + p.dy * (p.w.length - 1) === s[0] && p.x + p.dx * (p.w.length - 1) === s[1]))); }
+function wsPaint(){ const W = RUN && RUN.ws; if (!W) return; const sel = new Set(W.path.map(c => c.join(',')));
+  stage.querySelectorAll('.wsc').forEach(el => el.classList.toggle('sel', sel.has(el.dataset.ws.replace(':', ',')))); }
+/* check the cells chosen so far: a word found, still building, or a miss */
+function wsCheck(){ const W = RUN.ws, q = RUN.q; const hit = wsMatch(q, W, W.path);
+  if (hit){ W.found.push(hit); W.path = []; renderBody(); if (W.found.length === q.placed.length) right(); else popText(pick(PRAISE), 120); return; }
+  const left = q.placed.filter(p => !W.found.includes(p)); const longest = Math.max(...left.map(p => p.w.length));
+  if (W.path.length >= longest || (W.path.length >= 2 && !left.some(p => wsCouldBe(p, W.path)))){
+    W.path = []; renderBody(); const g = stage.querySelector('.wsgrid'); g.classList.add('bad'); RUN.mistakes++; RUN.combo = 0; renderTop(); popText('Try again!', 500); return; }
+  wsPaint(); }
+/* could these cells be the start (from either end) of word p? */
+function wsCouldBe(p, path){ const cells = Array.from({length: p.w.length}, (_, i) => [p.y + p.dy * i, p.x + p.dx * i]); const same = (a, b) => a[0] === b[0] && a[1] === b[1];
+  const fw = path.every((c, i) => cells[i] && same(c, cells[i])), bw = path.every((c, i) => cells[cells.length - 1 - i] && same(c, cells[cells.length - 1 - i]));
+  return fw || bw; }
+ACT.ws = (y, x) => { if (!RUN || RUN.busy || !RUN.ws) return; const W = RUN.ws; if (Date.now() - (W.dragAt || 0) < 450) return; const c = [+y, +x];
+  if (!W.path.length){ W.path = [c]; return wsPaint(); }
+  const last = W.path[W.path.length - 1]; if (last[0] === c[0] && last[1] === c[1]){ W.path.pop(); return wsPaint(); }
+  const s = W.path[0]; const line = wsLine(s, c);
+  if (line && (W.path.length === 1 || (line.length > W.path.length && W.path.every((p, i) => p[0] === line[i][0] && p[1] === line[i][1])))){
+    /* the next letter along the line, or a jump to the last letter: fill in the line */
+    W.path = line; return wsCheck(); }
+  W.path = [c]; wsPaint(); };
+/* slide a finger across the letters */
+(function(){ let drag = null;
+  const cellAt = e => { const el = document.elementFromPoint(e.clientX, e.clientY); const c = el && el.closest && el.closest('.wsc'); return c ? c.dataset.ws.split(':').map(Number) : null; };
+  stage.addEventListener('pointerdown', e => { const el = e.target.closest && e.target.closest('.wsc'); if (!el || !RUN || !RUN.ws || RUN.busy) return; drag = {s: el.dataset.ws.split(':').map(Number), moved: false}; });
+  stage.addEventListener('pointermove', e => { if (!drag || !RUN || !RUN.ws) return; const c = cellAt(e); if (!c) return;
+    if (c[0] === drag.s[0] && c[1] === drag.s[1] && !drag.moved) return; const line = wsLine(drag.s, c); if (!line) return;
+    e.preventDefault(); drag.moved = true; RUN.ws.path = line; wsPaint(); }, {passive: false});
+  const end = () => { if (!drag) return; const d = drag; drag = null; if (!d.moved || !RUN || !RUN.ws || RUN.busy) return; RUN.ws.dragAt = Date.now();
+    const W = RUN.ws; const hit = wsMatch(RUN.q, W, W.path); if (hit) return wsCheck(); W.path = []; renderBody(); const g = stage.querySelector('.wsgrid'); if (g) g.classList.add('bad'); RUN.mistakes++; RUN.combo = 0; renderTop(); popText('Try again!', 500); };
+  stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', () => { drag = null; if (RUN && RUN.ws){ RUN.ws.path = []; wsPaint(); } });
+})();
 SOLVE.search = q => { for (const p of q.placed){ ACT.ws(p.y, p.x); ACT.ws(p.y + p.dy * (p.w.length - 1), p.x + p.dx * (p.w.length - 1)); } };
 
 const CODE_ICONS = ['star', 'moon', 'rocket', 'apple', 'cat', 'ball', 'gift', 'egg', 'bulb', 'cupcake', 'donut', 'dino'];
