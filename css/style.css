@@ -263,3 +263,5 @@ ruby.zh rt{font-family:Fredoka,sans-serif;font-size:.42em;color:#ff4f9a;font-wei
 .dcard{width:270px;height:390px;border-radius:26px;border:5px solid #2a1440;box-shadow:0 8px 0 rgba(0,0,0,.35);display:flex;flex-direction:column;align-items:center;gap:12px;padding:22px 18px;color:#2a0b6b;text-align:center}
 .dcard b{font-size:26px}.dcard span{font-size:17px;font-weight:500;line-height:1.35}
 .dbig{font-family:Pix;font-size:40px;height:90px;display:flex;align-items:center;gap:8px;text-shadow:3px 3px 0 #2a1440}
+
+.msq.ngrid td{width:46px;height:40px;font-size:16px}.msq.ngrid td.fd{border:none;background:none;color:#b8a8c8;width:22px;font-family:inherit;font-size:18px;height:22px}.msq.ngrid td.qm{color:#e0457b}

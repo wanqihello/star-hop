@@ -27,11 +27,14 @@ function nNext(){ const down = Math.random() < .35; const st = down ? rnd(5, 10)
   return {t: `What number comes next?<div class="seq">${seq.join(', ')}, ${QB}</div>`, a, ch: uopts(a, [a + 1, a - 1, a + 2].filter(v => v >= 0), 3), mcq: true, h: ['Say the numbers out loud.', down ? 'The numbers are getting smaller, counting back.' : 'The numbers are getting bigger, counting on.', `What comes ${down ? 'before' : 'after'} ${seq[3]}?`]}; }
 function nBigger(){ const a = rnd(1, 10); let b = rnd(1, 10); if (a === b) return nBigger(); const big = Math.random() < .6;
   return {t: `Which number is <b>${big ? 'bigger' : 'smaller'}</b>?`, a: big ? Math.max(a, b) : Math.min(a, b), ch: [a, b], mcq: true, h: ['Count up from 1: 1, 2, 3 …', 'The number you say later is bigger.', big ? 'Which one do you reach last?' : 'Which one do you reach first?']}; }
-function nGrid(max){ const W = 10; const rows = max / W; const y = rnd(1, rows - 2), x = rnd(1, W - 2); const c = y * W + x + 1; const cells = [c - W - 1, c - W, c - W + 1, c - 1, c, c + 1, c + W - 1, c + W, c + W + 1];
-  const hide = rnd(0, 8), blanks = new Set([hide]); while (blanks.size < 4) blanks.add(rnd(0, 8));
-  const tbl = `<table class="msq">${[0, 1, 2].map(r => `<tr>${[0, 1, 2].map(k => { const i = r * 3 + k; return `<td>${i === hide ? '?' : blanks.has(i) ? '' : cells[i]}</td>`; }).join('')}</tr>`).join('')}</table>`;
-  return {t: `This is part of a number square from 1 to ${max}. Each row has 10 numbers. What number is "?"`, pic: tbl, a: cells[hide], ch: uopts(cells[hide], [cells[hide] + 1, cells[hide] - 1, cells[hide] + 10, cells[hide] - 10]), mcq: true,
-    h: ['Going right, numbers go up by 1.', 'Going down, numbers go up by 10.', 'Start from a number you can see next to the "?".']}; }
+function nGrid(max){ const W = 10, rows = max / W, R = 3, C = 5; const y0 = rnd(0, rows - R), x0 = rnd(0, W - C); const cell = (r, k) => (y0 + r) * W + x0 + k + 1;
+  let hide, blanks; for (let t = 0; t < 50; t++){ hide = rnd(0, R * C - 1); blanks = new Set(); while (blanks.size < (max > 50 ? 5 : 3)){ const b = rnd(0, R * C - 1); if (b !== hide) blanks.add(b); }
+    const hr = Math.floor(hide / C), hk = hide % C; const nb = [[hr, hk - 1], [hr, hk + 1], [hr - 1, hk], [hr + 1, hk]].filter(([r, k]) => r >= 0 && r < R && k >= 0 && k < C && !blanks.has(r * C + k)); if (nb.length) break; }
+  const a = cell(Math.floor(hide / C), hide % C); const fd = t => `<td class="fd">${t}</td>`;
+  const edge = r => `<tr>${fd('')}${Array(C).fill(0).map(() => fd(r)).join('')}${fd('')}</tr>`;
+  const tbl = `<table class="msq ngrid">${y0 > 0 ? edge('⋮') : ''}${Array(R).fill(0).map((_, r) => `<tr>${fd(x0 > 0 ? '…' : '')}${Array(C).fill(0).map((_, k) => { const i = r * C + k; return i === hide ? '<td class="qm">?</td>' : `<td>${blanks.has(i) ? '' : cell(r, k)}</td>`; }).join('')}${fd(x0 + C < W ? '…' : '')}</tr>`).join('')}${y0 + R < rows ? edge('⋮') : ''}</table>`;
+  return {t: `${ins(`This is a piece cut from a 1 to ${max} number chart. Going right adds 1. Going down adds 10.`)}What number is "?"`, pic: tbl, a, ch: uopts(a, [a + 1, a - 1, a + 10, a - 10]), mcq: true,
+    h: ['Find a number right next to the "?".', 'Is the "?" to the right, left, above or below that number?', 'Right: add 1. Left: take away 1. Down: add 10. Up: take away 10.']}; }
 function nRiddle(big){ for (let t = 0; t < 200; t++){ const lo0 = big ? rnd(100, 900) : rnd(10, 80), span = big ? 40 : 20; const v = rnd(lo0, lo0 + span); const ds = String(v).split('').reduce((s, d) => s + +d, 0);
     const clues = [[`I am between ${lo0 - 1} and ${lo0 + span + 1}.`, x => x > lo0 - 1 && x < lo0 + span + 1], [`I am ${v % 2 ? 'an odd' : 'an even'} number.`, x => x % 2 === v % 2], [`My digits add up to ${ds}.`, x => String(x).split('').reduce((s, d) => s + +d, 0) === ds]];
     if (big || Math.random() < .5) clues.push([v % 3 === 0 ? 'I am in the 3 times table.' : 'I am not in the 3 times table.', x => (x % 3 === 0) === (v % 3 === 0)]);
@@ -133,8 +136,8 @@ TOPICS.bword = (st, n) => {
 };
 TOPICS.bnum = (st, n) => {
   if (st === 0) return n <= 8 ? [TP('Counting puzzles', 'Count, and find what comes next.', [() => qCount(5), nNext, nBigger])] : [TP('Counting puzzles', 'Count, and find what comes next.', [() => qCount(10), nNext, qOneMore]), TP('Bigger and smaller', 'Which is more? Which is bigger?', [qMore, nBigger])];
-  if (st === 1) return [TP('Number patterns', 'Find the rule.', [() => qPattern(1, 'num'), nNext]), TP('Number square', 'Find the missing number in the grid.', [() => nGrid(50)])];
-  if (st === 2) return [TP('Number patterns', 'Find the rule.', [() => qPattern(2, 'num')]), TP('Number square', 'Find the missing number in the grid.', [() => nGrid(100)])];
+  if (st === 1) return [TP('Number patterns', 'Find the rule.', [() => qPattern(1, 'num'), nNext]), TP('Number charts', 'Find the missing number in the chart.', [() => nGrid(50)])];
+  if (st === 2) return [TP('Number patterns', 'Find the rule.', [() => qPattern(2, 'num')]), TP('Number charts', 'Find the missing number in the chart.', [() => nGrid(100)])];
   if (st === 3) return [TP('Number patterns', 'Find the rule.', [() => qPattern(3, 'num'), () => nGrid(100)]), TP('Number riddles', 'Use the clues to find the number.', [() => nRiddle(false)]), TP('Magic squares', 'Every line adds up to the same number.', [bMagic])];
   if (st === 4) return [TP('Number patterns', 'Find the rule.', [() => qPattern(4, 'num')]), TP('Number riddles', 'Use the clues to find the number.', [() => nRiddle(false)]), TP('Magic squares', 'Every line adds up to the same number.', [bMagic]), TP('Balance puzzles', 'Things that weigh the same.', [bBalance])];
   return [TP('Number patterns', 'Find the rule: add, multiply, square …', [bNum]), TP('Magic squares', 'Every line adds up to the same number.', [bMagic]), TP('Balance puzzles', 'Things that weigh the same.', [bBalance]), TP('Number riddles', 'Use the clues to find the number.', [() => nRiddle(true)]), TP('Story puzzles', 'Ages and handshakes.', [bAge, bShake])];
