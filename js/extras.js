@@ -321,7 +321,7 @@ const CH_SECS = 60;
 let CH = null;
 function chLevel(p){ /* how far the child has got on Planet Plus, so the sums grow with them */
   const done = Object.keys((p.stars || {}).plus || {}).map(Number).filter(n => n > 0); const n = Math.min(50, Math.max(1, (done.length ? Math.max(...done) : 0) + 1));
-  return contentKey(p, n); }
+  return contentKey(p, n, 'plus'); }
 function chQ(p){
   const key = chLevel(p); const st = stageOf(key);
   if (st === 0){ const a = rnd(1, 4), b = rnd(1, 4); const it = pick(LIFT_ITEMS); return {t: `${a} + ${b} = ${QB}`, pic: `<div class="picrow">${picRow(it, a, 3)}<b class="plus">+</b>${picRow(it, b, 3)}</div>`, a: a + b, ch: shuffle([...new Set([a + b, a + b + 1, Math.max(1, a + b - 1)])]), mcq: true}; }

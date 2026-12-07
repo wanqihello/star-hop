@@ -22,6 +22,12 @@ const ORDER = ['JS', 'JY', 'JE', 'WY', 'WL', 'WQ'];
 const FREE = ['suit', 'dress', 'none', 'moonbunny', 'jelly', 'classic'];
 
 let DB = load();
+/* One-off fresh start for everyone (asked for on 7 Dec 2026): levels, stars, coins, shop items and Puzzle Dome tracks.
+   A fixed time is used so every device and the family sync agree, and older copies cannot bring stars back. Drawings, diaries and looks are kept. */
+const RESET_ALL_AT = 1796624100000;
+(() => { let n = 0; for (const k in DB.profiles){ const p = DB.profiles[k]; if ((p.resetAt || 0) >= RESET_ALL_AT) continue;
+  Object.assign(p, {stars: {}, tries: {}, owned: [], cl: {}, cbase: 10, coins: 10, cbaseAt: RESET_ALL_AT, resetAt: RESET_ALL_AT, open: {done: 1}, best: {endless: 0}, updated: Date.now()}); n++; }
+  if (n) saveLocal(); })();
 function load(){
   try { const d = JSON.parse(localStorage.getItem(SAVE_KEY)); if (d && d.profiles){ if (d.v !== 2 && d.v !== 3){ for (const k in d.profiles){ d.profiles[k].stars = {}; d.profiles[k].tries = {}; } d.v = 2; }
     if (d.v === 2){ for (const k in d.profiles){ const q = d.profiles[k]; q.cbase = 10; q.cbaseAt = Date.now(); if (q.cl){ q.coins = q.cbase; for (const x in q.cl) q.coins += q.cl[x][0] - q.cl[x][1]; } else q.coins = 10; q.updated = Date.now(); } d.v = 3; } const def = defaultProfiles(); for (const k of ORDER){ const q = d.profiles[k] = Object.assign(def[k], d.profiles[k]); if (!q.cl || q.cbase == null){ q.cbase = q.coins; q.cl = {}; } } d.jar = d.jar || 0; return d; } } catch (e) {}
@@ -42,8 +48,10 @@ const DEFAULT_LOOK = {}; for (const [k, q] of Object.entries(defaultProfiles()))
 function totalStars(p){ let t = 0; for (const pl in p.stars) for (const k in p.stars[pl]) t += p.stars[pl][k]; return t; }
 /* Everyone sees levels 1 to 50 (100 outside Lantern House). Behind the scenes each child's level maps to their own difficulty.
    Levels 51 to 100 carry straight on from level 50, getting harder than their age (Singapore P3 to P5). */
-function contentKey(p, n){ n = +n;
+function contentKey(p, n, pl){ n = +n;
   if (p.track === 'liftoff') return n <= 20 ? 'L' + n : String(n - 20);
   if (n > 50) return String(n);
-  const s = p.start || 1; return String(s + Math.floor((n - 1) * (51 - s) / 50)); }
+  const s = (START_BY[p.id] || {})[pl || (typeof CUR_PL !== 'undefined' ? CUR_PL : '')] || p.start || 1; return String(s + Math.floor((n - 1) * (51 - s) / 50)); }
+/* Per-planet head start: JS (and WL, who plays like him) gets Number Tower sums for a 5 to 6 year old. */
+const START_BY = {JS: {plus: 6}, WL: {plus: 6}};
 function starsOf(p, planet, id){ return ((p.stars[planet] || {})[id]) || 0; }

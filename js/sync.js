@@ -27,7 +27,7 @@ function mergeProfile(a, b){
   const base = (b.cbaseAt || 0) > (a.cbaseAt || 0) ? b : a; r.cbase = base.cbase; r.cbaseAt = base.cbaseAt || 0;
   if (!sides.length) r.cl = {};
   r.coins = coinsOf(r);
-  r.best = {endless: Math.max((a.best || {}).endless || 0, (b.best || {}).endless || 0)};
+  r.best = {endless: Math.max(0, ...sides.map(x => (x.best || {}).endless || 0))};
   r.gone = [...new Set([...(a.gone || []), ...(b.gone || [])])];
   const keep = x => !r.gone.includes(x.id);
   r.gallery = byId(a.gallery, b.gallery, newer).filter(keep).sort((x, y) => y.at - x.at);
