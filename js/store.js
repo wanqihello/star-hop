@@ -22,9 +22,10 @@ const ORDER = ['JS', 'JY', 'JE', 'WY', 'WL', 'WQ'];
 const FREE = ['suit', 'dress', 'none', 'moonbunny', 'jelly', 'classic'];
 
 let DB = load();
-/* One-off fresh start for everyone (asked for on 7 Dec 2026): levels, stars, coins, shop items and Puzzle Dome tracks.
-   A fixed time is used so every device and the family sync agree, and older copies cannot bring stars back. Drawings, diaries and looks are kept. */
-const RESET_ALL_AT = 1796624100000;
+/* One-off fresh start for everyone (asked for on 7 Dec 2026, and again on 17 Dec 2026): levels, stars, coins, shop items and Puzzle Dome tracks.
+   A fixed time is used so every device and the family sync agree, and older copies cannot bring stars back. Drawings, diaries and looks are kept.
+   For another reset later, set this to a newer time. */
+const RESET_ALL_AT = 1797490800000; /* 17 Dec 2026, 07:00 UTC */
 (() => { let n = 0; for (const k in DB.profiles){ const p = DB.profiles[k]; if ((p.resetAt || 0) >= RESET_ALL_AT) continue;
   Object.assign(p, {stars: {}, tries: {}, owned: [], cl: {}, cbase: 10, coins: 10, cbaseAt: RESET_ALL_AT, resetAt: RESET_ALL_AT, open: {done: 1}, best: {endless: 0}, updated: Date.now()}); n++; }
   if (n) saveLocal(); })();
@@ -52,6 +53,7 @@ function contentKey(p, n, pl){ n = +n;
   if (p.track === 'liftoff') return n <= 20 ? 'L' + n : String(n - 20);
   if (n > 50) return String(n);
   const s = (START_BY[p.id] || {})[pl || (typeof CUR_PL !== 'undefined' ? CUR_PL : '')] || p.start || 1; return String(s + Math.floor((n - 1) * (51 - s) / 50)); }
-/* Per-planet head start: JS (and WL, who plays like him) gets Number Tower sums for a 5 to 6 year old. */
-const START_BY = {JS: {plus: 6}, WL: {plus: 6}};
+/* Per-planet head start: JS (and WL, who plays like him) gets Number Tower sums for a 5 to 6 year old,
+   and Number Puzzles start at the 1 to 100 chart with skip counting, chart jumps and arrow paths. */
+const START_BY = {JS: {plus: 6, bnum: 11}, WL: {plus: 6, bnum: 11}};
 function starsOf(p, planet, id){ return ((p.stars[planet] || {})[id]) || 0; }

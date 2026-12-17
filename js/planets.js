@@ -36,7 +36,7 @@ function timeWords(h, m){
 }
 /* "1.50 pm" style times. h24 is 0-23. */
 const h12 = h24 => ((h24 + 11) % 12) + 1;
-const dTime = (h24, m) => `${h12(h24)}.${String(m).padStart(2, '0')} ${h24 < 12 ? 'am' : 'pm'}`;
+const dTime = (h24, m) => { h24 = ((Math.round(h24) % 24) + 24) % 24; m = Math.round(m); return `${h12(h24)}.${String(m).padStart(2, '0')} ${h24 < 12 ? 'am' : 'pm'}`; };
 function minsTo(h24, m){ const hh = h12(h24), next = h12(h24 + 1), ap = h => (h < 12 ? 'am' : 'pm');
   if (m === 0) return `${hh} o'clock`; if (m === 30) return `half past ${hh} ${ap(h24)}`; if (m === 15) return `a quarter past ${hh} ${ap(h24)}`; if (m === 45) return `a quarter to ${next} ${ap(h24 + 1)}`;
   return m < 30 ? `${m} minutes past ${hh} ${ap(h24)}` : `${60 - m} minutes to ${next} ${ap((h24 + 1) % 24)}`; }
@@ -55,11 +55,15 @@ const STORIES = [
 function story(step){ const [txt, a, b, why] = pick(STORIES); const [N, He, his] = pick(KIDS);
   const h = rnd(a, b), m = step >= 60 ? 0 : step >= 30 ? step * rnd(0, 60 / step - 1) : step * rnd(1, 60 / step - 1);
   return {txt: txt.replace(/\{N\}/g, N).replace(/\{He\}/g, He).replace(/\{his\}/g, his), h, m, why}; }
+/* Wrong choices must be clearly different, never 7.08 / 7.09 / 7.10: the other am/pm, the hands mixed up,
+   an hour out, or a quarter of an hour out. Times are always whole minutes in "7.05 am" form. */
 function storyChoices(h, m, step){
   const key = (a, b) => a + ':' + b; const s = new Map([[key(h, m), [h, m]]]);
-  const flip = (h + 12) % 24, hand = [((m / 5) || 12) % 12 + (h >= 12 ? 12 : 0), (h12(h) * 5) % 60];
-  const cands = [[flip, m], hand, [h, (m + step) % 60], [h, (m + 60 - step) % 60], [(h + 1) % 24, m], [(h + 23) % 24, m]];
-  for (const [a, b] of cands){ if (s.size >= 4) break; if (b % step === 0 && !s.has(key(a, b))) s.set(key(a, b), [a, b]); }
+  const flip = (h + 12) % 24, off = Math.max(15, step);
+  const cands = [[flip, m], [(h + 1) % 24, m], [(h + 23) % 24, m], [h, (m + off) % 60], [h, (m + 60 - off) % 60]];
+  if (m % 5 === 0 && m) cands.splice(1, 0, [((m / 5) % 12) + (h >= 12 ? 12 : 0), (h12(h) * 5) % 60]); /* hour and minute hands swapped */
+  const far = (a, b) => [...s.values()].every(([x, y]) => Math.abs((x * 60 + y) - (a * 60 + b)) >= 10);
+  for (const [a, b] of cands){ if (s.size >= 4) break; if (Number.isInteger(a) && Number.isInteger(b) && b % 5 === 0 && far(a, b)) s.set(key(a, b), [a, b]); }
   return shuffle([...s.values()]).map(([a, b]) => dTime(a, b));
 }
 function qStoryClock(step){
@@ -79,10 +83,13 @@ const MDAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
 function randTime(step){ return [rnd(1, 12), step >= 60 ? 0 : step >= 30 ? step * rnd(0, 60 / step - 1) : step * rnd(1, 60 / step - 1)]; }
 function timeChoices(h, m, step, n = 3){
-  const key = (a, b) => a + ':' + b; const s = new Map([[key(h, m), [h, m]]]);
-  const cands = shuffle([[h, (m + step) % 60], [h, (m + 60 - step) % 60], [(h % 12) + 1, m], [h === 1 ? 12 : h - 1, m], [m / 5 || 12, h * 5 % 60], [h, (m + 30) % 60]]);
-  for (const [a, b] of cands){ if (s.size >= n) break; if (Number.isInteger(a) && a >= 1 && a <= 12 && (step >= 60 ? b === 0 : b % step === 0) && !s.has(key(a, b))) s.set(key(a, b), [a, b]); }
-  while (s.size < n){ const [a, b] = randTime(step); s.set(key(a, b), [a, b]); }
+  const key = (a, b) => a + ':' + b; const s = new Map([[key(h, m), [h, m]]]); const off = step >= 60 ? 60 : Math.max(15, step);
+  const ok = (a, b) => Number.isInteger(a) && Number.isInteger(b) && a >= 1 && a <= 12 && (step >= 60 ? b === 0 : b % step === 0);
+  const cands = shuffle([[h, (m + off) % 60], [h, (m + 60 - off) % 60], [(h % 12) + 1, m], [h === 1 ? 12 : h - 1, m], ...(m % 5 === 0 && m ? [[m / 5, h * 5 % 60]] : []), [h, (m + 30) % 60]]);
+  const far = (a, b) => [...s.values()].every(([x, y]) => { const d = Math.abs(((x % 12) * 60 + y) - ((a % 12) * 60 + b)); return Math.min(d, 720 - d) >= 10; });
+  for (const [a, b] of cands){ if (s.size >= n) break; if (ok(a, b) && far(a, b)) s.set(key(a, b), [a, b]); }
+  /* top up with times at least 15 minutes away from every choice so far */
+  for (let t = 0; s.size < n && t < 200; t++){ const [a, b] = randTime(step); if (far(a, b)) s.set(key(a, b), [a, b]); }
   return shuffle([...s.values()]);
 }
 function qReadClock(step, n = 3){
@@ -166,9 +173,9 @@ PLANETS.tick = {name: 'PLANET TICK-TOCK', cols: ['#dff7ff', '#3fb6ff', '#1f4fa8'
     const n = +key;
     /* MOE syllabus: P1 time to 5 min, am/pm, one hour / half hour. P2 to the minute, h and min. P3 start/end/duration. */
     if (st === 1) return n <= 2 ? pick([() => qReadClock(30), () => qPickClock(30), () => qSetClock(30), qDays])() : pick([() => qReadClock(15), () => qPickClock(15), () => qSetClock(15), () => qReadClock(5), () => qSetClock(5), qDays])();
-    if (st === 2) return n <= 15 ? pick([() => qReadClock(5), () => qPickClock(5), () => qSetClock(5), () => qStoryClock(5), () => qDigital(5), qMonths])() : pick([() => qStoryClock(5), () => qSetStory(5), () => qPickClock(1), () => qReadClock(1), qAmPm, qHalfHour])();
-    if (st === 3) return pick([() => qStoryClock(1), () => qSetStory(5), () => qPickClock(1), () => qDigital(1), qHalfHour, () => qDuration(3), () => qDuration(4), qConvert])();
-    return pick([qFindTime, qFindTime, () => qDuration(4), qConvert, () => qStoryClock(1), () => qSetStory(5)])();
+    if (st === 2) return n <= 15 ? pick([() => qReadClock(5), () => qPickClock(5), () => qSetClock(5), () => qStoryClock(5), () => qDigital(5), qMonths])() : pick([() => qStoryClock(5), () => qSetStory(5), () => qPickClock(5), () => qReadClock(5), qAmPm, qHalfHour])();
+    if (st === 3) return pick([() => qStoryClock(5), () => qSetStory(5), () => qPickClock(5), () => qDigital(5), qHalfHour, () => qDuration(3), () => qDuration(4), qConvert])();
+    return pick([qFindTime, qFindTime, () => qDuration(4), qConvert, () => qStoryClock(5), () => qSetStory(5)])();
   }};
 
 /* custom renderer for "set the clock" */
@@ -558,23 +565,44 @@ PLANETS.chinese = {name: 'PLANET CHINESE', cols: ['#fff3d6', '#ff5c5c', '#a81f2a
   }};
 
 /* ================= PLANET BRAINY (Puzzle Dome) ================= */
-const WS_WORDS = {1: ['cat', 'dog', 'sun', 'hat', 'bus', 'pig', 'cup', 'red', 'egg', 'bed'], 2: ['star', 'moon', 'ship', 'fish', 'frog', 'cake', 'milk', 'book', 'tree', 'ball'], 3: ['planet', 'rocket', 'comet', 'orbit', 'alien', 'earth', 'stars', 'space', 'moon', 'light'], 4: ['galaxy', 'gravity', 'meteor', 'nebula', 'saturn', 'jupiter', 'astronaut', 'telescope', 'eclipse', 'crater']};
+/* Word search themes: everyday words, so the children meet new words (not only space ones). One theme per puzzle. */
+const WS_THEMES = {
+  Animals: ['cat', 'dog', 'pig', 'cow', 'hen', 'fox', 'owl', 'bee', 'ant', 'bat', 'duck', 'frog', 'goat', 'lion', 'bear', 'deer', 'crab', 'seal', 'wolf', 'tiger', 'zebra', 'horse', 'sheep', 'mouse', 'snake', 'whale', 'shark', 'panda', 'koala', 'camel', 'otter', 'rabbit', 'monkey', 'turtle', 'parrot', 'donkey', 'spider', 'lizard', 'penguin', 'dolphin', 'giraffe', 'hamster', 'kangaroo', 'elephant', 'squirrel'],
+  Vehicles: ['car', 'bus', 'van', 'jet', 'cab', 'ship', 'boat', 'taxi', 'tram', 'bike', 'train', 'truck', 'plane', 'lorry', 'ferry', 'yacht', 'canoe', 'rocket', 'scooter', 'tractor', 'bicycle', 'airship', 'minibus', 'ambulance', 'submarine'],
+  Food: ['egg', 'jam', 'pie', 'bun', 'rice', 'cake', 'soup', 'milk', 'corn', 'pear', 'plum', 'kiwi', 'bread', 'pasta', 'pizza', 'apple', 'lemon', 'mango', 'grape', 'melon', 'honey', 'toast', 'cheese', 'noodle', 'cookie', 'butter', 'carrot', 'tomato', 'banana', 'orange', 'potato', 'pancake', 'sandwich'],
+  'At home': ['bed', 'cup', 'mug', 'pot', 'pan', 'mop', 'fan', 'key', 'door', 'lamp', 'sofa', 'sink', 'bath', 'desk', 'soap', 'chair', 'table', 'clock', 'towel', 'spoon', 'plate', 'brush', 'pillow', 'mirror', 'window', 'carpet', 'kettle', 'blanket', 'curtain'],
+  Gadgets: ['fan', 'plug', 'wire', 'lamp', 'phone', 'radio', 'robot', 'torch', 'video', 'cable', 'screen', 'laptop', 'camera', 'tablet', 'remote', 'speaker', 'printer', 'charger', 'battery', 'computer', 'keyboard', 'microwave'],
+  'My body': ['arm', 'leg', 'ear', 'eye', 'toe', 'lip', 'hip', 'hand', 'foot', 'nose', 'knee', 'hair', 'neck', 'chin', 'head', 'mouth', 'teeth', 'thumb', 'elbow', 'heart', 'finger', 'tongue', 'tummy', 'ankle', 'shoulder'],
+  Clothes: ['hat', 'cap', 'sock', 'shoe', 'coat', 'belt', 'vest', 'dress', 'skirt', 'shirt', 'scarf', 'boots', 'glove', 'jacket', 'jumper', 'shorts', 'pyjamas', 'sweater', 'uniform', 'trousers', 'raincoat'],
+  Outdoors: ['sun', 'sky', 'sea', 'mud', 'tree', 'leaf', 'rock', 'rain', 'snow', 'wind', 'hill', 'lake', 'pond', 'cloud', 'river', 'beach', 'grass', 'stone', 'flower', 'forest', 'island', 'garden', 'rainbow', 'mountain'],
+  School: ['pen', 'bag', 'book', 'desk', 'glue', 'bell', 'ruler', 'paper', 'chalk', 'class', 'crayon', 'pencil', 'eraser', 'lesson', 'friend', 'teacher', 'library', 'canteen', 'scissors', 'homework'],
+  Colours: ['red', 'tan', 'blue', 'pink', 'gold', 'grey', 'green', 'black', 'white', 'brown', 'orange', 'purple', 'yellow', 'silver'],
+  Toys: ['top', 'ball', 'kite', 'doll', 'yoyo', 'drum', 'game', 'teddy', 'swing', 'slide', 'blocks', 'puzzle', 'marble', 'robot', 'balloon', 'crayons', 'scooter'],
+  Space: ['sun', 'moon', 'star', 'mars', 'comet', 'earth', 'orbit', 'alien', 'planet', 'rocket', 'galaxy', 'meteor', 'crater', 'astronaut']
+};
+const WS_WORDS = WS_THEMES;
+/* across, down, diagonal going down and diagonal going up (always read left to right or top to bottom) */
+const WS_DIRS = {line: [[0, 1], [1, 0]], diag: [[0, 1], [1, 0], [1, 1]], all: [[0, 1], [1, 0], [1, 1], [-1, 1]]};
+function wsBuild(N, count, minL, maxL, dirs, fillers){
+  for (let tries = 0; tries < 80; tries++){
+    const theme = pick(Object.keys(WS_THEMES)); const pool = shuffle([...new Set(WS_THEMES[theme])].filter(w => w.length >= minL && w.length <= Math.min(maxL, N))); if (pool.length < count + 2) continue;
+    const g = Array.from({length: N}, () => Array(N).fill(null)); const placed = [];
+    /* make sure at least one word is diagonal when diagonals are allowed */
+    const order = dirs.length > 2 ? [dirs.slice(2), ...Array(count).fill(dirs)] : Array(count + 1).fill(dirs);
+    for (const w of pool){ if (placed.length >= count) break; const ds = order[placed.length] || dirs;
+      for (let k = 0; k < 60; k++){ const [dy, dx] = pick(ds); const L = w.length - 1;
+        const y = rnd(dy < 0 ? L : 0, N - 1 - (dy > 0 ? L : 0)), x = rnd(0, N - 1 - dx * L);
+        if ([...w].every((c, i) => { const v = g[y + dy * i][x + dx * i]; return v === null || v === c; })){ [...w].forEach((c, i) => g[y + dy * i][x + dx * i] = c); placed.push({w, y, x, dy, dx}); break; } } }
+    if (placed.length < count) continue;
+    for (const r of g) for (let i = 0; i < N; i++) if (r[i] === null) r[i] = pick(fillers.split(''));
+    return {theme, g, placed}; }
+  return null; }
 function qSearch(st){
   const N = st <= 1 ? 6 : st === 2 ? 7 : 8; const count = st <= 1 ? 3 : st === 2 ? 4 : 5;
-  const dirs = st >= 4 ? [[0, 1], [1, 0], [1, 1]] : [[0, 1], [1, 0]];
-  for (let tries = 0; tries < 50; tries++){
-    const g = Array.from({length: N}, () => Array(N).fill(null)); const placed = [];
-    for (const w of shuffle(WS_WORDS[Math.max(1, st)].filter(w => w.length <= N))){
-      if (placed.length >= count) break;
-      for (let k = 0; k < 40; k++){ const [dy, dx] = pick(dirs); const y = rnd(0, N - 1 - dy * (w.length - 1)), x = rnd(0, N - 1 - dx * (w.length - 1));
-        if ([...w].every((c, i) => { const v = g[y + dy * i][x + dx * i]; return v === null || v === c; })){ [...w].forEach((c, i) => g[y + dy * i][x + dx * i] = c); placed.push({w, y, x, dy, dx}); break; } }
-    }
-    if (placed.length < count) continue;
-    const fillers = 'abcdefghiklmnoprstuw'; for (const r of g) for (let i = 0; i < N; i++) if (r[i] === null) r[i] = pick(fillers.split(''));
-    return {kind: 'search', t: 'Word search', g, placed, N, a: placed.map(p => p.w).join(', '), al: placed.map(p => p.w).join(', '),
-      h: ['Tap each letter of a word in order, or slide your finger across the word.', st >= 4 ? 'Words go across, down, or diagonally.' : 'Words go across or down.', `Look for "${placed[0].w}". It starts with "${placed[0].w[0]}".`]};
-  }
-  return qSearch(st);
+  const dirs = st <= 1 ? WS_DIRS.diag : WS_DIRS.all; const [minL, maxL] = st <= 1 ? [3, 4] : st === 2 ? [3, 5] : st === 3 ? [4, 6] : [4, 8];
+  const b = wsBuild(N, count, minL, maxL, dirs, 'abcdefghiklmnoprstuw'); if (!b) return qSearch(st); const {theme, g, placed} = b;
+  return {kind: 'search', t: 'Word search', theme, g, placed, N, a: placed.map(p => p.w).join(', '), al: placed.map(p => p.w).join(', '),
+    h: ['Tap each letter of a word in order, or slide your finger across the word.', 'Words go across, down, or on a slant (diagonal).', `Look for "${placed[0].w}". It starts with "${placed[0].w[0]}".`]};
 }
 /* Word search. Children can (1) tap each letter in turn, (2) tap the first letter then the last letter, or (3) slide a finger across the word.
    A tap that does not carry on the line simply starts a new word there, so tapping never gets "stuck" on the first letter. */
@@ -583,7 +611,7 @@ RENDER.search = q => {
   const W = RUN.ws; const cs = q.N <= 6 ? 66 : q.N === 7 ? 60 : q.N === 8 ? 54 : q.N === 9 ? 48 : 44;
   const onCells = new Set(); W.found.forEach(p => { for (let i = 0; i < p.w.length; i++) onCells.add((p.y + p.dy * i) + ',' + (p.x + p.dx * i)); });
   const selCells = new Set(W.path.map(c => c.join(',')));
-  return `<div class="paper" style="left:30px;top:90px;width:250px;padding:16px"><div class="lbl">Find these words</div>${q.placed.map(p => `<div class="li ${W.found.includes(p) ? 'tick' : ''}"><span style="font-family:Pix;font-size:${q.placed.length > 6 ? 13 : 16}px">${p.w}</span></div>`).join('')}</div>
+  return `<div class="paper" style="left:30px;top:90px;width:250px;padding:16px"><div class="lbl">${q.theme || 'Find these words'}</div>${q.placed.map(p => `<div class="li ${W.found.includes(p) ? 'tick' : ''}"><span style="font-family:Pix;font-size:${q.placed.length > 6 ? 13 : 16}px">${p.w}</span></div>`).join('')}</div>
     <div class="wsgrid" style="left:${300 + (640 - q.N * (cs + 4)) / 2}px;top:90px;grid-template-columns:repeat(${q.N},${cs}px)">${q.g.map((r, y) => r.map((c, x) => `<div class="wsc ${onCells.has(y + ',' + x) ? 'on' : ''} ${selCells.has(y + ',' + x) ? 'sel' : ''}" style="height:${cs}px;font-size:${cs * .42}px" data-ws="${y}:${x}" data-act="ws:${y}:${x}">${c}</div>`).join('')).join('')}</div>`;
 };
 /* the straight line of cells from a to b, or null if a and b are not in a straight line */
