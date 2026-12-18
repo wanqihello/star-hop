@@ -10,59 +10,74 @@ const SQ_THEMES = {
   pet: ['Animals', ['chick', 'moonbunny', 'jelly', 'kitty', 'puppy', 'cometfox', 'panda', 'bear', 'snowkitty', 'stardragon', 'unicorn', 'nebulablob'].map(k => px => petSvg(k, px * 1.6))],
 };
 let SQ = null;
-function squishStart(){ const p = me(), f = funOf(p);
-  SQ = {b: Array(16).fill(0), score: 0, undo: null, undos: 2, theme: f.sqTheme || 'num', over: false, won: false, top: 0, fresh: new Set(), merged: new Set()};
+/* lv = level number (0 = free play). Rocks are -1: they never move and split a row in two. */
+function squishStart(lv){ const p = me(), f = funOf(p), cfg = lv ? sqLevel(lv) : null, N = cfg ? cfg.size : 4;
+  SQ = {N, b: Array(N * N).fill(0), score: 0, moves: 0, undo: null, undos: 2, theme: f.sqTheme || 'num', over: false, won: false, top: 0, fresh: new Set(), merged: new Set(), lv: cfg};
+  if (cfg) cfg.rocks.forEach(i => { SQ.b[i] = -1; });
   sqAdd(); sqAdd(); squishScreen(); }
 function sqAdd(){ const e = SQ.b.map((v, i) => v ? -1 : i).filter(i => i >= 0); if (!e.length) return; const i = e[Math.floor(Math.random() * e.length)]; SQ.b[i] = Math.random() < .9 ? 2 : 4; SQ.fresh.add(i); }
-function sqTile(v){ const th = SQ_THEMES[SQ.theme]; const idx = Math.round(Math.log2(v)) - 1; const art = th[1] && th[1][idx];
-  if (!art) return `<div class="sqt" style="background:${SQ_COL[v] || '#fff'}"><b style="font-size:${v > 999 ? 20 : v > 99 ? 25 : 32}px">${v}</b></div>`;
-  return `<div class="sqt" style="background:${SQ_COL[v] || '#fff'}">${art({space: 2.1, snack: 1.7, pet: 1.6}[SQ.theme])}<i>${v}</i></div>`; }
-function squishScreen(){ const p = me(), f = funOf(p);
-  show('squish', `<div class="top">${back('sqquit')}<div class="title" style="font-size:22px">SUPER SQUISH</div><div style="flex:1"></div><div class="pill" id="sqsc" style="font-family:Fredoka;font-weight:700;font-size:16px"></div><div class="pill" style="font-family:Fredoka;font-weight:700;font-size:16px">Best ${(f.best.squish || 0).toLocaleString('en-GB')}</div><div class="pill">${coinS()}${p.coins}</div></div>
-   <div id="sqb" style="position:absolute;left:258px;top:84px;width:444px;height:444px;padding:12px;box-sizing:border-box;border-radius:24px;background:rgba(10,5,40,.6);border:4px solid #fff;display:grid;grid-template-columns:repeat(4,96px);grid-auto-rows:96px;gap:10px"></div>
+function sqTile(v){ const th = SQ_THEMES[SQ.theme]; const idx = Math.round(Math.log2(v)) - 1; const art = th[1] && th[1][idx], k = SQ.N === 5 ? .8 : 1;
+  if (!art) return `<div class="sqt" style="background:${SQ_COL[v] || '#fff'}"><b style="font-size:${(v > 999 ? 20 : v > 99 ? 25 : 32) * k}px">${v}</b></div>`;
+  return `<div class="sqt" style="background:${SQ_COL[v] || '#fff'}">${art({space: 2.1, snack: 1.7, pet: 1.6}[SQ.theme] * k)}<i>${v}</i></div>`; }
+const sqRock = () => `<div class="sqt" style="background:#5c5880;box-shadow:inset 0 -7px 0 rgba(0,0,0,.25)">${ph(() => planetCanvas(13, ['#d9d6e8', '#9a96b8', '#5c5880'], SQ.N === 5 ? 3.6 : 4.4))}</div>`;
+function squishScreen(){ const p = me(), f = funOf(p), c = SQ.lv;
+  const left = c ? `<div style="font-weight:700;font-size:17px">Level ${c.n}</div>
+     <div style="font-size:14px;margin-top:4px">Make a</div>
+     <div style="width:84px;height:84px;margin:8px auto;border-radius:18px;border:4px solid #2a1440;background:${SQ_COL[c.goal]};display:flex;align-items:center;justify-content:center;font-family:Pix;font-size:${c.goal > 999 ? 18 : 24}px;color:#2a1440;box-shadow:0 0 20px #ffd23f">${c.goal}</div>
+     <div style="font-size:20px;font-weight:700" id="sqmv"></div>
+     <div style="font-size:13px;line-height:1.5;margin-top:4px;color:#d9d0ff">★★★ in ${c.par3} moves<br>★★ in ${c.par2} moves${c.rocks.length ? '<br>Rocks never move!' : ''}</div>`
+    : `<div style="font-weight:700;font-size:17px">Goal</div>
+     <div style="width:92px;height:92px;margin:10px auto;border-radius:18px;border:4px solid #2a1440;background:${SQ_COL[2048]};display:flex;align-items:center;justify-content:center;font-family:Pix;font-size:22px;color:#2a1440;box-shadow:0 0 20px #ffd23f">2048</div>
+     <div style="font-size:14px;line-height:1.4">Make 2048! Then keep going for a high score.</div>`;
+  show('squish', `<div class="top">${back('sqquit')}<div class="title" style="font-size:22px">SUPER SQUISH</div><div style="flex:1"></div><div class="pill" id="sqsc" style="font-family:Fredoka;font-weight:700;font-size:16px"></div>${c ? '' : `<div class="pill" style="font-family:Fredoka;font-weight:700;font-size:16px">Best ${(f.best.squish || 0).toLocaleString('en-GB')}</div>`}<div class="pill">${coinS()}${p.coins}</div></div>
+   <div id="sqb" style="position:absolute;left:258px;top:84px;width:444px;height:444px;padding:12px;box-sizing:border-box;border-radius:24px;background:rgba(10,5,40,.6);border:4px solid #fff;display:grid;grid-template-columns:repeat(${SQ.N},1fr);grid-template-rows:repeat(${SQ.N},1fr);gap:10px"></div>
    <div class="center" style="bottom:22px;font-size:16px;font-weight:700;color:#d9d0ff">Swipe any way (or use the arrow keys). Two the same squish together and double!</div>
    <div class="card dark" style="position:absolute;right:26px;top:84px;width:200px;padding:12px 14px">
      <div style="font-weight:700;font-size:17px;margin-bottom:6px">Tile look</div>
      ${Object.entries(SQ_THEMES).map(([k, [n]]) => `<div data-act="sqtheme:${k}" style="display:flex;align-items:center;gap:10px;padding:7px 10px;margin:6px 0;border-radius:12px;border:3px solid ${SQ.theme === k ? '#ffe66d' : 'rgba(255,255,255,.3)'};font-weight:700">${n}</div>`).join('')}
      <div style="font-size:13px;color:#d9d0ff;margin-top:6px">Same game, different pictures. The number is in the corner.</div></div>
-   <div class="card dark" style="position:absolute;left:30px;top:84px;width:196px;padding:14px;text-align:center"><div style="font-weight:700;font-size:17px">Goal</div>
-     <div style="width:92px;height:92px;margin:10px auto;border-radius:18px;border:4px solid #2a1440;background:${SQ_COL[2048]};display:flex;align-items:center;justify-content:center;font-family:Pix;font-size:22px;color:#2a1440;box-shadow:0 0 20px #ffd23f">2048</div>
-     <div style="font-size:14px;line-height:1.4">Make 2048! Then keep going for a high score.</div></div>
-   <div class="btn small grey" id="squndo" data-act="squndo" style="position:absolute;left:52px;top:330px"></div>
-   <div class="btn small blue" data-act="sqnew" style="position:absolute;left:66px;top:390px">New game</div>`, 61);
+   <div class="card dark" style="position:absolute;left:30px;top:84px;width:196px;padding:14px;box-sizing:border-box;text-align:center">${left}</div>
+   <div class="btn small grey" id="squndo" data-act="squndo" style="position:absolute;left:52px;top:${c ? 380 : 330}px"></div>
+   <div class="btn small blue" data-act="sqnew" style="position:absolute;left:66px;top:${c ? 440 : 390}px">${c ? 'Start again' : 'New game'}</div>`, 61);
   const scr = stage.querySelector('.scr'); let st = null;
   scr.addEventListener('pointerdown', e => { if (e.target.closest('[data-act]')) return; st = [e.clientX, e.clientY]; });
   scr.addEventListener('pointerup', e => { if (!st) return; const dx = e.clientX - st[0], dy = e.clientY - st[1]; st = null; if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return; sqMove(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'R' : 'L') : (dy > 0 ? 'D' : 'U')); });
   sqDraw(); }
 function sqDraw(){ const el = stage.querySelector('#sqb'); if (!el) return;
-  el.innerHTML = SQ.b.map((v, i) => `<div class="sqc">${v ? sqTile(v).replace('class="sqt"', `class="sqt ${SQ.fresh.has(i) ? 'nw' : SQ.merged.has(i) ? 'mg' : ''}"`) : ''}</div>`).join(''); fill(el);
+  el.innerHTML = SQ.b.map((v, i) => `<div class="sqc">${v > 0 ? sqTile(v).replace('class="sqt"', `class="sqt ${SQ.fresh.has(i) ? 'nw' : SQ.merged.has(i) ? 'mg' : ''}"`) : v < 0 ? sqRock() : ''}</div>`).join(''); fill(el);
   SQ.fresh.clear(); SQ.merged.clear();
-  stage.querySelector('#sqsc').textContent = 'Score ' + SQ.score.toLocaleString('en-GB');
+  stage.querySelector('#sqsc').textContent = SQ.lv ? `Moves ${SQ.moves}` : 'Score ' + SQ.score.toLocaleString('en-GB');
+  const mv = stage.querySelector('#sqmv'); if (mv){ const c = SQ.lv, s = SQ.moves <= c.par3 ? 3 : SQ.moves <= c.par2 ? 2 : 1; mv.innerHTML = `${'★'.repeat(s)}<span style="opacity:.3">${'★'.repeat(3 - s)}</span>`; }
   const u = stage.querySelector('#squndo'); u.textContent = `↶ Undo (${SQ.undos} left)`; u.classList.toggle('off', !SQ.undo || !SQ.undos); }
 document.addEventListener('keydown', e => { if (SCREEN !== 'squish') return; const m = {ArrowLeft: 'L', ArrowRight: 'R', ArrowUp: 'U', ArrowDown: 'D'}[e.key]; if (m){ e.preventDefault(); sqMove(m); } });
 function sqMove(dir){ if (!SQ || SQ.over || stage.querySelector('.modal')) return;
-  const b = SQ.b, before = b.slice(), sc = SQ.score; let moved = false;
-  for (let line = 0; line < 4; line++){
-    const idx = [0, 1, 2, 3].map(j => dir === 'L' ? line * 4 + j : dir === 'R' ? line * 4 + 3 - j : dir === 'U' ? j * 4 + line : (3 - j) * 4 + line);
-    const vals = idx.map(i => b[i]).filter(v => v), out = [], mg = [];
-    for (let j = 0; j < vals.length; j++){ if (vals[j] === vals[j + 1]){ out.push(vals[j] * 2); SQ.score += vals[j] * 2; mg.push(out.length - 1); j++; } else out.push(vals[j]); }
-    idx.forEach((i, j) => { const v = out[j] || 0; if (b[i] !== v) moved = true; b[i] = v; }); mg.forEach(j => SQ.merged.add(idx[j]));
+  const b = SQ.b, N = SQ.N, before = b.slice(), sc = SQ.score; let moved = false;
+  for (let line = 0; line < N; line++){
+    const all = [...Array(N).keys()].map(j => dir === 'L' ? line * N + j : dir === 'R' ? line * N + N - 1 - j : dir === 'U' ? j * N + line : (N - 1 - j) * N + line);
+    const segs = [[]]; all.forEach(i => { if (b[i] < 0) segs.push([]); else segs[segs.length - 1].push(i); });
+    for (const idx of segs){ const vals = idx.map(i => b[i]).filter(v => v > 0), out = [], mg = [];
+      for (let j = 0; j < vals.length; j++){ if (vals[j] === vals[j + 1]){ out.push(vals[j] * 2); SQ.score += vals[j] * 2; mg.push(out.length - 1); j++; } else out.push(vals[j]); }
+      idx.forEach((i, j) => { const v = out[j] || 0; if (b[i] !== v) moved = true; b[i] = v; }); mg.forEach(j => SQ.merged.add(idx[j])); }
   }
   if (!moved){ SQ.merged.clear(); return; }
-  SQ.undo = {b: before, score: sc}; sqAdd(); SQ.top = Math.max(...b);
+  SQ.undo = {b: before, score: sc, moves: SQ.moves}; SQ.moves++; sqAdd(); SQ.top = Math.max(...b);
   if (SQ.merged.size) sfx('tap');
   sqDraw();
-  if (SQ.top >= 2048 && !SQ.won){ SQ.won = true; sfx('buy'); const c = funCoin(me()); funBest(me(), 'squish', SQ.score); save();
-    modal(`<div style="font-size:28px">You made 2048!</div><div style="font-size:18px;font-weight:500;margin:10px 0 16px">Amazing squishing! ${c ? '+1 coin. ' : ''}Keep going for a high score?</div><div class="btn green" data-act="close">Keep going</div>`); }
+  const c = SQ.lv;
+  if (c && SQ.top >= c.goal){ SQ.over = true; const s = SQ.moves <= c.par3 ? 3 : SQ.moves <= c.par2 ? 2 : 1; setTimeout(() => lvWin('squish', c.n, s, `You made ${c.goal} in <b>${SQ.moves}</b> moves.`), 350); return; }
+  if (!c && SQ.top >= 2048 && !SQ.won){ SQ.won = true; sfx('buy'); const cn = funCoin(me()); funBest(me(), 'squish', SQ.score); save();
+    modal(`<div style="font-size:28px">You made 2048!</div><div style="font-size:18px;font-weight:500;margin:10px 0 16px">Amazing squishing! ${cn ? '+1 coin. ' : ''}Keep going for a high score?</div><div class="btn green" data-act="close">Keep going</div>`); }
   if (!sqCanMove()) sqOver(); }
-function sqCanMove(){ const b = SQ.b; for (let i = 0; i < 16; i++){ if (!b[i]) return true; if (i % 4 < 3 && b[i] === b[i + 1]) return true; if (i < 12 && b[i] === b[i + 4]) return true; } return false; }
-function sqOver(){ const p = me(); SQ.over = true; const best = funBest(p, 'squish', SQ.score); const c = SQ.top >= 128 ? funCoin(p) : 0; save();
-  setTimeout(() => modal(`<div style="font-size:28px">No more moves!</div><div style="font-size:19px;font-weight:500;margin:10px 0">Score: <b>${SQ.score.toLocaleString('en-GB')}</b>${best ? ' (new best!)' : ''}</div><div style="font-size:17px;font-weight:500;margin-bottom:14px">${c ? coinLine(1) : SQ.top < 128 ? 'Make a 128 to win a coin.' : ''}</div>
-   <div style="display:flex;gap:14px;justify-content:center">${SQ.undos && SQ.undo ? `<div class="btn grey" data-act="squndo">↶ Undo</div>` : ''}<div class="btn green" data-act="sqnew">Play again</div><div class="btn blue" data-act="sqquit">Play Zone</div></div>`), 400); }
-ACT.squndo = () => { if (!SQ || !SQ.undo || !SQ.undos) return; closeModal(); SQ.b = SQ.undo.b; SQ.score = SQ.undo.score; SQ.undo = null; SQ.undos--; SQ.over = false; sqDraw(); };
-ACT.sqnew = () => { closeModal(); if (SQ && !SQ.over && SQ.score) funBest(me(), 'squish', SQ.score); squishStart(); };
+function sqCanMove(){ const b = SQ.b, N = SQ.N; for (let i = 0; i < N * N; i++){ if (b[i] < 0) continue; if (!b[i]) return true; if (i % N < N - 1 && b[i] === b[i + 1]) return true; if (i < N * (N - 1) && b[i] === b[i + N]) return true; } return false; }
+function sqOver(){ const p = me(); SQ.over = true; const c = SQ.lv;
+  if (c) return setTimeout(() => SQ.undos && SQ.undo ? modal(`<div style="font-size:28px">No more moves!</div><div style="font-size:18px;font-weight:500;margin:10px 0 16px">Use an undo, or try the level again.</div><div style="display:flex;gap:14px;justify-content:center"><div class="btn grey" data-act="squndo">↶ Undo</div><div class="btn blue" data-act="lvgo:squish:${c.n}">Try again</div><div class="btn grey" data-act="lvmap:squish">Map</div></div>`) : lvLose('squish', c.n, 'No more moves!', `Your biggest tile was ${SQ.top}. You need ${c.goal}.`), 400);
+  const best = funBest(p, 'squish', SQ.score); const cn = SQ.top >= 128 ? funCoin(p) : 0; save();
+  setTimeout(() => modal(`<div style="font-size:28px">No more moves!</div><div style="font-size:19px;font-weight:500;margin:10px 0">Score: <b>${SQ.score.toLocaleString('en-GB')}</b>${best ? ' (new best!)' : ''}</div><div style="font-size:17px;font-weight:500;margin-bottom:14px">${cn ? coinLine(1) : SQ.top < 128 ? 'Make a 128 to win a coin.' : ''}</div>
+   <div style="display:flex;gap:14px;justify-content:center">${SQ.undos && SQ.undo ? `<div class="btn grey" data-act="squndo">↶ Undo</div>` : ''}<div class="btn green" data-act="sqnew">Play again</div><div class="btn blue" data-act="sqquit">Map</div></div>`), 400); }
+ACT.squndo = () => { if (!SQ || !SQ.undo || !SQ.undos) return; closeModal(); SQ.b = SQ.undo.b; SQ.score = SQ.undo.score; SQ.moves = SQ.undo.moves; SQ.undo = null; SQ.undos--; SQ.over = false; sqDraw(); };
+ACT.sqnew = () => { closeModal(); if (SQ && !SQ.lv && !SQ.over && SQ.score) funBest(me(), 'squish', SQ.score); squishStart(SQ && SQ.lv ? SQ.lv.n : 0); };
 ACT.sqtheme = k => { SQ.theme = k; funOf(me()).sqTheme = k; save(); squishScreen(); };
-ACT.sqquit = () => { closeModal(); if (SQ && SQ.score){ funBest(me(), 'squish', SQ.score); save(); } SQ = null; playScreen(); };
+ACT.sqquit = () => { closeModal(); if (SQ && !SQ.lv && SQ.score){ funBest(me(), 'squish', SQ.score); save(); } SQ = null; lvMapScreen('squish'); };
 
 /* ================= Jelly Rise ================= */
 const JELLY_COL = [null, ['#9cf0ff', '#3fb6ff'], ['#7cf29a', '#3fbf6a'], ['#ffe66d', '#ffb52e'], ['#ffb85c', '#ff7a1c'], ['#ff9cb0', '#ff4f6d'], ['#ff8fd0', '#d63fa8'], ['#c9a6ff', '#8a4bff'], ['#8fb6ff', '#3f6bff'], ['#5fe0d0', '#20a090'], ['#d6ff7a', '#8acc20'], ['#ffffff', '#c0b8e0']];
@@ -72,20 +87,23 @@ function jellyHtml(n, s = 1){ const c = JELLY_COL[((n - 1) % 11) + 1];
     <b style="font-size:${(n > 9 ? 15 : 18) * s}px;margin-bottom:${7 * s}px;text-shadow:${s}px ${s}px 0 #fff">${n}</b></div>`; }
 const JC = 8, JR = 10, JS = 46, JL = 296, JT = 90;
 let JG = null;
-function jellyStart(){ JG = {g: Array.from({length: JR}, () => Array(JC).fill(0)), top: 3, t: 0, next: 10, over: false, held: null, won: false, last: performance.now()};
-  for (let y = JR - 3; y < JR; y++) for (let x = 0; x < JC; x++) JG.g[y][x] = 1 + Math.floor(Math.random() * 3);
+function jellyStart(lv){ const cfg = lv ? jLevel(lv) : null;
+  JG = {g: Array.from({length: JR}, () => Array(JC).fill(0)), top: 3, t: 0, next: 10, over: false, held: null, won: false, last: performance.now(), lv: cfg, goal: cfg ? cfg.goal : 20};
+  for (let y = JR - (cfg ? cfg.rows : 3); y < JR; y++) for (let x = 0; x < JC; x++) JG.g[y][x] = 1 + Math.floor(Math.random() * 3);
   JG.top = 3; jellyScreen(); requestAnimationFrame(jellyFrame); }
-const jRowTime = () => Math.max(4.5, 11 - JG.top * .35);
+const jRowTime = () => Math.max(4, 11 - JG.top * .35 - (JG.lv ? JG.lv.speed : 0));
+const jPile = () => JR - JG.g.findIndex(r => r.some(v => v)); /* how many rows tall the pile is */
+const jStarsNow = () => jPile() <= 5 ? 3 : jPile() <= 7 ? 2 : 1;
 function jellyScreen(){ const p = me(), f = funOf(p);
-  show('jelly', `<div class="top">${back('jquit')}<div class="title" style="font-size:22px">JELLY RISE</div><div style="flex:1"></div><div class="pill" style="font-family:Fredoka;font-weight:700;font-size:16px">Best ${f.best.jelly || '-'}</div><div class="pill">${coinS()}${p.coins}</div></div>
+  show('jelly', `<div class="top">${back('jquit')}<div class="title" style="font-size:22px">JELLY RISE</div><div style="flex:1"></div>${JG.lv ? `<div class="pill" style="font-family:Fredoka;font-weight:700;font-size:16px">Level ${JG.lv.n}</div>` : `<div class="pill" style="font-family:Fredoka;font-weight:700;font-size:16px">Best ${f.best.jelly || '-'}</div>`}<div class="pill">${coinS()}${p.coins}</div></div>
    <div style="position:absolute;left:${JL - 8}px;top:${JT - 8}px;width:${JC * JS + 16}px;height:${JR * JS + 16}px;border-radius:20px;background:rgba(10,5,40,.6);border:4px solid #fff"></div>
    <div style="position:absolute;left:${JL - 8}px;top:${JT + JS - 2}px;width:${JC * JS + 16}px;border-top:4px dashed #ff4f6d"></div>
    <div style="position:absolute;left:${JL + 6}px;top:${JT + JS - 24}px;color:#ff9cb0;font-weight:700;font-size:13px">danger line</div>
    <div id="jb" style="position:absolute;left:${JL}px;top:${JT}px;width:${JC * JS}px;height:${JR * JS}px;touch-action:none"></div>
    <div class="card dark" style="position:absolute;left:30px;top:90px;width:230px;padding:16px;text-align:center">
-     <div style="font-weight:700;font-size:18px">Goal</div><div style="display:flex;justify-content:center;margin:8px 0">${jellyHtml(20, 1.4)}</div>
+     <div style="font-weight:700;font-size:18px">Goal</div><div style="display:flex;justify-content:center;margin:8px 0">${jellyHtml(JG.goal, 1.4)}</div>
      <div style="font-size:15px;line-height:1.4">Drag a jelly onto one with the same number. They squish into the next number!</div>
-     <div style="margin-top:12px;font-weight:700">Biggest so far</div><div id="jtop" style="display:flex;justify-content:center;margin-top:6px"></div></div>
+     <div style="margin-top:12px;font-weight:700">Biggest so far</div><div id="jtop" style="display:flex;justify-content:center;margin-top:6px"></div>${JG.lv ? '<div style="margin-top:8px;font-size:14px;color:#d9d0ff">Keep the pile low for more stars: 5 rows or fewer = ★★★</div><div id="jst" style="font-size:22px;font-weight:700;margin-top:4px"></div>' : ''}</div>
    <div class="card dark" style="position:absolute;right:30px;top:90px;width:200px;padding:16px;text-align:center">
      <div style="font-weight:700;font-size:18px">New row in</div>
      <div style="height:20px;border-radius:10px;background:rgba(255,255,255,.15);border:3px solid #fff;margin:10px 0;overflow:hidden"><div id="jbar" style="height:100%;width:0;background:linear-gradient(90deg,#ff9a3c,#ff4f6d)"></div></div>
@@ -110,25 +128,27 @@ function jStep(tx, ty){ const G = JG.g; let h = JG.held; for (let k = 0; k < 20 
     if (!moved) break; }
   jGravity(); jDraw(); }
 function jMerged(n, x, y){ sfx(n >= 10 ? 'buy' : 'tap'); JG.pop = [x, y]; if (n > JG.top) JG.top = n;
+  if (JG.lv && n >= JG.goal && !JG.won){ JG.won = true; JG.over = true; JG.held = null; jGravity(); const s = jStarsNow(), c = JG.lv; setTimeout(() => lvWin('jelly', c.n, s, `You made a ${c.goal}! The pile was ${jPile()} rows tall.`), 350); return; }
   if (n >= 20 && !JG.won){ JG.won = true; JG.over = true; const p = me(); funBest(p, 'jelly', 20); const c = funCoin(p); save();
-    setTimeout(() => modal(`<div style="font-size:30px">You made 20!</div><div style="display:flex;justify-content:center;margin:12px 0">${jellyHtml(20, 1.6)}</div><div style="font-size:18px;font-weight:500;margin-bottom:14px">Super squishing! ${c ? '+1 coin' : ''}</div><div style="display:flex;gap:14px;justify-content:center"><div class="btn green" data-act="jnew">Play again</div><div class="btn blue" data-act="jquit">Play Zone</div></div>`), 300); } }
+    setTimeout(() => modal(`<div style="font-size:30px">You made 20!</div><div style="display:flex;justify-content:center;margin:12px 0">${jellyHtml(20, 1.6)}</div><div style="font-size:18px;font-weight:500;margin-bottom:14px">Super squishing! ${c ? '+1 coin' : ''}</div><div style="display:flex;gap:14px;justify-content:center"><div class="btn green" data-act="jnew">Play again</div><div class="btn blue" data-act="jquit">Map</div></div>`), 300); } }
 function jGravity(){ const G = JG.g, h = JG.held; for (let x = 0; x < JC; x++){ for (let y = JR - 2; y >= 0; y--){ if (!G[y][x] || (h && h.x === x && h.y === y)) continue; let yy = y; while (yy + 1 < JR && !G[yy + 1][x]){ G[yy + 1][x] = G[yy][x]; G[yy][x] = 0; yy++; } } } }
 function jRise(){ const G = JG.g; if (G[0].some(v => v) || (JG.held && JG.held.y === 0)) return jOver();
   G.shift(); const hi = Math.max(3, Math.min(9, Math.floor(JG.top * .6))); G.push(Array.from({length: JC}, () => 1 + Math.floor(Math.random() * hi)));
   if (JG.held){ JG.held.y--; } JG.t = 0; JG.next = jRowTime(); jGravity(); jDraw(); }
-function jOver(){ const p = me(); JG.over = true; JG.held = null; const best = funBest(p, 'jelly', JG.top); const c = JG.top >= 8 ? funCoin(p) : 0; save(); sfx('back');
+function jOver(){ const p = me(); JG.over = true; JG.held = null; if (JG.lv) return lvLose('jelly', JG.lv.n, 'The jellies reached the top!', `Your biggest jelly was ${JG.top}. You need ${JG.goal}.`); const best = funBest(p, 'jelly', JG.top); const c = JG.top >= 8 ? funCoin(p) : 0; save(); sfx('back');
   modal(`<div style="font-size:28px">The jellies reached the top!</div><div style="font-size:19px;font-weight:500;margin:10px 0">Your biggest jelly: <b>${JG.top}</b>${best ? ' (new best!)' : ''}</div><div style="font-size:17px;font-weight:500;margin-bottom:14px">${c ? coinLine(1) : 'Make an 8 or more to win a coin.'}</div>
-   <div style="display:flex;gap:14px;justify-content:center"><div class="btn green" data-act="jnew">Play again</div><div class="btn blue" data-act="jquit">Play Zone</div></div>`); }
+   <div style="display:flex;gap:14px;justify-content:center"><div class="btn green" data-act="jnew">Play again</div><div class="btn blue" data-act="jquit">Map</div></div>`); }
 function jellyFrame(now){ if (!JG || SCREEN !== 'jelly') return; const dt = Math.min(.1, (now - JG.last) / 1000); JG.last = now;
   if (!JG.over && !stage.querySelector('.modal')){ JG.t += dt; if (JG.t >= JG.next) jRise(); const bar = stage.querySelector('#jbar'); if (bar) bar.style.width = Math.min(100, JG.t / JG.next * 100) + '%'; }
   requestAnimationFrame(jellyFrame); }
 function jDraw(){ const jb = stage.querySelector('#jb'); if (!jb) return; let h = '';
   JG.g.forEach((r, y) => r.forEach((n, x) => { if (!n) return; const held = JG.held && JG.held.x === x && JG.held.y === y, pop = JG.pop && JG.pop[0] === x && JG.pop[1] === y;
     h += `<div class="jcell ${pop ? 'mg' : ''}" style="left:${x * JS}px;top:${y * JS}px;${held ? 'filter:drop-shadow(0 0 8px #fff) drop-shadow(0 0 5px #ffe66d);transform:scale(1.12);z-index:2' : ''}">${jellyHtml(n, .72)}</div>`; }));
-  jb.innerHTML = h; JG.pop = null; const t = stage.querySelector('#jtop'); if (t) t.innerHTML = jellyHtml(JG.top, .9); }
+  jb.innerHTML = h; JG.pop = null; const t = stage.querySelector('#jtop'); if (t) t.innerHTML = jellyHtml(JG.top, .9);
+  const st = stage.querySelector('#jst'); if (st){ const s = jStarsNow(); st.innerHTML = `${'★'.repeat(s)}<span style="opacity:.3">${'★'.repeat(3 - s)}</span>`; } }
 ACT.jrise = () => { if (JG && !JG.over) jRise(); };
-ACT.jnew = () => { closeModal(); jellyStart(); };
-ACT.jquit = () => { closeModal(); if (JG && !JG.over && JG.top > 3){ funBest(me(), 'jelly', JG.top); save(); } JG = null; playScreen(); };
+ACT.jnew = () => { closeModal(); jellyStart(0); };
+ACT.jquit = () => { closeModal(); if (JG && !JG.lv && !JG.over && JG.top > 3){ funBest(me(), 'jelly', JG.top); save(); } JG = null; lvMapScreen('jelly'); };
 
 /* ================= Secret Signal ================= */
 const dayNum = () => Math.floor((new Date(todayStr() + 'T00:00:00Z')) / 864e5);
@@ -139,13 +159,15 @@ function signalStart(extra){ const p = me(), f = funOf(p); f.sig = f.sig && f.si
   SG = {ans, rows: daily ? f.sig.rows.slice() : [], cur: '', done: false, clue: null, daily, msg: ''};
   if (daily && SG.rows.length >= 6) return signalStart(true);
   signalScreen(); }
+function signalLevel(n){ const L = lvOf(me(), 'signal'); L.tr = L.tr || {};
+  SG = {ans: sigLevelWord(n, L.tr[n] || 0), rows: [], cur: '', done: false, clue: null, daily: false, lv: n, msg: ''}; signalScreen(); }
 function sigMarks(g, a){ const m = Array(5).fill('r'), left = {}; for (let i = 0; i < 5; i++){ if (g[i] === a[i]) m[i] = 's'; else left[a[i]] = (left[a[i]] || 0) + 1; }
   for (let i = 0; i < 5; i++) if (m[i] !== 's' && left[g[i]]){ m[i] = 'm'; left[g[i]]--; } return m; }
 const SGC = {s: '#20b070', m: '#ffb52e', r: '#6b6790'};
 function signalScreen(){ const p = me();
   show('signal', `<div class="top">${back('sgquit')}<div class="title" style="font-size:22px">SECRET SIGNAL</div><div style="flex:1"></div><div class="btn small purple" id="sgclue" data-act="sgclue">${isprite('bulb', 2.2)} Clue</div><div class="pill">${coinS()}${p.coins}</div></div>
    <div style="position:absolute;left:30px;top:90px;display:flex;flex-direction:column;align-items:center;gap:8px;width:220px">${alienSvg(5)}<div class="note" id="sgsay" style="position:relative;width:210px;text-align:center"></div>
-     <div class="card dark" style="width:210px;padding:10px;font-size:14px;line-height:1.4;text-align:center">${SG.daily ? "Today's word! Everyone in the family gets the same one." : 'An extra word, just for fun.'}</div></div>
+     <div class="card dark" style="width:210px;padding:10px;font-size:14px;line-height:1.4;text-align:center">${SG.lv ? `Level ${SG.lv}. Crack it in 3 tries or fewer for ★★★.` : SG.daily ? "Today's word! Everyone in the family gets the same one." : 'An extra word, just for fun.'}</div></div>
    <div id="sgg" style="position:absolute;left:328px;top:76px;display:flex;flex-direction:column;gap:6px"></div>
    <div style="position:absolute;right:26px;top:96px;width:220px" class="card dark"><div style="padding:12px;font-size:16px;line-height:1.5">
      <div style="display:flex;gap:8px;align-items:center"><div class="sgt sm" style="background:${SGC.s}">A</div> Right place ${sprite('star', 2)}</div>
@@ -177,16 +199,20 @@ function sgGuess(){ const w = SG.cur;
   SG.rows.push(w); SG.cur = ''; const p = me(), f = funOf(p); if (SG.daily) f.sig.rows = SG.rows.slice();
   const win = w === SG.ans, lose = !win && SG.rows.length >= 6;
   if (win || lose){ SG.done = true; if (SG.daily) f.sig.done = 1; }
+  if (SG.lv){ const n = SG.lv, L = lvOf(p, 'signal'); L.tr = L.tr || {};
+    if (win){ f.best.signal = (f.best.signal || 0) + 1; let s = SG.rows.length <= 3 ? 3 : SG.rows.length <= 5 ? 2 : 1; if (SG.clue) s = Math.max(1, s - 1); sgDraw(); return setTimeout(() => lvWin('signal', n, s, `You cracked <b>${SG.ans.toUpperCase()}</b> in ${SG.rows.length} ${SG.rows.length === 1 ? 'try' : 'tries'}${SG.clue ? ' (with a clue)' : ''}.`), 900); }
+    if (lose){ L.tr[n] = (L.tr[n] || 0) + 1; save(); sgDraw(); return setTimeout(() => lvLose('signal', n, 'So close!', `The word was <b>${SG.ans.toUpperCase()}</b>. Try again with a new word?`), 900); }
+    save(); return sgDraw(); }
   let c = 0; if (win){ f.best.signal = (f.best.signal || 0) + 1; c = funCoin(p); sfx('buy'); } save(); sgDraw();
   if (win || lose) setTimeout(() => modal(`<div style="font-size:28px">${win ? ['Wow, first try!', 'Brilliant!', 'Super!', 'Well done!', 'Nice one!', 'Phew, got it!'][SG.rows.length - 1] : 'So close!'}</div>
     <div style="font-size:19px;font-weight:500;margin:10px 0">The secret word was</div><div style="font-family:Pix;font-size:30px;letter-spacing:6px;margin-bottom:12px">${SG.ans.toUpperCase()}</div>
     <div style="font-size:17px;font-weight:500;margin-bottom:14px">${c ? coinLine(1) : ''}</div>
-    <div style="display:flex;gap:14px;justify-content:center"><div class="btn green" data-act="sgmore">Another word</div><div class="btn blue" data-act="sgquit">Play Zone</div></div>`), 900); }
+    <div style="display:flex;gap:14px;justify-content:center"><div class="btn green" data-act="sgmore">Another word</div><div class="btn blue" data-act="sgquit">Map</div></div>`), 900); }
 ACT.sgclue = () => { if (!SG || SG.clue || SG.done) return; const known = new Set(); SG.rows.forEach(w => { for (let i = 0; i < 5; i++) if (w[i] === SG.ans[i]) known.add(i); });
   const free = [0, 1, 2, 3, 4].filter(i => !known.has(i)); if (!free.length) return; const i = free[Math.floor(Math.random() * free.length)];
   SG.clue = [i, SG.ans[i]]; SG.msg = `Psst! Letter ${i + 1} is ${SG.ans[i].toUpperCase()}.`; sgDraw(); };
 ACT.sgmore = () => { closeModal(); signalStart(true); };
-ACT.sgquit = () => { closeModal(); SG = null; playScreen(); };
+ACT.sgquit = () => { closeModal(); SG = null; lvMapScreen('signal'); };
 
 /* ================= Letter Moons ================= */
 let MN = null;
@@ -195,11 +221,16 @@ function moonsStart(next){ const p = me(), f = funOf(p); f.mn = f.mn || {};
   const [let7, words, bonus] = MOON_PUZ[f.mn.i].split('|');
   MN = {gold: let7[0], outer: let7.slice(1).split(''), words: words.split(' '), bonus: new Set(bonus ? bonus.split(' ') : []), cur: '', msg: ''};
   save(); moonsScreen(); }
+function moonsLevel(n){ const f = funOf(me()); f.mnl = f.mnl && f.mnl.n === n ? f.mnl : {n, found: []};
+  const [let7, words, bonus] = MOON_PUZ[moonLevelPuz(n)].split('|');
+  MN = {gold: let7[0], outer: let7.slice(1).split(''), words: words.split(' '), bonus: new Set(bonus ? bonus.split(' ') : []), cur: '', msg: '', lv: n};
+  save(); moonsScreen(); }
+const mnProg = () => { const f = funOf(me()); return MN.lv ? f.mnl : f.mn; };
 const MN_RANKS = [['Spark', 0], ['Comet', .2], ['Rocket', .45], ['Super Nova', .7]];
-function mnFrac(){ const f = funOf(me()); return f.mn.found.filter(w => MN.words.includes(w)).length / MN.words.length; }
+function mnFrac(){ return mnProg().found.filter(w => MN.words.includes(w)).length / MN.words.length; }
 function moonsScreen(){ const p = me();
   const cx = 480, cy = 338, R = 138, cols = ['#ff9cb0', '#9cf0ff', '#b8f5c2', '#ffb85c', '#d9cff5', '#ff8fd0'];
-  show('moons', `<div class="top">${back('mnquit')}<div class="title" style="font-size:22px">LETTER MOONS</div><div style="flex:1"></div><div class="btn small blue" data-act="mnnew">New puzzle</div><div class="pill">${coinS()}${p.coins}</div></div>
+  show('moons', `<div class="top">${back('mnquit')}<div class="title" style="font-size:22px">LETTER MOONS</div><div style="flex:1"></div>${MN.lv ? `<div class="pill" style="font-family:Fredoka;font-weight:700;font-size:16px">Level ${MN.lv}</div><div class="btn small green ${lvOf(p, 'moons').st[MN.lv] ? '' : 'off'}" id="mnnext" data-act="mnnext">Next level ›</div>` : '<div class="btn small blue" data-act="mnnew">New puzzle</div>'}<div class="pill">${coinS()}${p.coins}</div></div>
    <div id="mncur" style="position:absolute;left:300px;right:300px;top:84px;height:60px;border-radius:18px;background:rgba(10,5,40,.6);border:3px solid #fff;display:flex;align-items:center;justify-content:center;font-family:Pix;font-size:30px;letter-spacing:4px"></div>
    ${ph(() => planetCanvas(34, ['#fffbe0', '#ffe66d', '#c9a020'], 4), `position:absolute;left:${cx - 76}px;top:${cy - 68}px;filter:drop-shadow(0 0 22px #ffd23f)`)}
    <div data-act="mnl:${MN.gold}" style="position:absolute;left:${cx - 64}px;top:${cy - 64}px;width:128px;height:128px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:Pix;font-size:50px;color:#2a0b6b;text-shadow:3px 3px 0 #fff">${MN.gold.toUpperCase()}</div>
@@ -213,7 +244,7 @@ function moonsScreen(){ const p = me();
      <div style="position:relative;width:60px;height:200px;margin:12px 0;border-radius:14px;border:4px solid #fff;background:rgba(255,255,255,.1);overflow:hidden"><div id="mnfuel" style="position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(#ffe66d,#ff9a3c);transition:height .4s"></div><div id="mnrk" style="position:absolute;left:8px;bottom:0;transition:bottom .4s">${rocketSvg(3.2)}</div></div>
      <div id="mnranks" style="font-size:15px;line-height:1.4;text-align:center"></div></div>`, 31);
   mnDraw(); }
-function mnDraw(){ const f = funOf(me()), fr = mnFrac(), found = f.mn.found;
+function mnDraw(){ const f = funOf(me()), fr = mnFrac(), found = mnProg().found;
   stage.querySelector('#mncur').innerHTML = MN.cur ? MN.cur.split('').map(c => `<span style="${c === MN.gold ? 'color:#ffe66d' : ''}">${c.toUpperCase()}</span>`).join('') : `<span style="font-family:Fredoka;font-size:18px;letter-spacing:0;font-weight:700;color:${MN.msg ? '#ffe66d' : '#d9d0ff'}">${MN.msg || 'Tap the moons to make a word'}</span>`;
   const left = {}; MN.words.filter(w => !found.includes(w)).forEach(w => { left[w.length] = (left[w.length] || 0) + 1; });
   const nMain = found.filter(w => MN.words.includes(w)).length;
@@ -230,15 +261,18 @@ ACT.mngo = () => { const w = MN.cur, p = me(), f = funOf(p); MN.cur = '';
   if (!w) return mnDraw();
   if (w.length < 4) MN.msg = 'Words need 4 letters or more.';
   else if (!w.includes(MN.gold)) MN.msg = `Don't forget the gold ${MN.gold.toUpperCase()}!`;
-  else if (f.mn.found.includes(w)) MN.msg = 'You found that one already!';
+  else if (mnProg().found.includes(w)) MN.msg = 'You found that one already!';
   else if (MN.words.includes(w) || MN.bonus.has(w)){
-    const before = mnFrac(); f.mn.found.push(w); f.best.moonsWords = (f.best.moonsWords || 0) + 1; const after = mnFrac();
+    const before = mnFrac(); mnProg().found.push(w); f.best.moonsWords = (f.best.moonsWords || 0) + 1; const after = mnFrac();
     const all7 = new Set(w).size === 7; MN.msg = all7 ? 'SUPER WORD! You used all 7 letters!' : MN.words.includes(w) ? ['Nice!', 'Great word!', 'Yes!', 'Brilliant!'][Math.floor(Math.random() * 4)] : 'Bonus word! Clever!';
     sfx(all7 ? 'buy' : 'tap');
-    const rk = MN_RANKS.find(([, at]) => before < at && after >= at); if (rk){ MN.msg = `${rk[0]}! ${MN.msg}`; if (rk[0] === 'Rocket' && !f.mn.paid){ f.mn.paid = 1; if (funCoin(p)) MN.msg += ' +1 coin'; } }
+    const rk = MN_RANKS.find(([, at]) => before < at && after >= at); if (rk){ MN.msg = `${rk[0]}! ${MN.msg}`;
+      if (MN.lv){ const s = MN_RANKS.indexOf(rk), gain = lvStar('moons', MN.lv, s); sfx('buy'); if (gain) MN.msg += ` +${gain} coin${gain > 1 ? 's' : ''}`; if (s === 1) toast(MN.lv < LV_N ? `Level ${MN.lv + 1} is open! Keep going for more stars.` : 'You finished every level!', 2600); const nx = stage.querySelector('#mnnext'); if (nx) nx.classList.remove('off'); }
+      else if (rk[0] === 'Rocket' && !f.mn.paid){ f.mn.paid = 1; if (funCoin(p)) MN.msg += ' +1 coin'; } }
     save(); }
   else MN.msg = `"${w.toUpperCase()}" is not in the word book.`;
   mnDraw(); };
 document.addEventListener('keydown', e => { if (SCREEN !== 'moons') return; const k = e.key.toLowerCase(); if (k === MN.gold || MN.outer.includes(k)) ACT.mnl(k); else if (e.key === 'Backspace') ACT.mnundo(); else if (e.key === 'Enter') ACT.mngo(); });
 ACT.mnnew = () => moonsStart(true);
-ACT.mnquit = () => { MN = null; playScreen(); };
+ACT.mnnext = () => { if (!MN || !MN.lv || !lvOf(me(), 'moons').st[MN.lv] || MN.lv >= LV_N) return; moonsLevel(MN.lv + 1); };
+ACT.mnquit = () => { MN = null; lvMapScreen('moons'); };

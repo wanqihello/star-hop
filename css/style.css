@@ -278,7 +278,7 @@ ruby.zh rt{font-family:Fredoka,sans-serif;font-size:.42em;color:#ff4f9a;font-wei
 .bigbtn{position:absolute;border-radius:50%;border:5px solid #fff;display:flex;align-items:center;justify-content:center;font-family:Pix;color:#fff;box-shadow:0 7px 0 rgba(0,0,0,.4),0 0 24px rgba(255,255,255,.3);text-shadow:2px 2px 0 #2a1440;user-select:none;-webkit-user-select:none}
 .note{position:absolute;background:#fff;color:#2a0b6b;border:3px solid #2a1440;border-radius:14px;padding:6px 12px;font-size:15px;font-weight:700;box-shadow:0 4px 0 rgba(0,0,0,.3)}
 .scr[data-s="runner"],.scr[data-s="jelly"],.scr[data-s="squish"]{touch-action:none;user-select:none;-webkit-user-select:none}
-.sqc{width:96px;height:96px;border-radius:16px;background:rgba(255,255,255,.1);border:3px solid rgba(255,255,255,.25);box-sizing:border-box;position:relative}
+.sqc{width:100%;height:100%;border-radius:16px;background:rgba(255,255,255,.1);border:3px solid rgba(255,255,255,.25);box-sizing:border-box;position:relative}
 .sqt{position:absolute;inset:-3px;border-radius:16px;border:4px solid #2a1440;box-shadow:inset 0 -7px 0 rgba(0,0,0,.15),0 5px 0 rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;color:#2a1440}
 .sqt b{font-family:Pix;font-weight:400;text-shadow:2px 2px 0 rgba(255,255,255,.6)}
 .sqt i{position:absolute;right:6px;bottom:4px;font-style:normal;font-family:Pix;font-size:12px;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 4px}
