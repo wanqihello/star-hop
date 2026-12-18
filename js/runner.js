@@ -139,7 +139,7 @@ function runStart(n){
 }
 function runSpawn(){ const g = RG, L = g.L, at = g.cp || {x: 40, y: 440};
   g.p = {x: at.x, y: at.y, vy: 0, ground: true, jumps: 0, ht: 0, hold: false, plat: null};
-  g.dead = 0; g.inv = 1.2;
+  g.dead = 0; g.inv = 1.5; g.down = false; g.cam = at.x - 260; g.camY = 0; /* move the view back to the flag too */
   for (const pl of L.plats){ pl.fall = 0; pl.touch = 0; pl.dy = 0; pl.gone = false; }
   for (const fo of L.foes){ fo.dead = false; if (fo.t === 'slime'){ fo.cx = fo.x; fo.dir = -1; } }
   g.goo = [];
@@ -198,7 +198,7 @@ function runStep(dt){
       for (const pl of L.plats) if (!b.done && b.x > pl.x && b.x < pl.x + pl.w && b.y >= platY(pl, g.t) && b.y < platY(pl, g.t) + 30){ b.done = true; b.splat = .3; } }
     g.goo = g.goo.filter(b => b.y < 700 && !(b.done && !b.splat) && !(b.splat && (b.splat -= dt) <= 0)); }
   /* fell off */
-  if (P.y > 680){ g.hearts--; sfx('back'); runHud(); if (g.hearts <= 0) return runFail(); g.dead = .6; g.msg = 'Oops! Back to the flag.'; g.msgT = 1.4; }
+  if (P.y > 680){ g.hearts--; sfx('back'); runHud(); if (g.hearts <= 0) return runFail(); g.dead = .6; g.msg = g.cp ? 'Oops! Back to the flag.' : 'Oops! Back to the start.'; g.msgT = 1.6; }
   /* reached the rocket */
   if (P.x + RP.W >= L.rocket + 10){ g.win = 1.2; g.rocketY = 0; P.hidden = true; sfx('open'); }
 }
