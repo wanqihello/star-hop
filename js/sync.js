@@ -33,6 +33,7 @@ function mergeProfile(a, b){
   r.gallery = byId(a.gallery, b.gallery, newer).filter(keep).sort((x, y) => y.at - x.at);
   r.mailbox = byId(a.mailbox, b.mailbox, (x, y) => Object.assign({}, x, {opened: x.opened || y.opened, thanked: x.thanked || y.thanked}));
   r.paid = [...new Set([...(a.paid || []), ...(b.paid || [])])];
+  if (typeof mergeFun === 'function') r.fun = mergeFun(n.fun, o.fun);
   const da = a.diary || {trip: {}, days: []}, db = b.diary || {trip: {}, days: []};
   r.diary = {trip: newer(da.trip || {}, db.trip || {}), days: byId(da.days, db.days, newer).filter(keep).sort((x, y) => (x.date < y.date ? -1 : 1))};
   r.trips = byId(a.trips, b.trips, (x, y) => Object.assign({}, newer(x, y), {days: byId(x.days, y.days, newer).filter(keep).sort((m, n) => (m.date < n.date ? -1 : 1))})).filter(keep);
