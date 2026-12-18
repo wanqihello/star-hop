@@ -12,6 +12,8 @@ Part 2: six planets (maths, letters, clocks, money, Chinese, puzzles), 50 levels
 
 Part 3: Draw (pixel drawing board and gallery), Trip Diary (+20 coins for today's page), Gift Rocket (send gifts, mailbox, say thank you), Family Star Jar (the children's stars fill one jar; when it is full every child gets the same rare pet), and Family sync.
 
+Part 4: Play Zone (the flying saucer on Star Port), games just for fun with no questions: Moon Runner (a one-button jumping game, 120 levels in 6 worlds; stars become Shop coins), Letter Moons (make words from 7 letters), Secret Signal (guess the 5-letter word), Jelly Rise (squish jellies up to 20) and Super Squish (slide and double up to 2048). Grown-ups can set a daily Play Zone time limit. Word lists come from SCOWL (wordlist-english), with rude words removed.
+
 ## Family sync (optional, about 5 minutes, free)
 
 Without sync, each iPad or iPhone keeps its own progress. With sync, all family devices share stars, coins, drawings, diaries and gifts.

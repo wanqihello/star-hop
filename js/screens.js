@@ -58,7 +58,7 @@ function gateScreen(bad){
 function padHtml(act, x, y){ return `<div class="pad" style="left:${x}px;top:${y}px">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<div class="key" data-act="${act}:${n}">${n}</div>`).join('')}<div class="key del" data-act="${act}:del">⌫</div><div class="key" data-act="${act}:0">0</div><div class="key ok" data-act="${act}:ok">OK</div></div>`; }
 ACT.gk = k => { if (k === 'del') GATE.v = GATE.v.slice(0, -1); else if (k === 'ok'){ if (+GATE.v === GATE.a * GATE.b) return parentScreen(); GATE.v = ''; return gateScreen(true); } else if (GATE.v.length < 3) GATE.v += k; gateScreen(); };
 function parentScreen(){
-  show('parent', `<div class="top">${back('switch')}<div class="title" style="font-size:18px">GROWN-UPS AREA</div></div>
+  show('parent', `<div class="top">${back('switch')}<div class="title" style="font-size:18px">GROWN-UPS AREA</div><div style="flex:1"></div>${typeof funLimitCtl === 'function' ? funLimitCtl() : ''}</div>
   <div style="position:absolute;left:30px;right:30px;top:84px;display:flex;flex-direction:column;gap:8px">
   ${ORDER.map(k => { const p = DB.profiles[k]; const startLbl = p.track === 'liftoff' ? 'Lift-off (age 3+)' : {1: 'Launch (age 4+)', 11: 'Orbit (age 5+)', 21: 'Moon (age 7+)', 31: 'Galaxy (age 8+)'}[p.start] || 'Launch';
     return `<div class="prow">${headSvg(p.look, 44)}<div style="width:120px;font-family:Pix;font-size:15px">${p.name}<div style="font-family:Fredoka;font-size:12px;color:#d9d0ff;margin-top:4px">${p.tester ? 'tester, like ' + p.mirrorOf : 'age ' + p.age}</div></div>
@@ -103,6 +103,7 @@ function homeScreen(){
      <span class="pb" data-b="${k}" data-s="3.6" style="filter:drop-shadow(0 0 10px rgba(255,255,255,.35))${PLANETS[pl] ? '' : ' saturate(.85)'}"></span>
      <div class="sign">${n}</div>${PLANETS[pl] ? '' : '<div class="soon">Soon</div>'}</div>`).join('')}
   </div>
+  ${typeof saucerHtml === 'function' ? saucerHtml() : ''}
   <div style="position:absolute;left:96px;top:440px;display:flex;align-items:flex-end;gap:4px;z-index:3" data-act="me">${avatarSvg(p.look, 3.4)}${petSvg(p.look.pet, 2.6)}</div>
   <div style="position:absolute;bottom:12px;left:0;right:0;display:flex;justify-content:center;gap:22px;z-index:4">
    <div class="navb" data-act="me"><div class="c" style="background:#ff9a3c">${headSvg(p.look, 52).replace('border:4px solid #fff', '')}</div>Me</div>
