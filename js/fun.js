@@ -3,10 +3,10 @@
    This file has the shared parts: the saucer on Star Port, the games page, the daily fun time limit and coins. */
 const FUN_GAMES = [
   ['runner', 'Moon Runner', '120 levels of jumping! Grab stars to spend in the Shop.', ['#c9f7ff', '#5fc8ff'], 'everyone'],
-  ['moons', 'Letter Moons', 'Make words from 7 letters. Always use the gold one!', ['#fff1c9', '#ffc94f'], 'age 6+'],
-  ['signal', 'Secret Signal', 'Zib the alien sent a secret 5-letter word. Crack it in 6 tries!', ['#d6ffe0', '#7cf29a'], 'age 6+'],
-  ['jelly', 'Jelly Rise', 'Squish same jellies together. Can you make a 20?', ['#ffe0f4', '#ff8fd0'], 'age 5+'],
-  ['squish', 'Super Squish', 'Slide and squish the same numbers. Can you reach 2048?', ['#e6dcff', '#b08cff'], 'age 7+'],
+  ['moons', 'Letter Moons', '60 levels of word making. Always use the gold letter!', ['#fff1c9', '#ffc94f'], 'age 6+'],
+  ['signal', 'Secret Signal', '60 levels of secret 5-letter words. Crack each in 6 tries!', ['#d6ffe0', '#7cf29a'], 'age 6+'],
+  ['jelly', 'Jelly Rise', '60 levels of jelly squishing, all the way up to 20!', ['#ffe0f4', '#ff8fd0'], 'age 5+'],
+  ['squish', 'Super Squish', '60 levels of sliding and doubling, up to 2048!', ['#e6dcff', '#b08cff'], 'age 7+'],
 ];
 const FUN_SCREENS = ['runner', 'moons', 'signal', 'jelly', 'squish'];
 const FUN_DAY_COINS = 5;
@@ -53,10 +53,7 @@ function saucerHtml(){ const p = me(); const seen = p && funOf(p).seen;
 ACT.play = () => { const p = me(); const f = funOf(p); if (!f.seen){ f.seen = 1; save(); } playScreen(); };
 function funBestLabel(p, g){ const f = funOf(p), b = f.best;
   if (g === 'runner') return f.run.done >= 120 ? 'All done!' : `Next: level ${runLabel(f.run.done + 1)}`;
-  if (g === 'moons') return `Words found: ${b.moonsWords || 0}`;
-  if (g === 'signal') return `Cracked: ${b.signal || 0}`;
-  if (g === 'jelly') return b.jelly ? `Best: ${b.jelly}` : 'New!';
-  if (g === 'squish') return b.squish ? `Best: ${b.squish.toLocaleString('en-GB')}` : 'New!';
+  if (LV_GAMES[g]){ const L = lvOf(p, g); return L.done >= LV_N ? `All done! ★${lvStars(L)}` : `Next: level ${L.done + 1}`; }
   return ''; }
 function playScreen(){ const p = me(); const left = funLeft(p), out = left <= 0;
   const art = {
@@ -71,9 +68,9 @@ function playScreen(){ const p = me(); const left = funLeft(p), out = left <= 0;
    <div style="position:absolute;left:20px;right:20px;top:150px;display:flex;gap:18px;justify-content:center">
    ${FUN_GAMES.map(([id, n, w, c, a]) => `<div class="fcard ${out ? 'off' : ''}" data-act="fun:${id}" style="background:linear-gradient(${c[0]},${c[1]})"><div class="age">${a}</div><div class="fart">${art[id]}</div><b>${n}</b><span>${w}</span><div class="fbest">${funBestLabel(p, id)}</div></div>`).join('')}
    </div>
-   <div class="center" style="bottom:18px;font-size:15px;color:#d9d0ff">Moon Runner stars go to the Shop as coins. The other games give 1 coin each time you finish (up to ${FUN_DAY_COINS} a day).</div>`, 11); }
+   <div class="center" style="bottom:18px;font-size:15px;color:#d9d0ff">Every new star you earn in a level is a coin for the Shop. Free play gives 1 coin a game (up to ${FUN_DAY_COINS} a day).</div>`, 11); }
 ACT.fun = g => { const p = me(); if (funLeft(p) <= 0) return funTimeUp();
-  ({runner: runMapScreen, moons: moonsStart, signal: signalStart, jelly: jellyStart, squish: squishStart})[g](); };
+  g === 'runner' ? runMapScreen() : lvMapScreen(g); };
 
 /* ---------- grown-ups: fun time limit (the same for every child) ---------- */
 function funLimitCtl(){ const lim = (DB.profiles[ORDER[0]] || {}).funLimit || 0;
