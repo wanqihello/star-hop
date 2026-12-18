@@ -22,10 +22,10 @@ const ORDER = ['JS', 'JY', 'JE', 'WY', 'WL', 'WQ'];
 const FREE = ['suit', 'dress', 'none', 'moonbunny', 'jelly', 'classic'];
 
 let DB = load();
-/* One-off fresh start for everyone (asked for on 7 Dec 2026, and again on 17 Dec 2026): levels, stars, coins, shop items and Puzzle Dome tracks.
+/* One-off fresh start for everyone (asked for on 7 Dec 2026, and again on 17 Dec 2026, merged 18 Dec): levels, stars, coins, shop items and Puzzle Dome tracks.
    A fixed time is used so every device and the family sync agree, and older copies cannot bring stars back. Drawings, diaries and looks are kept.
    For another reset later, set this to a newer time. */
-const RESET_ALL_AT = 1797490800000; /* 17 Dec 2026, 07:00 UTC */
+const RESET_ALL_AT = 1797596400000; /* 18 Dec 2026, 12:20 UTC (when this was merged) */
 (() => { let n = 0; for (const k in DB.profiles){ const p = DB.profiles[k]; if ((p.resetAt || 0) >= RESET_ALL_AT) continue;
   Object.assign(p, {stars: {}, tries: {}, owned: [], cl: {}, cbase: 10, coins: 10, cbaseAt: RESET_ALL_AT, resetAt: RESET_ALL_AT, open: {done: 1}, best: {endless: 0}, updated: Date.now()}); n++; }
   if (n) saveLocal(); })();
