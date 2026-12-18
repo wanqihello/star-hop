@@ -27,14 +27,69 @@ function nNext(){ const down = Math.random() < .35; const st = down ? rnd(5, 10)
   return {t: `What number comes next?<div class="seq">${seq.join(', ')}, ${QB}</div>`, a, ch: uopts(a, [a + 1, a - 1, a + 2].filter(v => v >= 0), 3), mcq: true, h: ['Say the numbers out loud.', down ? 'The numbers are getting smaller, counting back.' : 'The numbers are getting bigger, counting on.', `What comes ${down ? 'before' : 'after'} ${seq[3]}?`]}; }
 function nBigger(){ const a = rnd(1, 10); let b = rnd(1, 10); if (a === b) return nBigger(); const big = Math.random() < .6;
   return {t: `Which number is <b>${big ? 'bigger' : 'smaller'}</b>?`, a: big ? Math.max(a, b) : Math.min(a, b), ch: [a, b], mcq: true, h: ['Count up from 1: 1, 2, 3 …', 'The number you say later is bigger.', big ? 'Which one do you reach last?' : 'Which one do you reach first?']}; }
-function nGrid(max){ const W = 10, rows = max / W, R = 3, C = 5; const y0 = rnd(0, rows - R), x0 = rnd(0, W - C); const cell = (r, k) => (y0 + r) * W + x0 + k + 1;
-  let hide, blanks; for (let t = 0; t < 50; t++){ hide = rnd(0, R * C - 1); blanks = new Set(); while (blanks.size < (max > 50 ? 5 : 3)){ const b = rnd(0, R * C - 1); if (b !== hide) blanks.add(b); }
-    const hr = Math.floor(hide / C), hk = hide % C; const nb = [[hr, hk - 1], [hr, hk + 1], [hr - 1, hk], [hr + 1, hk]].filter(([r, k]) => r >= 0 && r < R && k >= 0 && k < C && !blanks.has(r * C + k)); if (nb.length) break; }
-  const a = cell(Math.floor(hide / C), hide % C); const fd = t => `<td class="fd">${t}</td>`;
+/* ---------- number chart puzzles ----------
+   lvl 0: the "?" sits next to a number you can see. lvl 1: the "?" is two or more jumps from every number you can see,
+   so you must count on in 1s and 10s. lvl 2: only two numbers are shown, and the "?" can be far away. */
+function chartTbl(max, y0, x0, R, C, show){ const W = 10, rows = max / W; const fd = t => `<td class="fd">${t}</td>`;
   const edge = r => `<tr>${fd('')}${Array(C).fill(0).map(() => fd(r)).join('')}${fd('')}</tr>`;
-  const tbl = `<table class="msq ngrid">${y0 > 0 ? edge('⋮') : ''}${Array(R).fill(0).map((_, r) => `<tr>${fd(x0 > 0 ? '…' : '')}${Array(C).fill(0).map((_, k) => { const i = r * C + k; return i === hide ? '<td class="qm">?</td>' : `<td>${blanks.has(i) ? '' : cell(r, k)}</td>`; }).join('')}${fd(x0 + C < W ? '…' : '')}</tr>`).join('')}${y0 + R < rows ? edge('⋮') : ''}</table>`;
-  return {t: `${ins(`This is a piece cut from a 1 to ${max} number chart. Going right adds 1. Going down adds 10.`)}What number is "?"`, pic: tbl, a, ch: uopts(a, [a + 1, a - 1, a + 10, a - 10]), mcq: true,
-    h: ['Find a number right next to the "?".', 'Is the "?" to the right, left, above or below that number?', 'Right: add 1. Left: take away 1. Down: add 10. Up: take away 10.']}; }
+  return `<table class="msq ngrid">${y0 > 0 ? edge('⋮') : ''}${Array(R).fill(0).map((_, r) => `<tr>${fd(x0 > 0 ? '…' : '')}${Array(C).fill(0).map((_, k) => { const v = show(r, k); return v === '?' ? '<td class="qm">?</td>' : `<td>${v == null ? '' : v}</td>`; }).join('')}${fd(x0 + C < W ? '…' : '')}</tr>`).join('')}${y0 + R < rows ? edge('⋮') : ''}</table>`; }
+function nGrid(max, lvl = 0){ const W = 10, rows = max / W, R = lvl ? 4 : 3, C = 5; const y0 = rnd(0, rows - R), x0 = rnd(0, W - C); const cell = (r, k) => (y0 + r) * W + x0 + k + 1;
+  const dist = (i, j) => Math.abs(Math.floor(i / C) - Math.floor(j / C)) + Math.abs(i % C - j % C);
+  let hide, given;
+  for (let t = 0; t < 200; t++){ hide = rnd(0, R * C - 1);
+    if (!lvl){ given = new Set(); for (let i = 0; i < R * C; i++) if (i !== hide) given.add(i); let blanks = 0; const want = max > 50 ? 5 : 3;
+      for (const b of shuffle([...given])){ if (blanks >= want) break; given.delete(b); blanks++; }
+      if ([...given].some(g => dist(g, hide) === 1)) break; continue; }
+    const k = lvl === 1 ? rnd(3, 4) : 2; given = new Set(shuffle([...Array(R * C).keys()].filter(i => i !== hide)).slice(0, k));
+    const near = Math.min(...[...given].map(g => dist(g, hide))); if (near >= 2 && near <= (lvl === 1 ? 3 : 5)) break; }
+  const a = cell(Math.floor(hide / C), hide % C);
+  const tbl = chartTbl(max, y0, x0, R, C, (r, k) => { const i = r * C + k; return i === hide ? '?' : given.has(i) ? cell(r, k) : null; });
+  const from = [...given].sort((x, y) => dist(x, hide) - dist(y, hide))[0]; const fv = cell(Math.floor(from / C), from % C);
+  const dr = Math.floor(hide / C) - Math.floor(from / C), dk = hide % C - from % C;
+  const say = [dr ? `${Math.abs(dr)} ${dr > 0 ? 'down' : 'up'}` : '', dk ? `${Math.abs(dk)} ${dk > 0 ? 'right' : 'left'}` : ''].filter(Boolean).join(' and ');
+  return {t: `${ins(`A piece of the 1 to ${max} number chart. Right adds 1. Down adds 10.`)}What number is "?"`, pic: tbl, a, mcq: true,
+    ch: uopts(a, shuffle([a + 1, a - 1, a + 10, a - 10, a + 11, a - 11, a + 9, a - 9, a + 2, a - 20].filter(v => v > 0 && v <= max))),
+    h: ['Find the number closest to the "?".', lvl ? `Start at ${fv}. The "?" is ${say} from it.` : 'Is the "?" to the right, left, above or below that number?', 'Each step right: add 1. Left: take away 1. Down: add 10. Up: take away 10.']}; }
+/* a cross cut from the chart: the middle number and its four neighbours */
+function nCross(max){ const r = rnd(1, max / 10 - 2), k = rnd(1, 8); const c = r * 10 + k + 1; const arms = {up: c - 10, down: c + 10, left: c - 1, right: c + 1};
+  const askMid = Math.random() < .4; const shown = pick(Object.keys(arms)); const ask = askMid ? 'mid' : pick(Object.keys(arms).filter(x => x !== shown));
+  const a = askMid ? c : arms[ask]; const val = w => w === ask ? '?' : askMid ? (w === shown ? arms[w] : null) : w === 'mid' ? c : null;
+  const td = v => v === '?' ? '<td class="qm">?</td>' : v == null ? '<td></td>' : `<td>${v}</td>`, no = '<td class="fd"></td>';
+  const tbl = `<table class="msq ngrid"><tr>${no}${td(val('up'))}${no}</tr><tr>${td(val('left'))}${td(val('mid'))}${td(val('right'))}</tr><tr>${no}${td(val('down'))}${no}</tr></table>`;
+  return {t: `${ins(`A cross cut from the 1 to ${max} number chart. Right adds 1. Down adds 10.`)}What number is "?"`, pic: tbl, a, mcq: true, ch: uopts(a, shuffle([a + 1, a - 1, a + 10, a - 10, a + 2, a + 20, a - 20].filter(v => v > 0 && v <= max))),
+    h: ['Find the number you can see.', askMid ? `The "?" is in the middle. The ${shown} number is ${arms[shown]}.` : `The middle is ${c}. The "?" is ${ask === 'up' ? 'above' : ask === 'down' ? 'below' : 'to the ' + ask} it.`, 'Down: add 10. Up: take away 10. Right: add 1. Left: take away 1.']}; }
+/* move around the chart with arrows */
+function nArrow(max, steps){ for (let t = 0; t < 100; t++){ const s = rnd(11, max - 11); let r = Math.floor((s - 1) / 10), k = (s - 1) % 10; const mv = []; let ok = true;
+    const back = {'↓': '↑', '↑': '↓', '→': '←', '←': '→'}; for (let i = 0; i < steps; i++){ const d = pick(['↓', '↓', '→', '↑', '←'].filter(x => !mv.length || back[x] !== mv[mv.length - 1])); const [dr, dk] = {'↓': [1, 0], '↑': [-1, 0], '→': [0, 1], '←': [0, -1]}[d]; r += dr; k += dk; if (r < 0 || k < 0 || k > 9 || r >= max / 10){ ok = false; break; } mv.push(d); }
+    if (!ok || !mv.some(d => d === '↓' || d === '↑')) continue; const a = r * 10 + k + 1; if (a === s) continue;
+    const ud = mv.filter(d => d === '↓').length - mv.filter(d => d === '↑').length, lr = mv.filter(d => d === '→').length - mv.filter(d => d === '←').length;
+    const oops = s + ud + lr * 10; /* mixed up up/down and left/right */ const allOnes = s + mv.length;
+    return {t: `${ins('↓ adds 10. ↑ takes away 10. → adds 1. ← takes away 1.')}Start at <b>${s}</b> on the number chart. Move <span style="font-size:30px;letter-spacing:4px">${mv.join(' ')}</span><br>Where do you land?`, a, mcq: true, al: s + mv.join(''),
+      ch: uopts(a, shuffle([oops, allOnes, a + 10, a - 10, a + 1, a - 1].filter(v => v > 0 && v <= max))),
+      h: ['Do one arrow at a time and say the new number out loud.', `First arrow: ${mv[0]} from ${s} takes you to ${s + {'↓': 10, '↑': -10, '→': 1, '←': -1}[mv[0]]}.`, `Altogether: ${ud ? `${Math.abs(ud)} ten${Math.abs(ud) > 1 ? 's' : ''} ${ud > 0 ? 'more' : 'less'}` : 'no tens'}${lr ? ` and ${Math.abs(lr)} ${lr > 0 ? 'more' : 'less'}` : ''}.`]}; }
+  return nCross(max); }
+/* ten more, ten less */
+function nTen(max){ const k = rnd(0, 5); const big = max > 50;
+  if (k === 0){ const v = rnd(5, max - 10); return {t: `What is <b>10 more</b> than ${v}?`, a: v + 10, mcq: true, ch: uopts(v + 10, [v + 1, v + 11, v + 9, v + 20]), h: ['10 more: the tens digit goes up by 1.', `${v} has ${T(v)} ten${T(v) === 1 ? '' : 's'}. 10 more has ${T(v) + 1} tens.`, 'The ones digit stays the same.']}; }
+  if (k === 1){ const v = rnd(15, max); return {t: `What is <b>10 less</b> than ${v}?`, a: v - 10, mcq: true, ch: uopts(v - 10, [v - 1, v - 11, v - 9, v + 10]), h: ['10 less: the tens digit goes down by 1.', `${v} has ${T(v)} tens. 10 less has ${T(v) - 1} ten${T(v) - 1 === 1 ? '' : 's'}.`, 'The ones digit stays the same.']}; }
+  if (k === 2){ const d = big ? pick([20, 30]) : 20; const v = rnd(3, max - d); return {t: `What is <b>${d} more</b> than ${v}?`, a: v + d, mcq: true, ch: uopts(v + d, [v + d / 10, v + 10, v + d + 1, v + d + 10]), h: [`${d} is ${d / 10} tens.`, `Count on in tens from ${v}: ${v + 10}, …`, `Make ${d / 10} jumps of 10.`]}; }
+  if (k === 3){ const v = rnd(12, max - 10); const s = Math.random() < .5; return {t: s ? `${QB} + 10 = ${v + 10}` : `${v} + ${QB} = ${v + 10}`, a: s ? v : 10, mcq: true, ch: s ? uopts(v, [v + 20, v + 1, v - 1, v + 10]) : uopts(10, [1, 11, 20, 9]), h: [s ? 'Which number is 10 less?' : 'Look at how the numbers change.', s ? `Count back 10 from ${v + 10}.` : `${v} and ${v + 10}: only the tens digit changes.`, s ? 'The tens digit goes down by 1.' : 'It went up by 1 ten.']}; }
+  if (k === 4){ const v = rnd(12, max - 11); return {t: `What is <b>1 more</b> and then <b>10 more</b> than ${v}?`, a: v + 11, mcq: true, ch: uopts(v + 11, [v + 1, v + 10, v + 12, v + 21]), h: ['Do it in two steps.', `1 more than ${v} is ${v + 1}.`, `Now 10 more than ${v + 1}.`]}; }
+  const v = rnd(22, max); return {t: `What is <b>10 less</b> and then <b>1 less</b> than ${v}?`, a: v - 11, mcq: true, ch: uopts(v - 11, [v - 1, v - 10, v - 9, v - 12]), h: ['Do it in two steps.', `10 less than ${v} is ${v - 10}.`, `Now 1 less than ${v - 10}.`]}; }
+/* skip counting with the gap anywhere in the line */
+function nSkip(max, steps){ const st = pick(steps); const down = Math.random() < .3; const L = 6; const span = Math.abs(st) * (L - 1);
+  const start = down ? rnd(span + 1, max) : rnd(st === 10 || st === 5 ? 0 : 1, max - span); const seq = Array.from({length: L}, (_, i) => start + (down ? -st : st) * i); if (seq.some(v => v < 0)) return nSkip(max, steps);
+  const k = rnd(1, L - 1); const a = seq[k];
+  return {t: `${ins(`Count in ${st}s${down ? ', going back' : ''}.`)}What is the missing number?<div class="seq">${seq.map((v, i) => i === k ? QB : v).join(', ')}</div>`, a, mcq: true, al: seq.join(','),
+    ch: uopts(a, shuffle([a + 1, a - 1, a + st, a - st, a + 10, a + 2].filter(v => v >= 0))),
+    h: [`Look at two numbers next to each other. How much does it change?`, `It goes ${down ? 'down' : 'up'} by ${st} each time.`, k ? `${seq[k - 1]} ${down ? MINUS : '+'} ${st} = ?` : `${seq[1]} ${down ? '+' : MINUS} ${st} = ?`]}; }
+/* two quick steps in a row */
+function nChain(max){ for (let t = 0; t < 50; t++){ const s = rnd(10, max - 20); const ops = shuffle([['add', 10], ['add', 2], ['take away', 1], ['add', 5], ['take away', 10], ['add', 20], ['take away', 2]]).slice(0, 2); let v = s; const trail = [s];
+    for (const [o, d] of ops){ v += o === 'add' ? d : -d; trail.push(v); } if (v <= 0 || v > max) continue;
+    return {t: `Start at <b>${s}</b>. ${cap(ops[0][0])} ${ops[0][1]}, then ${ops[1][0]} ${ops[1][1]}. Where do you end?`, a: v, mcq: true, al: s + ops.flat().join(''),
+      ch: uopts(v, shuffle([trail[1], v + 1, v - 1, v + 10, v - 10, s + ops[0][1] + ops[1][1]].filter(x => x > 0))),
+      h: ['Do one step at a time.', `${s} ${ops[0][0] === 'add' ? '+' : MINUS} ${ops[0][1]} = ${trail[1]}.`, `Now ${trail[1]} ${ops[1][0] === 'add' ? '+' : MINUS} ${ops[1][1]}.`]}; }
+  return nTen(max); }
 function nRiddle(big){ for (let t = 0; t < 200; t++){ const lo0 = big ? rnd(100, 900) : rnd(10, 80), span = big ? 40 : 20; const v = rnd(lo0, lo0 + span); const ds = String(v).split('').reduce((s, d) => s + +d, 0);
     const clues = [[`I am between ${lo0 - 1} and ${lo0 + span + 1}.`, x => x > lo0 - 1 && x < lo0 + span + 1], [`I am ${v % 2 ? 'an odd' : 'an even'} number.`, x => x % 2 === v % 2], [`My digits add up to ${ds}.`, x => String(x).split('').reduce((s, d) => s + +d, 0) === ds]];
     if (big || Math.random() < .5) clues.push([v % 3 === 0 ? 'I am in the 3 times table.' : 'I am not in the 3 times table.', x => (x % 3 === 0) === (v % 3 === 0)]);
@@ -83,10 +138,10 @@ TOPICS.tick = (st, n) => {
     : [TP('Day and night', 'What do we do in the day, and at night?', [qDayNight]), TP('Telling time', 'Read and set the clock to the hour.', [() => qReadClock(60), () => qPickClock(60), () => qSetClock(60)])];
   if (st === 1) return [TP('Telling time', n <= 2 ? 'Read and set the clock: o\'clock and half past.' : 'Read and set the clock: quarter past, half past and more.', n <= 2 ? [() => qReadClock(30), () => qPickClock(30), () => qSetClock(30)] : [() => qReadClock(15), () => qPickClock(15), () => qSetClock(15), () => qReadClock(5), () => qSetClock(5)]),
     TP('Days and months', 'The days of the week and the months of the year.', [qDays, qMonths])];
-  if (st === 2) return [TP('Telling time', 'Read clocks and digital clocks.', n <= 15 ? [() => qReadClock(5), () => qPickClock(5), () => qSetClock(5), () => qDigital(5)] : [() => qPickClock(1), () => qReadClock(1), () => qDigital(5)]),
+  if (st === 2) return [TP('Telling time', 'Read clocks and digital clocks.', n <= 15 ? [() => qReadClock(5), () => qPickClock(5), () => qSetClock(5), () => qDigital(5)] : [() => qPickClock(5), () => qReadClock(5), () => qDigital(5)]),
     TP('Time in our day', 'Morning, afternoon and night: am and pm.', [() => qStoryClock(5), () => qSetStory(5), qAmPm]), TP('Days and months', 'The calendar: days and months.', [qMonths, qDays])];
-  if (st === 3) return [TP('Telling time', 'Read clocks to the minute.', [() => qStoryClock(1), () => qSetStory(5), () => qPickClock(1), () => qDigital(1)]), TP('How long it takes', 'Start time, end time and how long.', [qHalfHour, () => qDuration(3), () => qDuration(4), qConvert])];
-  if (st === 4) return [TP('How long it takes', 'Start time, end time and how long.', [qFindTime, () => qDuration(4), qHalfHour]), TP('Telling time', 'Read and set clocks to the minute.', [() => qStoryClock(1), () => qSetStory(5), () => qReadClock(1), () => qDigital(1)]), TP('Hours and minutes', 'Change between hours and minutes.', [qConvert, qFindTime])];
+  if (st === 3) return [TP('Telling time', 'Read clocks to 5 minutes, with am and pm.', [() => qStoryClock(5), () => qSetStory(5), () => qPickClock(5), () => qDigital(5)]), TP('How long it takes', 'Start time, end time and how long.', [qHalfHour, () => qDuration(3), () => qDuration(4), qConvert])];
+  if (st === 4) return [TP('How long it takes', 'Start time, end time and how long.', [qFindTime, () => qDuration(4), qHalfHour]), TP('Telling time', 'Read and set clocks, with am and pm.', [() => qStoryClock(5), () => qSetStory(5), () => qReadClock(5), () => qDigital(5)]), TP('Hours and minutes', 'Change between hours and minutes.', [qConvert, qFindTime])];
   if (st === 5) return [TP('24-hour clock', 'Change between 12-hour and 24-hour time.', [t24to12, t12to24, tClock24]), TP('Hours, minutes and seconds', 'Change and compare units of time.', [tConvert, tSeconds]), TP('How long it takes', 'Work out how long things take.', [tDur])];
   if (st === 6) return [TP('24-hour clock', 'Change between 12-hour and 24-hour time.', [t24to12, t12to24, tClock24]), TP('How long it takes', 'Durations, end times and adding times.', [tDur, tEnd, tAddDur]), TP('Hours, minutes and seconds', 'Change and compare units of time.', [tConvert, tSeconds])];
   if (st === 7) return [TP('How long it takes', 'Durations, start times and end times.', [tDur, tEnd, tStart, tAddDur]), TP('Timetables', 'Read bus timetables.', [tTable]), TP('Calendar', 'Dates, days of the week, weeks and years.', [tDate, tDayAfter, tConvert])];
@@ -128,17 +183,22 @@ TOPICS.chinese = (st, n) => {
 /* Puzzle Dome tracks */
 TOPICS.bword = (st, n) => {
   if (st === 0) return n <= 10 ? [TP('I spy', 'Look carefully and find it.', [() => qISpy(0)]), TP('First letters', 'Which letter does it start with?', [qPicStarts])] : [TP('I spy', 'Find something that starts with a letter.', [() => qISpy(1)]), TP('First letters', 'Which letter does it start with?', [qPicStarts])];
-  if (st === 1) return [TP('Word search', 'Find hidden words.', [() => qSearch(1)]), TP('Secret codes', 'Use the key to crack the word.', [() => qCode(1)]), TP('I spy', 'Find something that starts with a letter.', [() => qISpy(1)])];
-  if (st === 2) return [TP('Word search', 'Find hidden words.', [() => qSearch(2)]), TP('Secret codes', 'Use the key to crack the word.', [() => qCode(2)]), TP('Unscramble', 'Put the letters in order.', [() => wAnagram(3, 4, true), wMissing])];
-  if (st === 3) return [TP('Word search', 'Find hidden words.', [() => qSearch(3)]), TP('Secret codes', 'Use the key to crack the word.', [() => qCode(3)]), TP('Unscramble', 'Put the letters in order.', [() => wAnagram(4, 5), wMissing])];
-  if (st === 4) return [TP('Word search', 'Find hidden words, even diagonal ones.', [() => qSearch(4)]), TP('Secret codes', 'Use the key to crack the word.', [() => qCode(4)]), TP('Unscramble', 'Put the letters in order.', [() => wAnagram(5, 6)]), TP('Word links', 'How are the words linked?', [bAnalogy])];
+  if (st === 1) return [TP('Word search', 'Find hidden words: across, down and on a slant.', [() => qSearch(1)]), TP('Secret codes', 'Use the key to crack the word.', [() => qCode(1)]), TP('I spy', 'Find something that starts with a letter.', [() => qISpy(1)])];
+  if (st === 2) return [TP('Word search', 'Find hidden words: across, down and on a slant.', [() => qSearch(2)]), TP('Secret codes', 'Use the key to crack the word.', [() => qCode(2)]), TP('Unscramble', 'Put the letters in order.', [() => wAnagram(3, 4, true), wMissing])];
+  if (st === 3) return [TP('Word search', 'Find hidden words: across, down and on a slant.', [() => qSearch(3)]), TP('Secret codes', 'Use the key to crack the word.', [() => qCode(3)]), TP('Unscramble', 'Put the letters in order.', [() => wAnagram(4, 5), wMissing])];
+  if (st === 4) return [TP('Word search', 'Find hidden words, slanting up or down too.', [() => qSearch(4)]), TP('Secret codes', 'Use the key to crack the word.', [() => qCode(4)]), TP('Unscramble', 'Put the letters in order.', [() => wAnagram(5, 6)]), TP('Word links', 'How are the words linked?', [bAnalogy])];
   const b = st - 4; return [TP('Word search', 'Big grids, long words.', [() => bSearch(b)]), TP('Secret codes', 'Crack longer words.', [bCode]), TP('Unscramble', 'Put the letters in order.', [() => wAnagram(5 + Math.min(b, 2), 6 + b)]), TP('Word links', 'Analogies and odd words out.', [bAnalogy, bOdd])];
 };
 TOPICS.bnum = (st, n) => {
   if (st === 0) return n <= 8 ? [TP('Counting puzzles', 'Count, and find what comes next.', [() => qCount(5), nNext, nBigger])] : [TP('Counting puzzles', 'Count, and find what comes next.', [() => qCount(10), nNext, qOneMore]), TP('Bigger and smaller', 'Which is more? Which is bigger?', [qMore, nBigger])];
-  if (st === 1) return [TP('Number patterns', 'Find the rule.', [() => qPattern(1, 'num'), nNext]), TP('Number charts', 'Find the missing number in the chart.', [() => nGrid(50)])];
-  if (st === 2) return [TP('Number patterns', 'Find the rule.', [() => qPattern(2, 'num')]), TP('Number charts', 'Find the missing number in the chart.', [() => nGrid(100)])];
-  if (st === 3) return [TP('Number patterns', 'Find the rule.', [() => qPattern(3, 'num'), () => nGrid(100)]), TP('Number riddles', 'Use the clues to find the number.', [() => nRiddle(false)]), TP('Magic squares', 'Every line adds up to the same number.', [bMagic])];
+  if (st === 1){ const hard = n > 5; return [TP('Skip counting', 'Count in 2s, 5s and 10s. The gap can be anywhere.', [() => nSkip(50, hard ? [2, 5, 10] : [1, 2, 10]), () => qPattern(1, 'num')]),
+    TP('Number charts', 'Jump around the number chart: right adds 1, down adds 10.', [() => nGrid(50, hard ? 1 : 0), () => nCross(50), ...(hard ? [() => nArrow(50, 2)] : [])]),
+    TP('10 more, 10 less', 'Jump in tens, and one more or one less.', [() => nTen(50)])]; }
+  if (st === 2) return [TP('Skip counting', 'Count in 2s, 5s and 10s, forwards and back.', [() => nSkip(100, [2, 5, 10]), () => qPattern(2, 'num')]),
+    TP('Number charts', 'Bigger jumps on the 1 to 100 chart.', [() => nGrid(100, 1), () => nCross(100), () => nArrow(100, n > 15 ? 3 : 2)]),
+    TP('10 more, 10 less', 'Jump in tens, and two steps in a row.', [() => nTen(100), () => nChain(100)]),
+    TP('Number paths', 'Follow the arrows round the chart.', [() => nArrow(100, n > 15 ? 4 : 3), () => nChain(100)])];
+  if (st === 3) return [TP('Number patterns', 'Find the rule.', [() => qPattern(3, 'num'), () => nSkip(100, [3, 4, 5, 10, 20])]), TP('Number charts', 'Only a few numbers are shown.', [() => nGrid(100, 2), () => nArrow(100, 4)]), TP('Number riddles', 'Use the clues to find the number.', [() => nRiddle(false)]), TP('Magic squares', 'Every line adds up to the same number.', [bMagic]), TP('Quick steps', 'Two or more steps in your head.', [() => nChain(100), () => nTen(100)])];
   if (st === 4) return [TP('Number patterns', 'Find the rule.', [() => qPattern(4, 'num')]), TP('Number riddles', 'Use the clues to find the number.', [() => nRiddle(false)]), TP('Magic squares', 'Every line adds up to the same number.', [bMagic]), TP('Balance puzzles', 'Things that weigh the same.', [bBalance])];
   return [TP('Number patterns', 'Find the rule: add, multiply, square …', [bNum]), TP('Magic squares', 'Every line adds up to the same number.', [bMagic]), TP('Balance puzzles', 'Things that weigh the same.', [bBalance]), TP('Number riddles', 'Use the clues to find the number.', [() => nRiddle(true)]), TP('Story puzzles', 'Ages and handshakes.', [bAge, bShake])];
 };
@@ -162,7 +222,7 @@ for (const [id, name, , cols, ring] of DOME) PLANETS[id] = {name, cols, ring, ty
 function domeScreen(){ const p = me(); domeMigrate(p);
   const stars = id => Object.values(p.stars[id] || {}).reduce((s, v) => s + v, 0);
   const art = {bword: '<div class="dbig" style="color:#ff4fa0">ABC</div>', bnum: '<div class="dbig" style="color:#ff9a3c">123</div>', blogic: `<div class="dbig">${shapeSvg('circle', '#ff4f6d', 4)}${shapeSvg('square', '#3fb6ff', 4)}${shapeSvg('triangle', '#ffd23f', 4)}</div>`};
-  const what = {bword: 'Word searches, secret codes, unscramble and word links', bnum: 'Number patterns, magic squares, riddles and balance puzzles', blogic: 'Patterns, odd one out, ordering, sudoku and day puzzles'};
+  const what = {bword: 'Word searches, secret codes, unscramble and word links', bnum: 'Skip counting, number charts, number paths, riddles and magic squares', blogic: 'Patterns, odd one out, ordering, sudoku and day puzzles'};
   show('dome', `<div class="top">${back('home')}<div class="title" style="font-size:22px">PUZZLE DOME</div><div style="flex:1"></div><div class="pill">${starS()}${totalStars(p)}</div></div>
    <div class="center" style="top:96px;font-size:24px;font-weight:700">Which puzzles today?</div>
    <div style="position:absolute;left:40px;right:40px;top:150px;display:flex;gap:24px;justify-content:center">

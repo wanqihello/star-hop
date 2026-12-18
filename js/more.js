@@ -192,16 +192,16 @@ const LEXI_HARD = n => { const b = band(n);
 const t24 = (h, m) => `${pad2(h)}:${pad2(m)}`;
 const hm = mins => { const h = Math.floor(mins / 60), m = mins % 60; return h && m ? `${h} h ${m} min` : h ? `${h} h` : `${m} min`; };
 const tOf = mins => [Math.floor(mins / 60) % 24, mins % 60];
-function t24to12(){ const h = rnd(0, 23), m = 5 * rnd(0, 11) + (Math.random() < .3 ? rnd(1, 4) : 0); const a = dTime(h, m);
+function t24to12(){ const h = rnd(0, 23), m = 5 * rnd(0, 11); const a = dTime(h, m);
   return {t: `What is <span class="lcd">${t24(h, m)}</span> in 12-hour time?`, a, ch: uopts(a, [dTime((h + 12) % 24, m), dTime((h + 22) % 24, m), dTime(h, (m + 10) % 60), `${h12(h)}.${pad2(m)} ${h < 12 ? 'pm' : 'am'}`]), mcq: true,
     h: ['24-hour time counts the hours from midnight: 00:00 to 23:59.', h >= 12 ? `${pad2(h)}:${pad2(m)} is at or after 12 noon, so it is pm.${h > 12 ? ' Take away 12 from the hour.' : ''}` : h === 0 ? '00 is the hour just after midnight. It is 12 something am.' : `${pad2(h)}:${pad2(m)} is before 12 noon, so it is am.`, 'The minutes stay the same.']}; }
-function t12to24(){ const h = rnd(0, 23), m = 5 * rnd(0, 11) + (Math.random() < .3 ? rnd(1, 4) : 0); const a = t24(h, m);
+function t12to24(){ const h = rnd(0, 23), m = 5 * rnd(0, 11); const a = t24(h, m);
   return {t: `Write <b>${dTime(h, m)}</b> in 24-hour time.`, a, ch: uopts(a, [t24((h + 12) % 24, m), t24((h + 10) % 24, m), t24(h, (m + 10) % 60), t24(h12(h) % 24, m)]), mcq: true,
     h: ['24-hour time always has 4 digits, like 07:30 or 19:30.', h >= 12 ? 'pm times after 12 noon: add 12 to the hour (but 12 noon stays 12).' : 'am times: keep the hour, and write a 0 in front if it has 1 digit. 12 midnight becomes 00.', 'The minutes stay the same.']}; }
 function tClock24(){ const h = rnd(13, 22), m = 5 * rnd(0, 11); const a = t24(h, m);
   return {t: `It is the ${h < 18 ? 'afternoon' : 'evening'}. What is the time in 24-hour time?`, pic: `<div class="sidepic">${clockPh(h, m, 3)}</div>`, a, ch: uopts(a, [t24(h - 12, m), t24(h, (m + 30) % 60), t24(h + 1, m), t24(h - 2, m)]), mcq: true,
     h: ['Read the clock first: the short hand shows the hour, the long hand shows the minutes.', 'It is afternoon or evening, so it is pm.', 'For pm, add 12 to the hour.']}; }
-function tDur(){ const s = rnd(7 * 12, 17 * 12) * 5, d = rnd(5, 40) * 5 + (Math.random() < .3 ? rnd(1, 4) : 0); const [h1, m1] = tOf(s), [h2, m2] = tOf(s + d); const use24 = Math.random() < .4; const f = use24 ? t24 : dTime;
+function tDur(){ const s = rnd(7 * 12, 17 * 12) * 5, d = rnd(5, 40) * 5; const [h1, m1] = tOf(s), [h2, m2] = tOf(s + d); const use24 = Math.random() < .4; const f = use24 ? t24 : dTime;
   const [ev, en] = pick([['A film starts', 'It ends'], ['A swimming lesson starts', 'It ends'], ['A train leaves the station', 'It arrives'], ['A concert starts', 'It ends'], ['Mei Ling starts her homework', 'She finishes'], ['A football match starts', 'It ends'], ['A school sports day starts', 'It ends']]);
   return work({t: `${ev} at ${f(h1, m1)}. ${en} at ${f(h2, m2)}. How long does it take?`, a: hm(d), ch: uopts(hm(d), [hm(d + 10), hm(Math.abs(d - 10)), hm(d + 60), hm(Math.abs((h2 - h1) * 100 + m2 - m1))]), mcq: true,
     h: ['Count on from the start time to the end time.', `Jump to the next o'clock first: from ${f(h1, m1)} to ${f((h1 + (m1 ? 1 : 0)) % 24, 0)}.`, 'Then count the whole hours, then the minutes left. Add up the jumps.']}); }
@@ -279,16 +279,11 @@ const JINGLE_HARD = n => { const b = band(n);
 };
 
 /* ===================== PUZZLE DOME (Planet Brainy) ===================== */
-const WS_HARD = {1: ['planet', 'rocket', 'comet', 'galaxy', 'orbit', 'meteor', 'crater', 'alien', 'launch', 'saturn', 'venus', 'mars', 'pluto'], 2: ['tiger', 'zebra', 'monkey', 'parrot', 'turtle', 'dolphin', 'rabbit', 'penguin', 'giraffe', 'lizard', 'beetle', 'otter'], 3: ['pencil', 'eraser', 'ruler', 'teacher', 'library', 'canteen', 'science', 'lesson', 'recess', 'school', 'marker', 'notebook'], 4: ['durian', 'mango', 'papaya', 'banana', 'coconut', 'pineapple', 'rambutan', 'lychee', 'orange', 'cherry', 'guava', 'melon'], 5: ['volcano', 'island', 'desert', 'forest', 'river', 'canyon', 'glacier', 'jungle', 'valley', 'meadow', 'ocean', 'swamp']};
-function bSearch(b){ const N = b <= 2 ? 8 : 9, count = b <= 1 ? 5 : b <= 3 ? 6 : 7; const dirs = [[0, 1], [1, 0], [1, 1]];
-  for (let tries = 0; tries < 60; tries++){ const g = Array.from({length: N}, () => Array(N).fill(null)); const placed = [];
-    for (const w of shuffle(WS_HARD[b].filter(w => w.length <= N))){ if (placed.length >= count) break;
-      for (let k = 0; k < 60; k++){ const [dy, dx] = pick(dirs); const y = rnd(0, N - 1 - dy * (w.length - 1)), x = rnd(0, N - 1 - dx * (w.length - 1));
-        if ([...w].every((c, i) => { const v = g[y + dy * i][x + dx * i]; return v === null || v === c; })){ [...w].forEach((c, i) => g[y + dy * i][x + dx * i] = c); placed.push({w, y, x, dy, dx}); break; } } }
-    if (placed.length < count) continue; for (const r of g) for (let i = 0; i < N; i++) if (r[i] === null) r[i] = pick('abcdefghiklmnoprstuwy'.split(''));
-    return {kind: 'search', t: 'Word search', g, placed, N, a: placed.map(p => p.w).join(', '), al: placed.map(p => p.w).sort().join(', ') + '|' + g.map(r => r.join('')).join(''),
-      h: ['Tap each letter of a word in order, or slide your finger across the word.', 'Words go across, down, or diagonally.', `Look for "${placed[0].w}". It starts with "${placed[0].w[0]}".`]}; }
-  return bSearch(b); }
+const WS_HARD = WS_THEMES;
+function bSearch(b){ const N = b <= 2 ? 8 : 9, count = b <= 1 ? 5 : b <= 3 ? 6 : 7;
+  const r = wsBuild(N, count, 5, 9, WS_DIRS.all, 'abcdefghiklmnoprstuwy'); if (!r) return bSearch(b); const {theme, g, placed} = r;
+  return {kind: 'search', t: 'Word search', theme, g, placed, N, a: placed.map(p => p.w).join(', '), al: placed.map(p => p.w).sort().join(', ') + '|' + g.map(r => r.join('')).join(''),
+    h: ['Tap each letter of a word in order, or slide your finger across the word.', 'Words go across, down, or diagonally, up or down the slant.', `Look for "${placed[0].w}". It starts with "${placed[0].w[0]}".`]}; }
 const CODE_HARD = ['planet', 'friend', 'garden', 'pirate', 'castle', 'school', 'winter', 'summer', 'monkey', 'turtle', 'basket', 'candle', 'dragon', 'forest', 'island', 'jacket', 'kitten', 'ladder', 'mirror', 'number', 'orange', 'pencil', 'rabbit', 'silver', 'teapot', 'window', 'yellow', 'zipper', 'bridge', 'cookie', 'durian', 'flower', 'guitar', 'helmet', 'insect', 'jungle', 'laptop', 'marble', 'noodle', 'parrot', 'rocket', 'spider', 'tomato', 'violin', 'wallet', 'sunset', 'puzzle', 'butter', 'cotton'];
 function bCode(){ const w = pick(CODE_HARD.filter(x => new Set(x).size <= 6)); const q = qCode(4); const letters = [...new Set(w.split(''))]; const icons = shuffle(CODE_ICONS).slice(0, letters.length); const map = {}; letters.forEach((c, i) => map[c] = icons[i]);
   const decoys = shuffle(CODE_HARD.filter(x => x !== w && x.length === w.length && x[0] === w[0])).concat(shuffle(CODE_HARD.filter(x => x !== w && x.length === w.length))).filter((x, i, a) => a.indexOf(x) === i).slice(0, 2);
